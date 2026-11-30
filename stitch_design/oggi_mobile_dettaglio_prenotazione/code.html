@@ -1,0 +1,277 @@
+<!DOCTYPE html><html lang="it"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Oggi (Mobile) — Dettaglio prenotazione</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#ACCBE0',
+        'on-primary': '#012434',
+        'primary-container': '#5B788B',
+        'on-primary-container': '#FFFFFF',
+        'secondary': '#BDC8D1',
+        'on-secondary': '#182229',
+        'secondary-container': '#6B767E',
+        'on-secondary-container': '#FFFFFF',
+        'tertiary': '#E9BF96',
+        'on-tertiary': '#321C02',
+        'tertiary-container': '#906E4A',
+        'on-tertiary-container': '#FFFFFF',
+        'error': '#FFB4AB',
+        'on-error': '#4B0002',
+        'error-container': '#DA342E',
+        'on-error-container': '#FFFFFF',
+        'background': '#121316',
+        'on-background': '#E3E2E6',
+        'surface': '#121316',
+        'surface-dim': '#121316',
+        'surface-bright': '#3F4043',
+        'surface-container-lowest': '#090A0D',
+        'surface-container-low': '#1C1D20',
+        'surface-container': '#232427',
+        'surface-container-high': '#2E2F32',
+        'surface-container-highest': '#393A3D',
+        'on-surface': '#F5F4F8',
+        'surface-variant': '#42474C',
+        'on-surface-variant': '#C2C7CC',
+        'outline': '#9BA0A5',
+        'outline-variant': '#70757A',
+        'inverse-surface': '#E3E2E6',
+        'inverse-on-surface': '#2F3033',
+        'inverse-primary': '#385567',
+        'neutral-20': '#2F3033',
+        'neutral-30': '#46474A',
+        'neutral-80': '#C7C6CA',
+        'neutral-90': '#E3E2E6',
+        'status-pending': '#FFB95F',
+        'on-status-pending': '#472A00',
+        'status-pending-container': '#653E00',
+        'on-status-pending-container': '#FFDDB8',
+        'status-confirmed': '#4AE176',
+        'on-status-confirmed': '#003915',
+        'status-confirmed-container': '#005321',
+        'on-status-confirmed-container': '#6BFF8F',
+        'status-arrived': '#ADC6FF',
+        'on-status-arrived': '#002E6A',
+        'status-arrived-container': '#004395',
+        'on-status-arrived-container': '#D8E2FF',
+        'status-noshow': '#FFB3AD',
+        'on-status-noshow': '#68000A',
+        'status-noshow-container': '#930013',
+        'on-status-noshow-container': '#FFDAD7',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col bg-surface-container-lowest text-on-surface max-w-md mx-auto relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Background Peek of Mobile Oggi Header -->
+    <header aria-hidden="true" class="bg-surface-container-lowest px-gutter-md pt-gutter-sm pb-gutter-md flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-9 h-9 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-headline-sm">table_restaurant</span>
+        </div>
+        <div class="flex flex-col">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-tertiary">Sushi Kō</span>
+          <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Mar 1 dicembre</span>
+        </div>
+      </div>
+      <div class="w-11 h-11 rounded bg-surface-container border border-outline-variant flex items-center justify-center text-on-surface">
+        <span class="material-symbols-outlined text-body-lg">search</span>
+      </div>
+    </header>
+
+    <!-- Full-Height Bottom Sheet -->
+    <section role="dialog" aria-modal="true" aria-label="Dettaglio prenotazione" class="flex-1 bg-surface-container-low border-t border-outline-variant rounded-t-xl flex flex-col justify-between">
+      <div class="flex flex-col">
+        <!-- Drag Handle -->
+        <div class="pt-gutter-sm pb-gutter-xs flex justify-center" aria-hidden="true">
+          <span class="w-10 h-1 rounded-full bg-outline-variant"></span>
+        </div>
+
+        <!-- Sheet Header -->
+        <header class="px-gutter-md pb-gutter-md pt-gutter-xs border-b border-outline-variant flex items-start justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-sm min-w-0">
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <span data-component-id="chip-status-confirmed" data-component-type="chip" data-component-variant="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-status-confirmed-container text-on-status-confirmed-container border border-status-confirmed font-label text-label-md whitespace-nowrap">
+                <span data-design-text-token="label-md">Confermata</span>
+              </span>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface-variant tabular-nums">K7M2QX</span>
+            </div>
+            <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Giulia Rossi</h1>
+          </div>
+
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Chiudi dettaglio" class="inline-flex items-center justify-center min-w-11 min-h-11 rounded bg-surface-container border border-outline-variant text-on-surface hover:bg-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary transition-colors duration-state-change cursor-pointer shrink-0">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">close</span>
+          </button>
+        </header>
+
+        <!-- Sheet Body (Same Content and Order) -->
+        <div class="p-gutter-md flex flex-col gap-gutter-md">
+          <!-- Metadata Rows with Icons -->
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="min-h-11 flex items-center gap-gutter-md">
+              <span class="material-symbols-outlined text-body-lg text-on-surface-variant shrink-0" aria-hidden="true">calendar_today</span>
+              <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface tabular-nums">Mar 1 dic · 20:00–21:30</span>
+            </div>
+
+            <div class="min-h-11 flex items-center gap-gutter-md">
+              <span class="material-symbols-outlined text-body-lg text-on-surface-variant shrink-0" aria-hidden="true">group</span>
+              <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">4 persone</span>
+            </div>
+
+            <div class="min-h-11 flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-md">
+                <span class="material-symbols-outlined text-body-lg text-on-surface-variant shrink-0" aria-hidden="true">table_restaurant</span>
+                <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface">Tavolo T3 · Sala</span>
+              </div>
+              <button type="button" class="min-h-11 px-gutter-sm rounded text-primary hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change cursor-pointer">
+                <span data-design-text-token="label-lg">Cambia tavolo</span>
+              </button>
+            </div>
+
+            <a href="tel:+393478124590" class="min-h-11 flex items-center gap-gutter-md rounded px-gutter-sm -mx-gutter-sm hover:bg-surface-container transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-body-lg text-primary shrink-0" aria-hidden="true">call</span>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-primary tabular-nums">+39 347 812 4590</span>
+            </a>
+
+            <a href="mailto:giulia.rossi@email.it" class="min-h-11 flex items-center gap-gutter-md rounded px-gutter-sm -mx-gutter-sm hover:bg-surface-container transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-body-lg text-primary shrink-0" aria-hidden="true">mail</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-primary">giulia.rossi@email.it</span>
+            </a>
+
+            <div class="min-h-11 flex items-center gap-gutter-md">
+              <span class="material-symbols-outlined text-body-lg text-on-surface-variant shrink-0" aria-hidden="true">language</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Widget sito</span>
+            </div>
+          </div>
+
+          <!-- Soft Warning Callout: Guest Note -->
+          <div role="note" class="bg-status-pending-container text-on-status-pending-container border border-status-pending rounded p-gutter-md flex items-start gap-gutter-sm">
+            <span class="material-symbols-outlined text-body-lg shrink-0" aria-hidden="true">warning</span>
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md">Nota ospite</span>
+              <p data-design-text-token="body-md" class="font-body text-body-md">Allergia alle noci</p>
+            </div>
+          </div>
+
+          <!-- Activity Timeline -->
+          <section aria-label="Attività prenotazione" class="pt-gutter-md border-t border-outline-variant flex flex-col gap-gutter-sm">
+            <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant">Attività</h2>
+            <ul class="flex flex-col gap-gutter-sm">
+              <li class="flex items-center gap-gutter-sm">
+                <span class="w-2 h-2 rounded-full bg-outline shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Creata 28 nov 14:02</span>
+              </li>
+              <li class="flex items-center gap-gutter-sm">
+                <span class="w-2 h-2 rounded-full bg-status-confirmed shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Confermata 28 nov 14:05</span>
+              </li>
+            </ul>
+          </section>
+        </div>
+      </div>
+
+      <!-- Stacked Large Full-Width Actions at Bottom -->
+      <footer class="bg-surface-container-low border-t border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full min-h-12 px-gutter-md rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary transition-opacity duration-state-change cursor-pointer">
+          <span data-design-text-token="label-lg">Segna arrivato</span>
+        </button>
+
+        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full min-h-12 px-gutter-md rounded bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-lg hover:bg-surface-container-highest transition-colors duration-state-change cursor-pointer">
+          <span data-design-text-token="label-lg">Modifica</span>
+        </button>
+
+        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full min-h-12 px-gutter-md rounded bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-lg hover:bg-surface-container-highest transition-colors duration-state-change cursor-pointer">
+          <span data-design-text-token="label-lg">No-show</span>
+        </button>
+
+        <button type="button" class="w-full min-h-12 px-gutter-md rounded text-error hover:bg-surface-container font-label text-label-lg transition-colors duration-state-change cursor-pointer">
+          <span data-design-text-token="label-lg">Cancella prenotazione</span>
+        </button>
+      </footer>
+    </section>
+  </div>
+
+
+</body></html>

@@ -1,0 +1,366 @@
+<!DOCTYPE html><html lang="it"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Onboarding — Hold My Table</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#203E4F',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#385567',
+        'on-primary-container': '#FFFFFF',
+        'secondary': '#556068',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#D6E1EB',
+        'on-secondary-container': '#182229',
+        'tertiary': '#503516',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#6A4C2B',
+        'on-tertiary-container': '#FFFFFF',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD5',
+        'on-error-container': '#930009',
+        'background': '#FAF9FA',
+        'on-background': '#1A1C1D',
+        'surface': '#FAF9FA',
+        'surface-dim': '#DADADB',
+        'surface-bright': '#FAF9FA',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F4F3F5',
+        'surface-container': '#EEEDEF',
+        'surface-container-high': '#E9E8E9',
+        'surface-container-highest': '#E3E2E4',
+        'on-surface': '#1A1C1D',
+        'surface-variant': '#DEE3E8',
+        'on-surface-variant': '#42474C',
+        'outline': '#72787C',
+        'outline-variant': '#C2C7CC',
+        'inverse-surface': '#2F3032',
+        'inverse-on-surface': '#F1F0F2',
+        'inverse-primary': '#ACCBE0',
+        'neutral-20': '#E3E2E6',
+        'neutral-30': '#D8D7DB',
+        'neutral-80': '#46474A',
+        'neutral-90': '#1A1C1D',
+        'status-pending': '#8F4E00',
+        'on-status-pending': '#FFFFFF',
+        'status-pending-container': '#FFDDB8',
+        'on-status-pending-container': '#472A00',
+        'status-confirmed': '#006E2E',
+        'on-status-confirmed': '#FFFFFF',
+        'status-confirmed-container': '#C7F7D4',
+        'on-status-confirmed-container': '#003915',
+        'status-arrived': '#0052B4',
+        'on-status-arrived': '#FFFFFF',
+        'status-arrived-container': '#D8E2FF',
+        'on-status-arrived-container': '#002E6A',
+        'status-noshow': '#BA1A1A',
+        'on-status-noshow': '#FFFFFF',
+        'status-noshow-container': '#FFDAD7',
+        'on-status-noshow-container': '#68000A',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col lg:flex-row bg-surface text-on-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Left Sidebar (Verbatim Shell) -->
+    <aside id="app-sidebar" class="hidden lg:flex lg:flex-col lg:justify-between lg:w-60 lg:shrink-0 min-h-[1024px] bg-surface-container-lowest border-r border-outline-variant p-gutter-md" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+        <!-- Brand Logo -->
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs">
+          <div class="w-9 h-9 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">table_restaurant</span>
+          </div>
+          <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface tracking-tight">Hold My Table</span>
+        </div>
+
+        <!-- Restaurant Switcher -->
+        <button type="button" class="w-full min-h-11 px-gutter-md py-gutter-sm rounded bg-surface-container border border-outline-variant flex items-center justify-between gap-gutter-sm hover:bg-surface-container-high transition-colors duration-state-change cursor-pointer" aria-label="Cambia ristorante">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full bg-tertiary shrink-0" aria-hidden="true"></span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Sushi Kō</span>
+          </div>
+          <span class="material-symbols-outlined text-body-lg text-on-surface-variant" aria-hidden="true">expand_more</span>
+        </button>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Navigazione principale" class="flex flex-col gap-gutter-xs">
+          <a href="#oggi" class="min-h-11 px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface flex items-center gap-gutter-sm font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">today</span>
+            <span data-design-text-token="label-lg">Oggi</span>
+          </a>
+          <a href="#prenotazioni" class="min-h-11 px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface flex items-center gap-gutter-sm font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">list_alt</span>
+            <span data-design-text-token="label-lg">Prenotazioni</span>
+          </a>
+          <a href="#calendario" class="min-h-11 px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface flex items-center gap-gutter-sm font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">calendar_month</span>
+            <span data-design-text-token="label-lg">Calendario</span>
+          </a>
+          <a href="#sala" class="min-h-11 px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface flex items-center gap-gutter-sm font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">grid_view</span>
+            <span data-design-text-token="label-lg">Sala</span>
+          </a>
+          <a href="#impostazioni" class="min-h-11 px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface flex items-center gap-gutter-sm font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-lg">Impostazioni</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- User Profile & Sign Out -->
+      <div class="pt-gutter-md border-t border-outline-variant flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <div class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">MR</span>
+          </div>
+          <div class="flex flex-col min-w-0">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Matteo R.</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Maître</span>
+          </div>
+        </div>
+        <button type="button" class="min-h-11 px-gutter-sm rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface inline-flex items-center gap-gutter-xs font-label text-label-md transition-colors duration-state-change cursor-pointer" aria-label="Esci">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">logout</span>
+          <span data-design-text-token="label-md">Esci</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Bar (Verbatim Shell) -->
+      <header class="sticky top-0 z-20 bg-surface-container-low border-b border-outline-variant px-gutter-md lg:px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <button id="mobile-menu-btn" type="button" class="lg:hidden min-w-11 min-h-11 rounded bg-surface-container border border-outline-variant flex items-center justify-center text-on-surface cursor-pointer" aria-label="Apri menu">
+            <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">menu</span>
+          </button>
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Configurazione locale</h1>
+        </div>
+
+        <div class="flex flex-1 sm:flex-initial items-center justify-end gap-gutter-md w-full sm:w-auto">
+          <!-- COMPONENT: searchbar-standard -->
+          <form data-component-id="searchbar-standard" data-component-type="searchbar" data-component-variant="standard" role="search" class="relative flex items-center flex-1 sm:w-80" onsubmit="return false;">
+            <span class="material-symbols-outlined text-body-lg text-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+            <input id="global-search" type="search" aria-label="Cerca nome, telefono o codice" placeholder="Cerca nome, telefono o codice" class="w-full min-h-11 pl-10 pr-gutter-md py-gutter-sm rounded bg-surface-container border border-outline-variant text-on-surface placeholder:text-on-surface-variant font-body text-body-md focus-visible:ring-2 focus-visible:ring-primary focus:border-primary">
+          </form>
+
+          <!-- COMPONENT: button-with-icon -->
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-11 px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary transition-opacity duration-state-change ease-state-change cursor-pointer shrink-0">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg">Nuova prenotazione</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Workspace Body -->
+      <main class="flex-1 p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-lg max-w-3xl w-full">
+
+        <!-- Progress Header Card -->
+        <section aria-label="Avanzamento configurazione" class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Prepara Sushi Kō per le prenotazioni</h2>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Completa tutti i passaggi per attivare la pagina pubblica e il widget.</p>
+            </div>
+            <span id="onboarding-progress-label" data-design-text-token="mono-md" class="font-mono text-mono-md text-primary tabular-nums">2 di 4 completati</span>
+          </div>
+
+          <div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden" role="progressbar" aria-valuenow="2" aria-valuemin="0" aria-valuemax="4">
+            <div id="onboarding-progress-bar" class="h-2 rounded-full bg-primary w-1/2 transition-all duration-surface-enter"></div>
+          </div>
+        </section>
+
+        <!-- Step Cards -->
+        <section aria-label="Passaggi di configurazione" class="flex flex-col gap-gutter-sm">
+
+          <!-- Step 1: Done -->
+          <div class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <span class="material-symbols-outlined text-headline-md text-status-confirmed shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Verifica la tua email</span>
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">matteo@sushiko.it confermata</span>
+              </div>
+            </div>
+            <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-status-confirmed-container text-on-status-confirmed-container border border-status-confirmed font-label text-label-md shrink-0">
+              <span data-design-text-token="label-md">Completato</span>
+            </span>
+          </div>
+
+          <!-- Step 2: Done -->
+          <div class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <span class="material-symbols-outlined text-headline-md text-status-confirmed shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Dati del locale</span>
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Sushi Kō · Via Brera 18, Milano</span>
+              </div>
+            </div>
+            <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-status-confirmed-container text-on-status-confirmed-container border border-status-confirmed font-label text-label-md shrink-0">
+              <span data-design-text-token="label-md">Completato</span>
+            </span>
+          </div>
+
+          <!-- Step 3: Pending -->
+          <div data-step-card class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <span data-step-icon class="material-symbols-outlined text-headline-md text-on-surface-variant shrink-0" aria-hidden="true">radio_button_unchecked</span>
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Aggiungi tavoli o bancone</span>
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Definisci le aree e la capienza della sala</span>
+              </div>
+            </div>
+            <button type="button" data-start-step class="min-h-11 px-gutter-md rounded bg-surface-container-high border border-outline-variant text-on-surface hover:bg-surface-container-highest font-label text-label-lg cursor-pointer shrink-0">
+              <span data-design-text-token="label-lg">Inizia</span>
+            </button>
+          </div>
+
+          <!-- Step 4: Pending -->
+          <div data-step-card class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <span data-step-icon class="material-symbols-outlined text-headline-md text-on-surface-variant shrink-0" aria-hidden="true">radio_button_unchecked</span>
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Imposta gli orari</span>
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Configura i turni settimanali di pranzo e cena</span>
+              </div>
+            </div>
+            <button type="button" data-start-step class="min-h-11 px-gutter-md rounded bg-surface-container-high border border-outline-variant text-on-surface hover:bg-surface-container-highest font-label text-label-lg cursor-pointer shrink-0">
+              <span data-design-text-token="label-lg">Inizia</span>
+            </button>
+          </div>
+
+        </section>
+
+        <!-- Primary Action: Pubblica il locale (disabled until all done) -->
+        <div class="flex items-center justify-end pt-gutter-sm">
+          <button id="publish-venue-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" disabled class="min-h-12 px-gutter-lg rounded bg-surface-container-high border border-outline-variant text-on-surface-variant font-label text-label-lg cursor-not-allowed">
+            <span data-design-text-token="label-lg">Pubblica il locale</span>
+          </button>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var doneCount = 2;
+      var progressLabel = document.getElementById('onboarding-progress-label');
+      var progressBar = document.getElementById('onboarding-progress-bar');
+      var publishBtn = document.getElementById('publish-venue-btn');
+
+      document.querySelectorAll('[data-start-step]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var card = btn.closest('[data-step-card]');
+          var icon = card ? card.querySelector('[data-step-icon]') : null;
+          if (icon) {
+            icon.textContent = 'check_circle';
+            icon.classList.remove('text-on-surface-variant');
+            icon.classList.add('text-status-confirmed');
+            icon.style.fontVariationSettings = "'FILL' 1";
+          }
+          var badge = document.createElement('span');
+          badge.className = 'inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-status-confirmed-container text-on-status-confirmed-container border border-status-confirmed font-label text-label-md shrink-0';
+          badge.innerHTML = '<span data-design-text-token="label-md">Completato</span>';
+          btn.replaceWith(badge);
+
+          doneCount = Math.min(4, doneCount + 1);
+          if (progressLabel) progressLabel.textContent = doneCount + ' di 4 completati';
+          if (progressBar) {
+            progressBar.classList.remove('w-1/2', 'w-3/4', 'w-full');
+            progressBar.classList.add(doneCount === 3 ? 'w-3/4' : 'w-full');
+          }
+          if (doneCount === 4 && publishBtn) {
+            publishBtn.disabled = false;
+            publishBtn.className = 'min-h-12 px-gutter-lg rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 cursor-pointer';
+          }
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

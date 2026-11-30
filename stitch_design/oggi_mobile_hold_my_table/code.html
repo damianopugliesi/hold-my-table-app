@@ -1,0 +1,525 @@
+<!DOCTYPE html><html lang="it"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Oggi (Mobile) — Hold My Table</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#ACCBE0',
+        'on-primary': '#012434',
+        'primary-container': '#5B788B',
+        'on-primary-container': '#FFFFFF',
+        'secondary': '#BDC8D1',
+        'on-secondary': '#182229',
+        'secondary-container': '#6B767E',
+        'on-secondary-container': '#FFFFFF',
+        'tertiary': '#E9BF96',
+        'on-tertiary': '#321C02',
+        'tertiary-container': '#906E4A',
+        'on-tertiary-container': '#FFFFFF',
+        'error': '#FFB4AB',
+        'on-error': '#4B0002',
+        'error-container': '#DA342E',
+        'on-error-container': '#FFFFFF',
+        'background': '#121316',
+        'on-background': '#E3E2E6',
+        'surface': '#121316',
+        'surface-dim': '#121316',
+        'surface-bright': '#3F4043',
+        'surface-container-lowest': '#090A0D',
+        'surface-container-low': '#1C1D20',
+        'surface-container': '#232427',
+        'surface-container-high': '#2E2F32',
+        'surface-container-highest': '#393A3D',
+        'on-surface': '#F5F4F8',
+        'surface-variant': '#42474C',
+        'on-surface-variant': '#C2C7CC',
+        'outline': '#9BA0A5',
+        'outline-variant': '#70757A',
+        'inverse-surface': '#E3E2E6',
+        'inverse-on-surface': '#2F3033',
+        'inverse-primary': '#385567',
+        'neutral-20': '#2F3033',
+        'neutral-30': '#46474A',
+        'neutral-80': '#C7C6CA',
+        'neutral-90': '#E3E2E6',
+        'status-pending': '#FFB95F',
+        'on-status-pending': '#472A00',
+        'status-pending-container': '#653E00',
+        'on-status-pending-container': '#FFDDB8',
+        'status-confirmed': '#4AE176',
+        'on-status-confirmed': '#003915',
+        'status-confirmed-container': '#005321',
+        'on-status-confirmed-container': '#6BFF8F',
+        'status-arrived': '#ADC6FF',
+        'on-status-arrived': '#002E6A',
+        'status-arrived-container': '#004395',
+        'on-status-arrived-container': '#D8E2FF',
+        'status-noshow': '#FFB3AD',
+        'on-status-noshow': '#68000A',
+        'status-noshow-container': '#930013',
+        'on-status-noshow-container': '#FFDAD7',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col bg-surface text-on-surface max-w-md mx-auto relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Compact Sticky Header (Logo mark, Date, Search icon) -->
+    <header class="sticky top-0 z-20 bg-surface-container-low border-b border-outline-variant px-gutter-md py-gutter-sm flex flex-col gap-gutter-sm">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <!-- Logo Mark -->
+          <div class="w-10 h-10 rounded bg-primary text-on-primary flex items-center justify-center shrink-0" aria-label="Hold My Table — Sushi Kō">
+            <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">table_restaurant</span>
+          </div>
+          <!-- Compact Date -->
+          <div class="flex flex-col min-w-0">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-tertiary">Sushi Kō</span>
+            <h1 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Mar 1 dicembre</h1>
+          </div>
+        </div>
+
+        <!-- Search Toggle Button (44px+) -->
+        <!-- COMPONENT: button-icon -->
+        <button id="mobile-search-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Cerca prenotazione" aria-expanded="false" class="inline-flex items-center justify-center min-w-11 min-h-11 rounded bg-surface-container border border-outline-variant text-on-surface hover:bg-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary transition-colors duration-state-change cursor-pointer shrink-0">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">search</span>
+        </button>
+      </div>
+
+      <!-- Expandable Search Bar -->
+      <form id="mobile-search-form" data-component-id="searchbar-standard" data-component-type="searchbar" data-component-variant="standard" role="search" class="hidden relative flex items-center w-full" onsubmit="return false;">
+        <span class="material-symbols-outlined text-body-lg text-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+        <input id="mobile-search-input" type="search" aria-label="Cerca nome, telefono o codice" placeholder="Cerca nome, telefono o codice" class="w-full min-h-11 pl-10 pr-gutter-md py-gutter-sm rounded bg-surface-container border border-outline-variant text-on-surface placeholder:text-on-surface-variant font-body text-body-md focus-visible:ring-2 focus-visible:ring-primary focus:border-primary">
+      </form>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 px-gutter-md pt-gutter-md pb-24 flex flex-col gap-gutter-md">
+
+      <!-- Shift Segmented Control (Pranzo / Cena) -->
+      <div role="group" aria-label="Turno" class="grid grid-cols-2 p-gutter-xs rounded bg-surface-container-low border border-outline-variant gap-gutter-xs">
+        <button type="button" data-shift-btn="pranzo" aria-pressed="false" class="min-h-11 px-gutter-md rounded font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change cursor-pointer">
+          <span data-design-text-token="label-lg">Pranzo</span>
+        </button>
+        <button type="button" data-shift-btn="cena" aria-pressed="true" class="min-h-11 px-gutter-md rounded font-label text-label-lg bg-primary text-on-primary transition-colors duration-state-change cursor-pointer">
+          <span data-design-text-token="label-lg">Cena</span>
+        </button>
+      </div>
+
+      <!-- Horizontal Row of 4 Small KPI Tiles -->
+      <section aria-label="Indicatori del turno" class="grid grid-cols-4 gap-gutter-xs items-stretch">
+        <!-- COMPONENT: card-elevated -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-low border border-outline-variant rounded p-gutter-sm flex flex-col justify-between gap-gutter-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Prenot.</span>
+          <p data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tabular-nums">24</p>
+        </article>
+
+        <!-- COMPONENT: card-elevated -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-low border border-outline-variant rounded p-gutter-sm flex flex-col justify-between gap-gutter-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Coperti</span>
+          <p data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tabular-nums">68</p>
+        </article>
+
+        <!-- COMPONENT: card-elevated -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-low border border-outline-variant rounded p-gutter-sm flex flex-col justify-between gap-gutter-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Attesa</span>
+          <p id="kpi-pending-mobile" data-design-text-token="headline-md" class="font-headline text-headline-md text-status-pending tabular-nums">3</p>
+        </article>
+
+        <!-- COMPONENT: card-elevated -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-container-low border border-outline-variant rounded p-gutter-sm flex flex-col justify-between gap-gutter-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Arrivati</span>
+          <p id="kpi-arrived-mobile" data-design-text-token="headline-md" class="font-headline text-headline-md text-status-arrived tabular-nums">11</p>
+        </article>
+      </section>
+
+      <!-- Highlighted Section Above Timeline: Da confermare -->
+      <section aria-label="Richieste da confermare" class="bg-surface-container-low border border-status-pending rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-body-lg text-status-pending" aria-hidden="true">hourglass_top</span>
+            <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Da confermare</h2>
+          </div>
+          <span data-component-id="chip-status-pending" data-component-type="chip" data-component-variant="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-status-pending-container text-on-status-pending-container border border-status-pending font-mono text-mono-sm tabular-nums">
+            <span id="pending-badge-mobile" data-design-text-token="mono-sm">3</span>
+          </span>
+        </header>
+
+        <div id="pending-list-mobile" class="flex flex-col gap-gutter-sm">
+          <!-- Request 1 -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container border border-outline-variant rounded p-gutter-sm flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm min-w-0">
+                <span data-design-text-token="mono-lg" class="font-mono text-mono-lg text-tertiary tabular-nums shrink-0">20:30</span>
+                <div class="flex flex-col min-w-0">
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Giulia Ferretti</h3>
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">4 persone</span>
+                </div>
+              </div>
+            </div>
+            <footer class="grid grid-cols-2 gap-gutter-sm">
+              <button type="button" data-request-action="reject" class="inline-flex items-center justify-center min-h-11 px-gutter-md rounded bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-lg hover:bg-surface-container-highest transition-colors duration-state-change cursor-pointer">
+                <span data-design-text-token="label-lg">Rifiuta</span>
+              </button>
+              <button type="button" data-request-action="confirm" class="inline-flex items-center justify-center min-h-11 px-gutter-md rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change cursor-pointer">
+                <span data-design-text-token="label-lg">Conferma</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- Request 2 -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container border border-outline-variant rounded p-gutter-sm flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm min-w-0">
+                <span data-design-text-token="mono-lg" class="font-mono text-mono-lg text-tertiary tabular-nums shrink-0">21:00</span>
+                <div class="flex flex-col min-w-0">
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Lorenzo Conti</h3>
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">2 persone</span>
+                </div>
+              </div>
+            </div>
+            <footer class="grid grid-cols-2 gap-gutter-sm">
+              <button type="button" data-request-action="reject" class="inline-flex items-center justify-center min-h-11 px-gutter-md rounded bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-lg hover:bg-surface-container-highest transition-colors duration-state-change cursor-pointer">
+                <span data-design-text-token="label-lg">Rifiuta</span>
+              </button>
+              <button type="button" data-request-action="confirm" class="inline-flex items-center justify-center min-h-11 px-gutter-md rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change cursor-pointer">
+                <span data-design-text-token="label-lg">Conferma</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- Request 3 -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container border border-outline-variant rounded p-gutter-sm flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm min-w-0">
+                <span data-design-text-token="mono-lg" class="font-mono text-mono-lg text-tertiary tabular-nums shrink-0">21:15</span>
+                <div class="flex flex-col min-w-0">
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Elena Marchetti</h3>
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">6 persone</span>
+                </div>
+              </div>
+            </div>
+            <footer class="grid grid-cols-2 gap-gutter-sm">
+              <button type="button" data-request-action="reject" class="inline-flex items-center justify-center min-h-11 px-gutter-md rounded bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-lg hover:bg-surface-container-highest transition-colors duration-state-change cursor-pointer">
+                <span data-design-text-token="label-lg">Rifiuta</span>
+              </button>
+              <button type="button" data-request-action="confirm" class="inline-flex items-center justify-center min-h-11 px-gutter-md rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change cursor-pointer">
+                <span data-design-text-token="label-lg">Conferma</span>
+              </button>
+            </footer>
+          </article>
+        </div>
+      </section>
+
+      <!-- Compact Omakase Counter Summary -->
+      <!-- COMPONENT: card-interactive-2 -->
+      <div role="button" tabindex="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex items-center justify-between gap-gutter-sm hover:bg-surface-container transition-colors duration-state-change cursor-pointer">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <span class="material-symbols-outlined text-body-lg text-tertiary shrink-0" aria-hidden="true">countertops</span>
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface text-balance">Bancone omakase · 19:00 · 8/10 posti</span>
+        </div>
+        <span class="material-symbols-outlined text-body-lg text-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+      </div>
+
+      <!-- Timeline List of Rows -->
+      <section aria-label="Timeline del turno" class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Timeline servizio</h2>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">19:00 – 22:30</span>
+        </div>
+
+        <ul id="mobile-timeline-list" class="flex flex-col gap-gutter-sm">
+          <!-- Row 1: Completata -->
+          <li data-search="chiara esposito hmt-402" class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md min-h-11 flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <span data-design-text-token="mono-lg" class="font-mono text-mono-lg text-on-surface-variant tabular-nums shrink-0">19:00</span>
+              <div class="flex flex-col min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Chiara Esposito</span>
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">2 pers. · Bancone</span>
+              </div>
+            </div>
+            <span data-component-id="chip-status-completed" data-component-type="chip" data-component-variant="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-neutral-30 text-neutral-90 border border-outline-variant font-label text-label-md whitespace-nowrap shrink-0">
+              <span data-design-text-token="label-md">Completata</span>
+            </span>
+          </li>
+
+          <!-- Row 2: Arrivato -->
+          <li data-search="davide moretti hmt-408" class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md min-h-11 flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <span data-design-text-token="mono-lg" class="font-mono text-mono-lg text-on-surface tabular-nums shrink-0">19:00</span>
+              <div class="flex flex-col min-w-0">
+                <div class="flex items-center gap-gutter-xs">
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Davide Moretti</span>
+                  <span class="material-symbols-outlined text-body-md text-tertiary shrink-0" title="Allergia crostacei" aria-label="Nota presente">sticky_note_2</span>
+                </div>
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">4 pers. · T1 · Sala</span>
+              </div>
+            </div>
+            <span data-component-id="chip-status-arrived" data-component-type="chip" data-component-variant="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-status-arrived-container text-on-status-arrived-container border border-status-arrived font-label text-label-md whitespace-nowrap shrink-0">
+              <span data-design-text-token="label-md">Arrivato</span>
+            </span>
+          </li>
+
+          <!-- Row 3: Confermata -->
+          <li data-search="marco bellini hmt-412" class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md min-h-11 flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <span data-design-text-token="mono-lg" class="font-mono text-mono-lg text-on-surface tabular-nums shrink-0">19:30</span>
+              <div class="flex flex-col min-w-0">
+                <div class="flex items-center gap-gutter-xs">
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Marco Bellini</span>
+                  <span class="material-symbols-outlined text-body-md text-tertiary shrink-0" title="Compleanno" aria-label="Nota presente">sticky_note_2</span>
+                </div>
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">2 pers. · T3 · Sala</span>
+              </div>
+            </div>
+            <span data-component-id="chip-status-confirmed" data-component-type="chip" data-component-variant="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-status-confirmed-container text-on-status-confirmed-container border border-status-confirmed font-label text-label-md whitespace-nowrap shrink-0">
+              <span data-design-text-token="label-md">Confermata</span>
+            </span>
+          </li>
+
+          <!-- Row 4: Confermata -->
+          <li data-search="sara lombardi hmt-415" class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md min-h-11 flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <span data-design-text-token="mono-lg" class="font-mono text-mono-lg text-on-surface tabular-nums shrink-0">19:45</span>
+              <div class="flex flex-col min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Sara Lombardi</span>
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">2 pers. · Bancone</span>
+              </div>
+            </div>
+            <span data-component-id="chip-status-confirmed" data-component-type="chip" data-component-variant="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-status-confirmed-container text-on-status-confirmed-container border border-status-confirmed font-label text-label-md whitespace-nowrap shrink-0">
+              <span data-design-text-token="label-md">Confermata</span>
+            </span>
+          </li>
+
+          <!-- Row 5: No-show -->
+          <li data-search="federico galli hmt-419" class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md min-h-11 flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <span data-design-text-token="mono-lg" class="font-mono text-mono-lg text-on-surface-variant tabular-nums shrink-0">19:45</span>
+              <div class="flex flex-col min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Federico Galli</span>
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">3 pers. · T6 · Sala</span>
+              </div>
+            </div>
+            <span data-component-id="chip-status-noshow" data-component-type="chip" data-component-variant="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-status-noshow-container text-on-status-noshow-container border border-status-noshow font-label text-label-md whitespace-nowrap shrink-0">
+              <span data-design-text-token="label-md">No-show</span>
+            </span>
+          </li>
+
+          <!-- Row 6: In attesa -->
+          <li data-search="giulia ferretti hmt-424" class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md min-h-11 flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <span data-design-text-token="mono-lg" class="font-mono text-mono-lg text-on-surface tabular-nums shrink-0">20:30</span>
+              <div class="flex flex-col min-w-0">
+                <div class="flex items-center gap-gutter-xs">
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Giulia Ferretti</span>
+                  <span class="material-symbols-outlined text-body-md text-tertiary shrink-0" title="Tavolo tranquillo" aria-label="Nota presente">sticky_note_2</span>
+                </div>
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">4 pers. · T4 · Sala</span>
+              </div>
+            </div>
+            <span data-component-id="chip-status-pending" data-component-type="chip" data-component-variant="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-status-pending-container text-on-status-pending-container border border-status-pending font-label text-label-md whitespace-nowrap shrink-0">
+              <span data-design-text-token="label-md">In attesa</span>
+            </span>
+          </li>
+
+          <!-- Row 7: Cancellata -->
+          <li data-search="andrea riva hmt-428" class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md min-h-11 flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <span data-design-text-token="mono-lg" class="font-mono text-mono-lg text-on-surface-variant tabular-nums shrink-0">20:45</span>
+              <div class="flex flex-col min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface-variant">Andrea Riva</span>
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">2 pers. · T2 · Sala</span>
+              </div>
+            </div>
+            <span data-component-id="chip-status-cancelled" data-component-type="chip" data-component-variant="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-neutral-20 text-neutral-80 border border-outline-variant font-label text-label-md line-through whitespace-nowrap shrink-0">
+              <span data-design-text-token="label-md">Cancellata</span>
+            </span>
+          </li>
+
+          <!-- Row 8: Scaduta -->
+          <li data-search="paolo villa hmt-430" class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md min-h-11 flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <span data-design-text-token="mono-lg" class="font-mono text-mono-lg text-on-surface-variant tabular-nums shrink-0">21:00</span>
+              <div class="flex flex-col min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface-variant">Paolo Villa</span>
+                <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">4 pers. · T7 · Sala</span>
+              </div>
+            </div>
+            <span data-component-id="chip-status-expired" data-component-type="chip" data-component-variant="status" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-transparent text-on-surface-variant border border-outline font-label text-label-md whitespace-nowrap shrink-0">
+              <span data-design-text-token="label-md">Scaduta</span>
+            </span>
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <!-- Floating Action Button "+" Bottom-Right -->
+    <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" aria-label="Nuova prenotazione" class="fixed bottom-20 right-4 z-30 w-14 h-14 rounded-full bg-primary text-on-primary flex items-center justify-center border border-outline-variant hover:opacity-90 active:scale-[0.96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary transition-opacity duration-state-change cursor-pointer">
+      <span class="material-symbols-outlined text-headline-md" aria-hidden="true">add</span>
+    </button>
+
+    <!-- Bottom Navigation Bar -->
+    <nav aria-label="Navigazione principale" class="sticky bottom-0 z-20 bg-surface-container-lowest border-t border-outline-variant px-gutter-xs py-gutter-xs grid grid-cols-5">
+      <a href="#oggi" aria-current="page" class="min-h-11 flex flex-col items-center justify-center gap-gutter-xs rounded bg-surface-container-high text-primary px-gutter-xs py-gutter-xs">
+        <span class="material-symbols-outlined text-body-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">today</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Oggi</span>
+      </a>
+      <a href="#prenotazioni" class="min-h-11 flex flex-col items-center justify-center gap-gutter-xs rounded text-on-surface-variant hover:text-on-surface px-gutter-xs py-gutter-xs">
+        <span class="material-symbols-outlined text-body-lg" aria-hidden="true">list_alt</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Prenotaz.</span>
+      </a>
+      <a href="#calendario" class="min-h-11 flex flex-col items-center justify-center gap-gutter-xs rounded text-on-surface-variant hover:text-on-surface px-gutter-xs py-gutter-xs">
+        <span class="material-symbols-outlined text-body-lg" aria-hidden="true">calendar_month</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Calendario</span>
+      </a>
+      <a href="#sala" class="min-h-11 flex flex-col items-center justify-center gap-gutter-xs rounded text-on-surface-variant hover:text-on-surface px-gutter-xs py-gutter-xs">
+        <span class="material-symbols-outlined text-body-lg" aria-hidden="true">grid_view</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Sala</span>
+      </a>
+      <a href="#impostazioni" class="min-h-11 flex flex-col items-center justify-center gap-gutter-xs rounded text-on-surface-variant hover:text-on-surface px-gutter-xs py-gutter-xs">
+        <span class="material-symbols-outlined text-body-lg" aria-hidden="true">settings</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Impostaz.</span>
+      </a>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      // Shift segmented control toggle
+      var shiftBtns = document.querySelectorAll('[data-shift-btn]');
+      shiftBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          shiftBtns.forEach(function (b) {
+            b.setAttribute('aria-pressed', 'false');
+            b.classList.remove('bg-primary', 'text-on-primary');
+            b.classList.add('text-on-surface-variant');
+          });
+          btn.setAttribute('aria-pressed', 'true');
+          btn.classList.add('bg-primary', 'text-on-primary');
+          btn.classList.remove('text-on-surface-variant');
+        });
+      });
+
+      // Toggle search bar
+      var searchToggle = document.getElementById('mobile-search-toggle');
+      var searchForm = document.getElementById('mobile-search-form');
+      var searchInput = document.getElementById('mobile-search-input');
+      if (searchToggle && searchForm) {
+        searchToggle.addEventListener('click', function () {
+          var isHidden = searchForm.classList.contains('hidden');
+          searchForm.classList.toggle('hidden');
+          searchToggle.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+          if (isHidden && searchInput) searchInput.focus();
+        });
+      }
+
+      // Search filter
+      if (searchInput) {
+        searchInput.addEventListener('input', function () {
+          var q = searchInput.value.trim().toLowerCase();
+          document.querySelectorAll('#mobile-timeline-list li').forEach(function (row) {
+            var hay = (row.getAttribute('data-search') || '') + ' ' + row.textContent.toLowerCase();
+            row.style.display = !q || hay.indexOf(q) !== -1 ? '' : 'none';
+          });
+        });
+      }
+
+      // Pending request Confirm / Reject
+      var pendingKpi = document.getElementById('kpi-pending-mobile');
+      var pendingBadge = document.getElementById('pending-badge-mobile');
+      document.querySelectorAll('[data-request-action]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var card = btn.closest('article');
+          if (!card) return;
+          card.remove();
+          var remaining = document.querySelectorAll('#pending-list-mobile article').length;
+          if (pendingKpi) pendingKpi.textContent = String(remaining);
+          if (pendingBadge) pendingBadge.textContent = String(remaining);
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

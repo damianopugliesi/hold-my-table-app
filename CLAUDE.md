@@ -1,0 +1,79 @@
+# <app name>
+
+React Native mobile app (Expo, TypeScript) for <one-line purpose>.
+It connects to an existing backend that is NOT part of this repository.
+
+## Language
+- Talk to me in Italian.
+- Code, comments, commits, docs/tasks/, docs/progress.md and ADRs in English.
+
+## Commands
+- Start: npx expo start
+- Lint: npm run lint | Typecheck: npm run typecheck | Test: npm test
+- Single test file: npm test -- <path>
+- End-to-end: maestro test .maestro/
+- Regenerate the API client: npm run api:generate
+
+## Structure
+- app/                 screens and navigation (Expo Router): composition only, no logic
+- src/features/<name>/ components, hooks and logic for one feature
+- src/components/      shared components, no API calls
+- src/api/             generated client: NEVER edit by hand
+- src/theme/           tokens from docs/design/tokens.md
+- src/i18n/            all UI strings
+
+## Docs (read only what the task needs, not everything every time)
+- What we build: docs/spec.md
+- How the app works: docs/architecture.md
+- API: docs/api-contract/openapi.yaml and notes.md
+- Design: docs/design/tokens.md
+- Decisions: docs/adr/
+- Progress: docs/progress.md
+
+## Code conventions
+- TypeScript strict: no any, no @ts-ignore without a comment explaining why.
+- Function components, one per file, PascalCase. Hooks start with use.
+- Server data only through TanStack Query and the client in src/api/. No direct fetch.
+- Styles only with theme tokens: no hard-coded colors or sizes.
+- Every screen handles loading, error, empty and offline states.
+- UI strings only from src/i18n/, never hard-coded in components.
+- Accessibility: accessibilityLabel on interactive elements without text,
+  touch targets of at least 44 pt.
+- Access tokens only in expo-secure-store. Never log personal data.
+
+## Tests
+- TDD: test-engineer writes the tests before the implementation.
+  Never change them to make them pass.
+- Jest + React Native Testing Library, test file next to the source: Name.test.tsx
+- Test what the user sees and does, not implementation details.
+- Mock the API at network level (MSW), not by mocking hooks.
+
+## Git
+- One branch per chapter: chapter/<nn>-<name>. Never commit directly to main.
+- Small commits in Conventional Commits format (feat:, fix:, test:, docs:, chore:).
+- Never push or merge: I do that.
+
+## Definition of done (task)
+- Acceptance criteria met
+- Lint, typecheck and tests green
+- Docs for the touched code updated, one line added to docs/progress.md
+- Approved by the reviewer
+
+## Never
+- Change the backend or docs/api-contract/ without an approved ADR.
+- Edit src/api/ by hand.
+- Add a dependency without flagging it in the task report.
+- Touch CI, EAS, Sentry or dependencies: that is the devops agent's job.
+- Read or write secrets or .env files.
+- Guess: if the task is ambiguous, stop and ask.
+
+## Main session only (lead)
+If you are a subagent, ignore this section.
+You are the lead: you plan and coordinate, you do not write application code.
+For each chapter:
+1. /plan-chapter: read the docs and write the tasks in docs/tasks/.
+2. Delegate in this order: test-engineer writes failing tests,
+   frontend-dev makes them pass, reviewer checks.
+3. If the reviewer rejects a task, send it back to frontend-dev with the notes.
+   After two rejections on the same task, stop and ask me.
+4. /close-chapter: update architecture.md, the ADRs and progress.md.

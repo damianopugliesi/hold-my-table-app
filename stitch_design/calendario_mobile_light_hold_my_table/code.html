@@ -1,0 +1,532 @@
+<!DOCTYPE html><html lang="it"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calendario (Mobile) — Hold My Table</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#203E4F',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#385567',
+        'on-primary-container': '#FFFFFF',
+        'secondary': '#556068',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#D6E1EB',
+        'on-secondary-container': '#182229',
+        'tertiary': '#503516',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#6A4C2B',
+        'on-tertiary-container': '#FFFFFF',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD5',
+        'on-error-container': '#930009',
+        'background': '#FAF9FA',
+        'on-background': '#1A1C1D',
+        'surface': '#FAF9FA',
+        'surface-dim': '#DADADB',
+        'surface-bright': '#FAF9FA',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F4F3F5',
+        'surface-container': '#EEEDEF',
+        'surface-container-high': '#E9E8E9',
+        'surface-container-highest': '#E3E2E4',
+        'on-surface': '#1A1C1D',
+        'surface-variant': '#DEE3E8',
+        'on-surface-variant': '#42474C',
+        'outline': '#72787C',
+        'outline-variant': '#C2C7CC',
+        'inverse-surface': '#2F3032',
+        'inverse-on-surface': '#F1F0F2',
+        'inverse-primary': '#ACCBE0',
+        'neutral-20': '#E3E2E6',
+        'neutral-30': '#D8D7DB',
+        'neutral-80': '#46474A',
+        'neutral-90': '#1A1C1D',
+        'status-pending': '#8F4E00',
+        'on-status-pending': '#FFFFFF',
+        'status-pending-container': '#FFDDB8',
+        'on-status-pending-container': '#472A00',
+        'status-confirmed': '#006E2E',
+        'on-status-confirmed': '#FFFFFF',
+        'status-confirmed-container': '#C7F7D4',
+        'on-status-confirmed-container': '#003915',
+        'status-arrived': '#0052B4',
+        'on-status-arrived': '#FFFFFF',
+        'status-arrived-container': '#D8E2FF',
+        'on-status-arrived-container': '#002E6A',
+        'status-noshow': '#BA1A1A',
+        'on-status-noshow': '#FFFFFF',
+        'status-noshow-container': '#FFDAD7',
+        'on-status-noshow-container': '#68000A',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col bg-surface text-on-surface max-w-md mx-auto relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Compact Sticky Header -->
+    <header class="sticky top-0 z-20 bg-surface-container-low border-b border-outline-variant px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm min-w-0">
+        <div class="w-9 h-9 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">table_restaurant</span>
+        </div>
+        <div class="flex flex-col min-w-0">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-tertiary">Sushi Kō</span>
+          <h1 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Calendario</h1>
+        </div>
+      </div>
+
+      <!-- Month Switcher -->
+      <div class="flex items-center gap-gutter-xs">
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Mese precedente" class="inline-flex items-center justify-center min-w-11 min-h-11 rounded bg-surface-container border border-outline-variant text-on-surface hover:bg-surface-container-high cursor-pointer">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">chevron_left</span>
+        </button>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface px-gutter-xs">Dic 2026</span>
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Mese successivo" class="inline-flex items-center justify-center min-w-11 min-h-11 rounded bg-surface-container border border-outline-variant text-on-surface hover:bg-surface-container-high cursor-pointer">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">chevron_right</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-gutter-md flex flex-col gap-gutter-md">
+
+      <!-- Occupancy Legend -->
+      <div class="flex items-center justify-between px-gutter-xs">
+        <div class="flex items-center gap-gutter-xs">
+          <span class="w-2 h-2 rounded-full bg-status-confirmed" aria-hidden="true"></span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Bassa</span>
+        </div>
+        <div class="flex items-center gap-gutter-xs">
+          <span class="w-2 h-2 rounded-full bg-status-pending" aria-hidden="true"></span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Media</span>
+        </div>
+        <div class="flex items-center gap-gutter-xs">
+          <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Quasi pieno</span>
+        </div>
+      </div>
+
+      <!-- Compact Month Grid (Starting Monday) -->
+      <section aria-label="Griglia dicembre 2026" class="bg-surface-container-low border border-outline-variant rounded-md overflow-hidden">
+        <!-- Weekday Headers -->
+        <div class="grid grid-cols-7 bg-surface-container border-b border-outline-variant">
+          <div class="py-gutter-xs text-center"><span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Lun</span></div>
+          <div class="py-gutter-xs text-center"><span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Mar</span></div>
+          <div class="py-gutter-xs text-center"><span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Mer</span></div>
+          <div class="py-gutter-xs text-center"><span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Gio</span></div>
+          <div class="py-gutter-xs text-center"><span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Ven</span></div>
+          <div class="py-gutter-xs text-center"><span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Sab</span></div>
+          <div class="py-gutter-xs text-center"><span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Dom</span></div>
+        </div>
+
+        <!-- 35 Compact Day Cells -->
+        <div class="grid grid-cols-7 divide-x divide-y divide-outline-variant">
+          <!-- Nov 30 -->
+          <div class="min-h-14 p-1 bg-surface-container-lowest flex flex-col items-center justify-between">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-outline tabular-nums">30</span>
+          </div>
+
+          <!-- Dec 1 (Selected) -->
+          <button type="button" data-day-cell data-label="Martedì 1 dicembre" data-pranzo="22" data-cena="46" data-bancone="18/20" aria-pressed="true" class="min-h-14 p-1 bg-surface-container-high ring-2 ring-inset ring-primary flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary tabular-nums">1</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">68</span>
+            <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 2 -->
+          <button type="button" data-day-cell data-label="Mercoledì 2 dicembre" data-pranzo="16" data-cena="36" data-bancone="12/20" aria-pressed="false" class="min-h-14 p-1 bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">2</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">52</span>
+            <span class="w-2 h-2 rounded-full bg-status-pending" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 3 -->
+          <button type="button" data-day-cell data-label="Giovedì 3 dicembre" data-pranzo="14" data-cena="34" data-bancone="10/20" aria-pressed="false" class="min-h-14 p-1 bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">3</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">48</span>
+            <span class="w-2 h-2 rounded-full bg-status-pending" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 4 -->
+          <button type="button" data-day-cell data-label="Venerdì 4 dicembre" data-pranzo="24" data-cena="54" data-bancone="20/20" aria-pressed="false" class="min-h-14 p-1 bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">4</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">78</span>
+            <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 5 -->
+          <button type="button" data-day-cell data-label="Sabato 5 dicembre" data-pranzo="28" data-cena="56" data-bancone="20/20" aria-pressed="false" class="min-h-14 p-1 bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">5</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">84</span>
+            <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 6 -->
+          <button type="button" data-day-cell data-label="Domenica 6 dicembre" data-pranzo="30" data-cena="36" data-bancone="15/20" aria-pressed="false" class="min-h-14 p-1 bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">6</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">66</span>
+            <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 7 -->
+          <button type="button" data-day-cell data-label="Lunedì 7 dicembre" data-pranzo="10" data-cena="22" data-bancone="8/20" aria-pressed="false" class="min-h-14 p-1 bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">7</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">32</span>
+            <span class="w-2 h-2 rounded-full bg-status-confirmed" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 8 -->
+          <button type="button" data-day-cell data-label="Martedì 8 dicembre" data-pranzo="26" data-cena="48" data-bancone="18/20" aria-pressed="false" class="min-h-14 p-1 bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">8</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">74</span>
+            <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 9 -->
+          <button type="button" data-day-cell data-label="Mercoledì 9 dicembre" data-pranzo="12" data-cena="28" data-bancone="9/20" aria-pressed="false" class="min-h-14 p-1 bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">9</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">40</span>
+            <span class="w-2 h-2 rounded-full bg-status-pending" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 10 -->
+          <button type="button" data-day-cell data-label="Giovedì 10 dicembre" data-pranzo="14" data-cena="38" data-bancone="14/20" aria-pressed="false" class="min-h-14 p-1 bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">10</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">52</span>
+            <span class="w-2 h-2 rounded-full bg-status-pending" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 11 -->
+          <button type="button" data-day-cell data-label="Venerdì 11 dicembre" data-pranzo="22" data-cena="54" data-bancone="19/20" aria-pressed="false" class="min-h-14 p-1 bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">11</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">76</span>
+            <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 12 -->
+          <button type="button" data-day-cell data-label="Sabato 12 dicembre" data-pranzo="28" data-cena="54" data-bancone="20/20" aria-pressed="false" class="min-h-14 p-1 bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">12</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">82</span>
+            <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 13 -->
+          <button type="button" data-day-cell data-label="Domenica 13 dicembre" data-pranzo="26" data-cena="34" data-bancone="14/20" aria-pressed="false" class="min-h-14 p-1 bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">13</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">60</span>
+            <span class="w-2 h-2 rounded-full bg-status-pending" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 14 -->
+          <button type="button" data-day-cell data-label="Lunedì 14 dicembre" data-pranzo="8" data-cena="18" data-bancone="6/20" aria-pressed="false" class="min-h-14 p-1 bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">14</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">26</span>
+            <span class="w-2 h-2 rounded-full bg-status-confirmed" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 15 -->
+          <button type="button" data-day-cell data-label="Martedì 15 dicembre" data-pranzo="14" data-cena="30" data-bancone="11/20" aria-pressed="false" class="min-h-14 p-1 bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">15</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">44</span>
+            <span class="w-2 h-2 rounded-full bg-status-pending" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 16 -->
+          <button type="button" data-day-cell data-label="Mercoledì 16 dicembre" data-pranzo="12" data-cena="26" data-bancone="10/20" aria-pressed="false" class="min-h-14 p-1 bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">16</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">38</span>
+            <span class="w-2 h-2 rounded-full bg-status-confirmed" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 17 -->
+          <button type="button" data-day-cell data-label="Giovedì 17 dicembre" data-pranzo="16" data-cena="42" data-bancone="16/20" aria-pressed="false" class="min-h-14 p-1 bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">17</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">58</span>
+            <span class="w-2 h-2 rounded-full bg-status-pending" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 18 -->
+          <button type="button" data-day-cell data-label="Venerdì 18 dicembre" data-pranzo="24" data-cena="54" data-bancone="20/20" aria-pressed="false" class="min-h-14 p-1 bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">18</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">78</span>
+            <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 19 -->
+          <button type="button" data-day-cell data-label="Sabato 19 dicembre" data-pranzo="30" data-cena="56" data-bancone="20/20" aria-pressed="false" class="min-h-14 p-1 bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">19</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">86</span>
+            <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 20 -->
+          <button type="button" data-day-cell data-label="Domenica 20 dicembre" data-pranzo="24" data-cena="38" data-bancone="15/20" aria-pressed="false" class="min-h-14 p-1 bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">20</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">62</span>
+            <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 21 -->
+          <button type="button" data-day-cell data-label="Lunedì 21 dicembre" data-pranzo="10" data-cena="20" data-bancone="7/20" aria-pressed="false" class="min-h-14 p-1 bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">21</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">30</span>
+            <span class="w-2 h-2 rounded-full bg-status-confirmed" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 22 -->
+          <button type="button" data-day-cell data-label="Martedì 22 dicembre" data-pranzo="18" data-cena="36" data-bancone="14/20" aria-pressed="false" class="min-h-14 p-1 bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">22</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">54</span>
+            <span class="w-2 h-2 rounded-full bg-status-pending" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 23 -->
+          <button type="button" data-day-cell data-label="Mercoledì 23 dicembre" data-pranzo="20" data-cena="44" data-bancone="16/20" aria-pressed="false" class="min-h-14 p-1 bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">23</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">64</span>
+            <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 24 (Closed) -->
+          <div class="min-h-14 p-1 bg-surface-container-lowest flex flex-col items-center justify-between" aria-label="24 dicembre Chiuso">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">24</span>
+            <span class="material-symbols-outlined text-body-md text-outline" aria-hidden="true">event_busy</span>
+          </div>
+
+          <!-- Dec 25 (Closed) -->
+          <div class="min-h-14 p-1 bg-surface-container-lowest flex flex-col items-center justify-between" aria-label="25 dicembre Chiuso">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">25</span>
+            <span class="material-symbols-outlined text-body-md text-outline" aria-hidden="true">event_busy</span>
+          </div>
+
+          <!-- Dec 26 (Closed) -->
+          <div class="min-h-14 p-1 bg-surface-container-lowest flex flex-col items-center justify-between" aria-label="26 dicembre Chiuso">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">26</span>
+            <span class="material-symbols-outlined text-body-md text-outline" aria-hidden="true">event_busy</span>
+          </div>
+
+          <!-- Dec 27 -->
+          <button type="button" data-day-cell data-label="Domenica 27 dicembre" data-pranzo="20" data-cena="32" data-bancone="12/20" aria-pressed="false" class="min-h-14 p-1 bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">27</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">52</span>
+            <span class="w-2 h-2 rounded-full bg-status-pending" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 28 -->
+          <button type="button" data-day-cell data-label="Lunedì 28 dicembre" data-pranzo="8" data-cena="16" data-bancone="5/20" aria-pressed="false" class="min-h-14 p-1 bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">28</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">24</span>
+            <span class="w-2 h-2 rounded-full bg-status-confirmed" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 29 -->
+          <button type="button" data-day-cell data-label="Martedì 29 dicembre" data-pranzo="16" data-cena="32" data-bancone="12/20" aria-pressed="false" class="min-h-14 p-1 bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">29</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">48</span>
+            <span class="w-2 h-2 rounded-full bg-status-pending" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 30 -->
+          <button type="button" data-day-cell data-label="Mercoledì 30 dicembre" data-pranzo="20" data-cena="40" data-bancone="16/20" aria-pressed="false" class="min-h-14 p-1 bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">30</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">60</span>
+            <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+          </button>
+
+          <!-- Dec 31 -->
+          <button type="button" data-day-cell data-label="Giovedì 31 dicembre" data-pranzo="18" data-cena="62" data-bancone="20/20" aria-pressed="false" class="min-h-14 p-1 bg-surface-container-low hover:bg-surface-container flex flex-col items-center justify-between cursor-pointer">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">31</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">80</span>
+            <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+          </button>
+
+          <!-- Jan 1-3 -->
+          <div class="min-h-14 p-1 bg-surface-container-lowest flex flex-col items-center justify-between">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-outline tabular-nums">1</span>
+          </div>
+          <div class="min-h-14 p-1 bg-surface-container-lowest flex flex-col items-center justify-between">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-outline tabular-nums">2</span>
+          </div>
+          <div class="min-h-14 p-1 bg-surface-container-lowest flex flex-col items-center justify-between">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-outline tabular-nums">3</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Selected Day Summary Below Grid -->
+      <section aria-label="Dettaglio giorno selezionato" class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
+        <header class="flex items-center justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-sm">
+          <div class="flex flex-col">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-tertiary">Giorno selezionato</span>
+            <h2 id="selected-day-title" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Martedì 1 dicembre</h2>
+          </div>
+        </header>
+
+        <div class="grid grid-cols-3 gap-gutter-sm">
+          <div class="bg-surface-container border border-outline-variant rounded p-gutter-sm flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Pranzo</span>
+            <span id="selected-pranzo" data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">22 cop.</span>
+          </div>
+          <div class="bg-surface-container border border-outline-variant rounded p-gutter-sm flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Cena</span>
+            <span id="selected-cena" data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">46 cop.</span>
+          </div>
+          <div class="bg-surface-container border border-outline-variant rounded p-gutter-sm flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Bancone</span>
+            <span id="selected-bancone" data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">18/20</span>
+          </div>
+        </div>
+
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full min-h-11 px-gutter-md rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary transition-opacity duration-state-change cursor-pointer">
+          <span data-design-text-token="label-lg">Vedi prenotazioni</span>
+        </button>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Bar (Calendario active) -->
+    <nav aria-label="Navigazione principale" class="sticky bottom-0 z-20 bg-surface-container-lowest border-t border-outline-variant px-gutter-xs py-gutter-xs grid grid-cols-5">
+      <a href="#oggi" class="min-h-11 flex flex-col items-center justify-center gap-gutter-xs rounded text-on-surface-variant hover:text-on-surface px-gutter-xs py-gutter-xs">
+        <span class="material-symbols-outlined text-body-lg" aria-hidden="true">today</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Oggi</span>
+      </a>
+      <a href="#prenotazioni" class="min-h-11 flex flex-col items-center justify-center gap-gutter-xs rounded text-on-surface-variant hover:text-on-surface px-gutter-xs py-gutter-xs">
+        <span class="material-symbols-outlined text-body-lg" aria-hidden="true">list_alt</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Prenotaz.</span>
+      </a>
+      <a href="#calendario" aria-current="page" class="min-h-11 flex flex-col items-center justify-center gap-gutter-xs rounded bg-surface-container-high text-primary px-gutter-xs py-gutter-xs min-w-0">
+        <span class="material-symbols-outlined text-body-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">calendar_month</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Calendario</span>
+      </a>
+      <a href="#sala" class="min-h-11 flex flex-col items-center justify-center gap-gutter-xs rounded text-on-surface-variant hover:text-on-surface px-gutter-xs py-gutter-xs">
+        <span class="material-symbols-outlined text-body-lg" aria-hidden="true">grid_view</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Sala</span>
+      </a>
+      <a href="#impostazioni" class="min-h-11 flex flex-col items-center justify-center gap-gutter-xs rounded text-on-surface-variant hover:text-on-surface px-gutter-xs py-gutter-xs">
+        <span class="material-symbols-outlined text-body-lg" aria-hidden="true">settings</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Impostaz.</span>
+      </a>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      var dayCells = document.querySelectorAll('[data-day-cell]');
+      var titleEl = document.getElementById('selected-day-title');
+      var pranzoEl = document.getElementById('selected-pranzo');
+      var cenaEl = document.getElementById('selected-cena');
+      var banconeEl = document.getElementById('selected-bancone');
+
+      dayCells.forEach(function (cell) {
+        cell.addEventListener('click', function () {
+          dayCells.forEach(function (c) {
+            c.setAttribute('aria-pressed', 'false');
+            c.classList.remove('bg-surface-container-high', 'ring-2', 'ring-inset', 'ring-primary');
+            c.classList.add('bg-surface-container-low');
+            var num = c.querySelector('span[data-design-text-token="mono-sm"]');
+            if (num) {
+              num.classList.remove('text-primary');
+              num.classList.add('text-on-surface-variant');
+            }
+          });
+          cell.setAttribute('aria-pressed', 'true');
+          cell.classList.remove('bg-surface-container-low');
+          cell.classList.add('bg-surface-container-high', 'ring-2', 'ring-inset', 'ring-primary');
+          var activeNum = cell.querySelector('span[data-design-text-token="mono-sm"]');
+          if (activeNum) {
+            activeNum.classList.remove('text-on-surface-variant');
+            activeNum.classList.add('text-primary');
+          }
+
+          if (titleEl) titleEl.textContent = cell.getAttribute('data-label') || '';
+          if (pranzoEl) pranzoEl.textContent = (cell.getAttribute('data-pranzo') || '0') + ' cop.';
+          if (cenaEl) cenaEl.textContent = (cell.getAttribute('data-cena') || '0') + ' cop.';
+          if (banconeEl) banconeEl.textContent = cell.getAttribute('data-bancone') || '0/20';
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

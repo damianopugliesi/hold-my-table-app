@@ -1,0 +1,557 @@
+<!DOCTYPE html><html lang="it"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sala (Mobile) — Hold My Table</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#ACCBE0',
+        'on-primary': '#012434',
+        'primary-container': '#5B788B',
+        'on-primary-container': '#FFFFFF',
+        'secondary': '#BDC8D1',
+        'on-secondary': '#182229',
+        'secondary-container': '#6B767E',
+        'on-secondary-container': '#FFFFFF',
+        'tertiary': '#E9BF96',
+        'on-tertiary': '#321C02',
+        'tertiary-container': '#906E4A',
+        'on-tertiary-container': '#FFFFFF',
+        'error': '#FFB4AB',
+        'on-error': '#4B0002',
+        'error-container': '#DA342E',
+        'on-error-container': '#FFFFFF',
+        'background': '#121316',
+        'on-background': '#E3E2E6',
+        'surface': '#121316',
+        'surface-dim': '#121316',
+        'surface-bright': '#3F4043',
+        'surface-container-lowest': '#090A0D',
+        'surface-container-low': '#1C1D20',
+        'surface-container': '#232427',
+        'surface-container-high': '#2E2F32',
+        'surface-container-highest': '#393A3D',
+        'on-surface': '#F5F4F8',
+        'surface-variant': '#42474C',
+        'on-surface-variant': '#C2C7CC',
+        'outline': '#9BA0A5',
+        'outline-variant': '#70757A',
+        'inverse-surface': '#E3E2E6',
+        'inverse-on-surface': '#2F3033',
+        'inverse-primary': '#385567',
+        'neutral-20': '#2F3033',
+        'neutral-30': '#46474A',
+        'neutral-80': '#C7C6CA',
+        'neutral-90': '#E3E2E6',
+        'status-pending': '#FFB95F',
+        'on-status-pending': '#472A00',
+        'status-pending-container': '#653E00',
+        'on-status-pending-container': '#FFDDB8',
+        'status-confirmed': '#4AE176',
+        'on-status-confirmed': '#003915',
+        'status-confirmed-container': '#005321',
+        'on-status-confirmed-container': '#6BFF8F',
+        'status-arrived': '#ADC6FF',
+        'on-status-arrived': '#002E6A',
+        'status-arrived-container': '#004395',
+        'on-status-arrived-container': '#D8E2FF',
+        'status-noshow': '#FFB3AD',
+        'on-status-noshow': '#68000A',
+        'status-noshow-container': '#930013',
+        'on-status-noshow-container': '#FFDAD7',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col bg-surface text-on-surface max-w-md mx-auto relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Compact Sticky Header -->
+    <header class="sticky top-0 z-20 bg-surface-container-low border-b border-outline-variant px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm min-w-0">
+        <div class="w-9 h-9 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">table_restaurant</span>
+        </div>
+        <div class="flex flex-col min-w-0">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-tertiary">Sushi Kō</span>
+          <h1 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Sala</h1>
+        </div>
+      </div>
+
+      <button id="add-table-mobile-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-xs min-h-11 px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label text-label-md hover:opacity-90 active:scale-[0.98] transition-opacity duration-state-change cursor-pointer shrink-0">
+        <span class="material-symbols-outlined text-body-lg" aria-hidden="true">add</span>
+        <span data-design-text-token="label-md">Aggiungi tavolo</span>
+      </button>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-gutter-md flex flex-col gap-gutter-md">
+
+      <!-- Quick Secondary Actions -->
+      <div class="grid grid-cols-2 gap-gutter-sm">
+        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-xs min-h-11 px-gutter-sm rounded bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container-highest transition-colors duration-state-change cursor-pointer">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">add</span>
+          <span data-design-text-token="label-md">Aggiungi area</span>
+        </button>
+
+        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-xs min-h-11 px-gutter-sm rounded bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container-highest transition-colors duration-state-change cursor-pointer">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">link</span>
+          <span data-design-text-token="label-md">Unisci tavoli</span>
+        </button>
+      </div>
+
+      <!-- Area 1: Sala (Expanded by default) -->
+      <section aria-label="Area Sala" class="bg-surface-container-low border border-outline-variant rounded-md overflow-hidden">
+        <button type="button" data-accordion-btn="area-sala-body" aria-expanded="true" class="w-full min-h-11 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm text-left hover:bg-surface-container transition-colors duration-state-change cursor-pointer">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <span class="material-symbols-outlined text-body-lg text-primary" aria-hidden="true">table_restaurant</span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Sala</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant tabular-nums">5 tavoli</span>
+          </div>
+          <span data-accordion-icon class="material-symbols-outlined text-body-lg text-on-surface-variant rotate-180 transition-transform duration-state-change" aria-hidden="true">expand_more</span>
+        </button>
+
+        <div id="area-sala-body" class="divide-y divide-outline-variant border-t border-outline-variant">
+          <div class="px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col min-w-0">
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface">T1</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">Tavolo · 2–4 posti</span>
+            </div>
+            <div class="flex items-center gap-gutter-xs shrink-0">
+              <button type="button" role="switch" aria-checked="true" aria-label="Attivo T1" data-toggle-switch class="min-h-11 min-w-11 inline-flex items-center justify-center cursor-pointer">
+                <span class="w-11 h-6 rounded-full bg-primary p-1 inline-flex items-center justify-end transition-colors duration-state-change">
+                  <span class="w-4 h-4 rounded-full bg-on-primary"></span>
+                </span>
+              </button>
+              <button type="button" data-edit-table="T1|Sala|Tavolo|2|4|" aria-label="Modifica T1" class="inline-flex items-center justify-center min-w-11 min-h-11 rounded bg-surface-container border border-outline-variant text-on-surface hover:bg-surface-container-high cursor-pointer">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">more_vert</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col min-w-0">
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface">T2</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">Tavolo · 2–4 posti</span>
+            </div>
+            <div class="flex items-center gap-gutter-xs shrink-0">
+              <button type="button" role="switch" aria-checked="true" aria-label="Attivo T2" data-toggle-switch class="min-h-11 min-w-11 inline-flex items-center justify-center cursor-pointer">
+                <span class="w-11 h-6 rounded-full bg-primary p-1 inline-flex items-center justify-end transition-colors duration-state-change">
+                  <span class="w-4 h-4 rounded-full bg-on-primary"></span>
+                </span>
+              </button>
+              <button type="button" data-edit-table="T2|Sala|Tavolo|2|4|" aria-label="Modifica T2" class="inline-flex items-center justify-center min-w-11 min-h-11 rounded bg-surface-container border border-outline-variant text-on-surface hover:bg-surface-container-high cursor-pointer">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">more_vert</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col min-w-0">
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface">T3</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">Tavolo · 4–6 posti</span>
+            </div>
+            <div class="flex items-center gap-gutter-xs shrink-0">
+              <button type="button" role="switch" aria-checked="true" aria-label="Attivo T3" data-toggle-switch class="min-h-11 min-w-11 inline-flex items-center justify-center cursor-pointer">
+                <span class="w-11 h-6 rounded-full bg-primary p-1 inline-flex items-center justify-end transition-colors duration-state-change">
+                  <span class="w-4 h-4 rounded-full bg-on-primary"></span>
+                </span>
+              </button>
+              <button type="button" data-edit-table="T3|Sala|Tavolo|4|6|" aria-label="Modifica T3" class="inline-flex items-center justify-center min-w-11 min-h-11 rounded bg-surface-container border border-outline-variant text-on-surface hover:bg-surface-container-high cursor-pointer">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">more_vert</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col min-w-0">
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface">T4</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">Tavolo · 2–4 posti</span>
+            </div>
+            <div class="flex items-center gap-gutter-xs shrink-0">
+              <button type="button" role="switch" aria-checked="true" aria-label="Attivo T4" data-toggle-switch class="min-h-11 min-w-11 inline-flex items-center justify-center cursor-pointer">
+                <span class="w-11 h-6 rounded-full bg-primary p-1 inline-flex items-center justify-end transition-colors duration-state-change">
+                  <span class="w-4 h-4 rounded-full bg-on-primary"></span>
+                </span>
+              </button>
+              <button type="button" data-edit-table="T4|Sala|Tavolo|2|4|" aria-label="Modifica T4" class="inline-flex items-center justify-center min-w-11 min-h-11 rounded bg-surface-container border border-outline-variant text-on-surface hover:bg-surface-container-high cursor-pointer">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">more_vert</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col min-w-0">
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface">T5</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">Tavolo · 2–4 posti</span>
+            </div>
+            <div class="flex items-center gap-gutter-xs shrink-0">
+              <button type="button" role="switch" aria-checked="true" aria-label="Attivo T5" data-toggle-switch class="min-h-11 min-w-11 inline-flex items-center justify-center cursor-pointer">
+                <span class="w-11 h-6 rounded-full bg-primary p-1 inline-flex items-center justify-end transition-colors duration-state-change">
+                  <span class="w-4 h-4 rounded-full bg-on-primary"></span>
+                </span>
+              </button>
+              <button type="button" data-edit-table="T5|Sala|Tavolo|2|4|" aria-label="Modifica T5" class="inline-flex items-center justify-center min-w-11 min-h-11 rounded bg-surface-container border border-outline-variant text-on-surface hover:bg-surface-container-high cursor-pointer">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">more_vert</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Area 2: Dehors (Collapsed by default) -->
+      <section aria-label="Area Dehors" class="bg-surface-container-low border border-outline-variant rounded-md overflow-hidden">
+        <button type="button" data-accordion-btn="area-dehors-body" aria-expanded="false" class="w-full min-h-11 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm text-left hover:bg-surface-container transition-colors duration-state-change cursor-pointer">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <span class="material-symbols-outlined text-body-lg text-on-surface-variant" aria-hidden="true">deck</span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Dehors</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant tabular-nums">1 tavolo</span>
+          </div>
+          <span data-accordion-icon class="material-symbols-outlined text-body-lg text-on-surface-variant transition-transform duration-state-change" aria-hidden="true">expand_more</span>
+        </button>
+
+        <div id="area-dehors-body" class="hidden divide-y divide-outline-variant border-t border-outline-variant">
+          <div class="px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col min-w-0">
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface">D1</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">Tavolo · 2–4 posti</span>
+            </div>
+            <div class="flex items-center gap-gutter-xs shrink-0">
+              <button type="button" role="switch" aria-checked="true" aria-label="Attivo D1" data-toggle-switch class="min-h-11 min-w-11 inline-flex items-center justify-center cursor-pointer">
+                <span class="w-11 h-6 rounded-full bg-primary p-1 inline-flex items-center justify-end transition-colors duration-state-change">
+                  <span class="w-4 h-4 rounded-full bg-on-primary"></span>
+                </span>
+              </button>
+              <button type="button" data-edit-table="D1|Dehors|Tavolo|2|4|" aria-label="Modifica D1" class="inline-flex items-center justify-center min-w-11 min-h-11 rounded bg-surface-container border border-outline-variant text-on-surface hover:bg-surface-container-high cursor-pointer">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">more_vert</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Area 3: Bancone (Expanded by default) -->
+      <section aria-label="Area Bancone" class="bg-surface-container-low border border-outline-variant rounded-md overflow-hidden">
+        <button type="button" data-accordion-btn="area-bancone-body" aria-expanded="true" class="w-full min-h-11 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm text-left hover:bg-surface-container transition-colors duration-state-change cursor-pointer">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <span class="material-symbols-outlined text-body-lg text-tertiary" aria-hidden="true">countertops</span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Bancone</span>
+            <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-md whitespace-nowrap">
+              <span data-design-text-token="label-md">Omakase</span>
+            </span>
+          </div>
+          <span data-accordion-icon class="material-symbols-outlined text-body-lg text-on-surface-variant rotate-180 transition-transform duration-state-change" aria-hidden="true">expand_more</span>
+        </button>
+
+        <div id="area-bancone-body" class="divide-y divide-outline-variant border-t border-outline-variant">
+          <div class="px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col min-w-0">
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface">B1 · Bancone condiviso</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">10 posti · max 4 per gruppo</span>
+            </div>
+            <div class="flex items-center gap-gutter-xs shrink-0">
+              <button type="button" role="switch" aria-checked="true" aria-label="Attivo B1" data-toggle-switch class="min-h-11 min-w-11 inline-flex items-center justify-center cursor-pointer">
+                <span class="w-11 h-6 rounded-full bg-primary p-1 inline-flex items-center justify-end transition-colors duration-state-change">
+                  <span class="w-4 h-4 rounded-full bg-on-primary"></span>
+                </span>
+              </button>
+              <button type="button" data-edit-table="B1|Bancone|Bancone condiviso|1|10|4" aria-label="Modifica B1" class="inline-flex items-center justify-center min-w-11 min-h-11 rounded bg-surface-container border border-outline-variant text-on-surface hover:bg-surface-container-high cursor-pointer">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">more_vert</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Separate Card: Tavoli uniti -->
+      <section aria-label="Tavoli uniti" class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+        <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Tavoli uniti</h2>
+        <div class="flex items-center justify-between gap-gutter-sm bg-surface-container border border-outline-variant rounded px-gutter-md py-gutter-sm">
+          <div class="flex flex-col min-w-0">
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">T4 + T5 · 6–8 posti</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Sala</span>
+          </div>
+          <button type="button" aria-label="Separa T4 e T5" class="min-h-11 px-gutter-md rounded bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container-highest transition-colors duration-state-change cursor-pointer shrink-0">
+            <span data-design-text-token="label-md">Separa</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar (Sala active) -->
+    <nav aria-label="Navigazione principale" class="bg-surface-container-lowest border-t border-outline-variant px-gutter-xs py-gutter-xs grid grid-cols-5">
+      <a href="#oggi" class="min-h-11 flex flex-col items-center justify-center gap-gutter-xs rounded text-on-surface-variant hover:text-on-surface px-gutter-xs py-gutter-xs">
+        <span class="material-symbols-outlined text-body-lg" aria-hidden="true">today</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Oggi</span>
+      </a>
+      <a href="#prenotazioni" class="min-h-11 flex flex-col items-center justify-center gap-gutter-xs rounded text-on-surface-variant hover:text-on-surface px-gutter-xs py-gutter-xs">
+        <span class="material-symbols-outlined text-body-lg" aria-hidden="true">list_alt</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Prenotaz.</span>
+      </a>
+      <a href="#calendario" class="min-h-11 flex flex-col items-center justify-center gap-gutter-xs rounded text-on-surface-variant hover:text-on-surface px-gutter-xs py-gutter-xs">
+        <span class="material-symbols-outlined text-body-lg" aria-hidden="true">calendar_month</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Calendario</span>
+      </a>
+      <a href="#sala" aria-current="page" class="min-h-11 flex flex-col items-center justify-center gap-gutter-xs rounded bg-surface-container-high text-primary px-gutter-xs py-gutter-xs min-w-0">
+        <span class="material-symbols-outlined text-body-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">grid_view</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Sala</span>
+      </a>
+      <a href="#impostazioni" class="min-h-11 flex flex-col items-center justify-center gap-gutter-xs rounded text-on-surface-variant hover:text-on-surface px-gutter-xs py-gutter-xs">
+        <span class="material-symbols-outlined text-body-lg" aria-hidden="true">settings</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Impostaz.</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- Edit / Add Table Bottom Sheet -->
+  <div id="sheet-backdrop" class="hidden fixed inset-0 z-40 bg-surface-container-lowest/80 flex items-end justify-center">
+    <div role="dialog" aria-modal="true" aria-labelledby="sheet-title" class="w-full max-w-md bg-surface-container-low border-t border-outline-variant rounded-t-xl p-gutter-md flex flex-col gap-gutter-md max-h-[795px] overflow-y-auto" data-stitch-vh="max-h-[795px]===max-h-[90vh]">
+      <div class="w-10 h-1 rounded-full bg-outline-variant mx-auto" aria-hidden="true"></div>
+
+      <div class="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
+        <h2 id="sheet-title" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Modifica tavolo</h2>
+        <button id="close-sheet-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Chiudi scheda" class="inline-flex items-center justify-center min-w-11 min-h-11 rounded bg-surface-container border border-outline-variant text-on-surface hover:bg-surface-container-high cursor-pointer">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <form class="flex flex-col gap-gutter-md" onsubmit="return false;">
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="sheet-label" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant">Etichetta</label>
+          <input id="sheet-label" type="text" value="T3" class="w-full min-h-11 px-gutter-md py-gutter-sm rounded bg-surface-container border border-outline-variant text-on-surface font-mono text-mono-md focus-visible:ring-2 focus-visible:ring-primary focus:border-primary">
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="sheet-area" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant">Area</label>
+          <select id="sheet-area" class="w-full min-h-11 px-gutter-md py-gutter-sm rounded bg-surface-container border border-outline-variant text-on-surface font-body text-body-md focus-visible:ring-2 focus-visible:ring-primary focus:border-primary">
+            <option value="Sala">Sala</option>
+            <option value="Dehors">Dehors</option>
+            <option value="Bancone">Bancone</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant">Tipo</span>
+          <div class="grid grid-cols-2 p-gutter-xs rounded bg-surface-container border border-outline-variant gap-gutter-xs">
+            <button type="button" data-sheet-type="Tavolo" aria-pressed="true" class="min-h-11 px-gutter-sm rounded bg-primary text-on-primary font-label text-label-md cursor-pointer">
+              <span data-design-text-token="label-md">Tavolo</span>
+            </button>
+            <button type="button" data-sheet-type="Bancone condiviso" aria-pressed="false" class="min-h-11 px-gutter-sm rounded text-on-surface-variant hover:text-on-surface font-label text-label-md cursor-pointer">
+              <span data-design-text-token="label-md">Bancone condiviso</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="sheet-min" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant">Posti min</label>
+            <input id="sheet-min" type="number" min="1" max="20" value="4" class="w-full min-h-11 px-gutter-md py-gutter-sm rounded bg-surface-container border border-outline-variant text-on-surface font-mono text-mono-md tabular-nums focus-visible:ring-2 focus-visible:ring-primary focus:border-primary">
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="sheet-max" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant">Posti max</label>
+            <input id="sheet-max" type="number" min="1" max="20" value="6" class="w-full min-h-11 px-gutter-md py-gutter-sm rounded bg-surface-container border border-outline-variant text-on-surface font-mono text-mono-md tabular-nums focus-visible:ring-2 focus-visible:ring-primary focus:border-primary">
+          </div>
+        </div>
+
+        <div id="sheet-group-max-wrap" class="hidden flex-col gap-gutter-xs">
+          <label for="sheet-group-max" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant">Max persone per gruppo</label>
+          <input id="sheet-group-max" type="number" min="1" max="10" value="4" class="w-full min-h-11 px-gutter-md py-gutter-sm rounded bg-surface-container border border-outline-variant text-on-surface font-mono text-mono-md tabular-nums focus-visible:ring-2 focus-visible:ring-primary focus:border-primary">
+        </div>
+      </form>
+
+      <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+        <button id="save-sheet-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full min-h-12 px-gutter-md rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 cursor-pointer">
+          <span data-design-text-token="label-lg">Salva tavolo</span>
+        </button>
+        <button id="cancel-sheet-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full min-h-11 px-gutter-md rounded bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-lg hover:bg-surface-container-highest cursor-pointer">
+          <span data-design-text-token="label-lg">Annulla</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Collapsible area cards
+      document.querySelectorAll('[data-accordion-btn]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var targetId = btn.getAttribute('data-accordion-btn');
+          var body = document.getElementById(targetId);
+          var icon = btn.querySelector('[data-accordion-icon]');
+          var expanded = btn.getAttribute('aria-expanded') === 'true';
+          var next = !expanded;
+          btn.setAttribute('aria-expanded', String(next));
+          if (body) body.classList.toggle('hidden', !next);
+          if (icon) icon.classList.toggle('rotate-180', next);
+        });
+      });
+
+      // Toggle switches
+      document.querySelectorAll('[data-toggle-switch]').forEach(function (sw) {
+        sw.addEventListener('click', function () {
+          var active = sw.getAttribute('aria-checked') === 'true';
+          var next = !active;
+          sw.setAttribute('aria-checked', String(next));
+          var track = sw.firstElementChild;
+          var thumb = track.firstElementChild;
+          if (next) {
+            track.className = 'w-11 h-6 rounded-full bg-primary p-1 inline-flex items-center justify-end transition-colors duration-state-change';
+            thumb.className = 'w-4 h-4 rounded-full bg-on-primary';
+          } else {
+            track.className = 'w-11 h-6 rounded-full bg-surface-container-highest border border-outline-variant p-1 inline-flex items-center justify-start transition-colors duration-state-change';
+            thumb.className = 'w-4 h-4 rounded-full bg-on-surface-variant';
+          }
+        });
+      });
+
+      // Bottom sheet edit/add form
+      var backdrop = document.getElementById('sheet-backdrop');
+      var sheetTitle = document.getElementById('sheet-title');
+      var sheetLabel = document.getElementById('sheet-label');
+      var sheetArea = document.getElementById('sheet-area');
+      var sheetMin = document.getElementById('sheet-min');
+      var sheetMax = document.getElementById('sheet-max');
+      var sheetGroupWrap = document.getElementById('sheet-group-max-wrap');
+      var sheetGroupMax = document.getElementById('sheet-group-max');
+      var typeBtns = document.querySelectorAll('[data-sheet-type]');
+
+      function setSheetType(typeVal) {
+        typeBtns.forEach(function (b) {
+          var isMatch = b.getAttribute('data-sheet-type') === typeVal;
+          b.setAttribute('aria-pressed', String(isMatch));
+          b.classList.toggle('bg-primary', isMatch);
+          b.classList.toggle('text-on-primary', isMatch);
+          b.classList.toggle('text-on-surface-variant', !isMatch);
+        });
+        var isBancone = typeVal === 'Bancone condiviso';
+        if (sheetGroupWrap) {
+          sheetGroupWrap.classList.toggle('hidden', !isBancone);
+          sheetGroupWrap.classList.toggle('flex', isBancone);
+        }
+      }
+
+      typeBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setSheetType(btn.getAttribute('data-sheet-type'));
+        });
+      });
+
+      function openSheet(title, label, area, typeVal, minV, maxV, groupMax) {
+        if (sheetTitle) sheetTitle.textContent = title;
+        if (sheetLabel) sheetLabel.value = label;
+        if (sheetArea) sheetArea.value = area;
+        if (sheetMin) sheetMin.value = minV;
+        if (sheetMax) sheetMax.value = maxV;
+        if (sheetGroupMax && groupMax) sheetGroupMax.value = groupMax;
+        setSheetType(typeVal);
+        if (backdrop) backdrop.classList.remove('hidden');
+      }
+
+      function closeSheet() {
+        if (backdrop) backdrop.classList.add('hidden');
+      }
+
+      document.querySelectorAll('[data-edit-table]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var parts = btn.getAttribute('data-edit-table').split('|');
+          openSheet('Modifica tavolo', parts[0], parts[1], parts[2], parts[3], parts[4], parts[5]);
+        });
+      });
+
+      var addBtn = document.getElementById('add-table-mobile-btn');
+      if (addBtn) {
+        addBtn.addEventListener('click', function () {
+          openSheet('Aggiungi tavolo', '', 'Sala', 'Tavolo', '2', '4', '4');
+        });
+      }
+
+      ['close-sheet-btn', 'cancel-sheet-btn', 'save-sheet-btn'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.addEventListener('click', closeSheet);
+      });
+    })();
+  </script>
+
+
+</body></html>

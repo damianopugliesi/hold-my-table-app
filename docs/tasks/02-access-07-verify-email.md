@@ -26,6 +26,15 @@ is expired or missing, and remind signed-in users whose e-mail is not verified y
   nothing otherwise. Mounted in the shell by 02-08.
 - `app/(auth)/verify-email.tsx`: render `VerifyEmailScreen` (one-line route).
 
+### From the 02-06 review
+
+- Reuse the approved patterns of 02-05/02-06 (stable 429 alert with separate non-live countdown,
+  sync double-submit guard, `aria-invalid`, typed i18n keys, `useCooldown` from `rateLimit.ts`).
+- Resend confirmation: keep an empty `accessibilityLiveRegion="polite"` container always mounted
+  and fill it on success (a live region created already filled may not be announced). The same
+  fix in `RegisterScreen.tsx` and the removal of LoginScreen's own cooldown copy are chapter debt
+  for a small follow-up task (see /close-chapter).
+
 ## Endpoints used
 
 - `POST /api/v1/manager/auth/verify-email` (`verifyEmail`): `204`, `400`, `410 TOKEN_EXPIRED`.

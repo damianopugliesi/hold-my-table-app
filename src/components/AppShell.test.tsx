@@ -70,26 +70,26 @@ describe("AppShell", () => {
   it("shows the tab bar and not the sidebar at 1023 px", async () => {
     await setWidth(1023);
     await renderRouter(shellRoutes(), { initialUrl: "/" });
-    expect(screen.getByRole("tablist")).toBeTruthy();
-    expect(screen.queryByRole("navigation")).toBeNull();
+    expect(screen.getByTestId("tab-bar")).toBeTruthy();
+    expect(screen.queryByTestId("sidebar")).toBeNull();
     expect(screen.getByText("Page oggi")).toBeTruthy();
   });
 
   it("shows the sidebar and not the tab bar at 1024 px", async () => {
     await setWidth(1024);
     await renderRouter(shellRoutes(), { initialUrl: "/" });
-    expect(screen.getByRole("navigation")).toBeTruthy();
-    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.getByTestId("sidebar")).toBeTruthy();
+    expect(screen.queryByTestId("tab-bar")).toBeNull();
     expect(screen.getByText("Page oggi")).toBeTruthy();
   });
 
   it("switches layout when the window crosses the threshold", async () => {
     await setWidth(800);
     await renderRouter(shellRoutes(), { initialUrl: "/" });
-    expect(screen.getByRole("tablist")).toBeTruthy();
+    expect(screen.getByTestId("tab-bar")).toBeTruthy();
     await setWidth(1280);
-    expect(screen.getByRole("navigation")).toBeTruthy();
-    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.getByTestId("sidebar")).toBeTruthy();
+    expect(screen.queryByTestId("tab-bar")).toBeNull();
   });
 
   it.each([
@@ -165,7 +165,7 @@ describe("AppShell", () => {
       },
     );
     expect(
-      within(screen.getByRole("navigation")).getByText("Utente e logout"),
+      within(screen.getByTestId("sidebar")).getByText("Utente e logout"),
     ).toBeTruthy();
   });
 

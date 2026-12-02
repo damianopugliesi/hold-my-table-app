@@ -48,8 +48,8 @@ describe("(app) layout", () => {
     await setWidth(390);
     await renderRouter(routes, { initialUrl: "/" });
     expect(screen.getByText("Page oggi")).toBeTruthy();
-    expect(screen.getByRole("tablist")).toBeTruthy();
-    expect(screen.queryByRole("navigation")).toBeNull();
+    expect(screen.getByTestId("tab-bar")).toBeTruthy();
+    expect(screen.queryByTestId("sidebar")).toBeNull();
     expect(
       screen.getByRole("tab", { name: "Oggi", selected: true }),
     ).toBeTruthy();
@@ -58,8 +58,8 @@ describe("(app) layout", () => {
   it("wraps the screens in the sidebar on a desktop", async () => {
     await setWidth(1280);
     await renderRouter(routes, { initialUrl: "/" });
-    expect(screen.getByRole("navigation")).toBeTruthy();
-    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.getByTestId("sidebar")).toBeTruthy();
+    expect(screen.queryByTestId("tab-bar")).toBeNull();
     expect(
       screen.getByRole("link", { name: "Oggi", selected: true }),
     ).toBeTruthy();
@@ -81,7 +81,7 @@ describe("(app) layout", () => {
     ).toBeTruthy();
     await fireEvent.press(screen.getByRole("tab", { name: "Impostazioni" }));
     expect(screen.getByText("Page impostazioni")).toBeTruthy();
-    expect(screen.getByRole("tablist")).toBeTruthy();
+    expect(screen.getByTestId("tab-bar")).toBeTruthy();
   });
 
   it("keeps Impostazioni selected on a nested settings route", async () => {

@@ -146,7 +146,7 @@ describe("TabBar", () => {
 
   it("adds the bottom safe-area inset as padding", async () => {
     await renderBar({ pathname: "/" });
-    const style = StyleSheet.flatten(screen.getByRole("tablist").props.style);
+    const style = StyleSheet.flatten(screen.getByTestId("tab-bar").props.style);
     const bottom = style.paddingBottom ?? style.paddingVertical ?? 0;
     expect(bottom).toBeGreaterThanOrEqual(34);
   });

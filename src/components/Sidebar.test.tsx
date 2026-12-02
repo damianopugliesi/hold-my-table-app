@@ -76,7 +76,7 @@ describe("Sidebar", () => {
     await renderSidebar({ pathname: "/" });
     expect(sizes.sidebarWidth).toBe(240);
     const style = StyleSheet.flatten(
-      screen.getByRole("navigation").props.style,
+      screen.getByTestId("sidebar").props.style,
     );
     expect(style.width).toBe(sizes.sidebarWidth);
   });
@@ -106,7 +106,7 @@ describe("Sidebar", () => {
       pathname: "/",
       footer: <Text>Mario Rossi</Text>,
     });
-    const nav = screen.getByRole("navigation");
+    const nav = screen.getByTestId("sidebar");
     expect(within(nav).getByText("Mario Rossi")).toBeTruthy();
   });
 

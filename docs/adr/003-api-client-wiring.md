@@ -1,7 +1,8 @@
 # ADR 003: API client wiring and base URL
 
 - Date: 2026-12-02
-- Status: accepted (chapter 01, tasks 01-01 and 01-05; reviewer approved)
+- Status: accepted (chapter 01, tasks 01-01 and 01-05; reviewer approved); point 1 amended by
+  ADR 005 (a second, middleware-free `refreshClient`; `getApiBaseUrl()` in `baseUrl.ts`)
 
 ## Context
 

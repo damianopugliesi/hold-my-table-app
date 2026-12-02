@@ -1,8 +1,9 @@
 # Architecture
 
-Last update: 2026-12-02 (end of chapter 01). Scope: v1, a responsive web app (`docs/spec.md`).
+Last update: 2026-12-02 (end of chapter 02). Scope: v1, a responsive web app (`docs/spec.md`).
 Related: ADR 001 (session tokens on the web), ADR 002 (libraries), ADR 003 (API client
-wiring), ADR 004 (shell accessibility conventions), `docs/design/tokens.md`, `docs/design/review.md`.
+wiring), ADR 004 (shell accessibility conventions), ADR 005 (session client implementation),
+ADR 006 (end-to-end tests with a mocked API), `docs/design/tokens.md`, `docs/design/review.md`.
 
 ## Overview
 
@@ -35,8 +36,10 @@ src/test/                 Jest environment, MSW server and typed handlers, rende
 e2e/                      Playwright tests
 ```
 
-State at the end of chapter 01: `src/features/auth/` holds only `apiClient.ts` and
-`queryClient.ts`; the other feature folders are created by their chapters.
+State at the end of chapter 02: `src/features/auth/` holds the API client and the whole
+session layer (token store, refresh, middleware, cross-tab sync, session provider and gate,
+guards helpers) and the access screens (Login, Sign-up, Verify e-mail, unverified banner,
+logout, account footer); the other feature folders are created by their chapters.
 
 The route `/layout` and the screen "Sala" map to the feature `floor`, to avoid a clash
 with Expo Router's `_layout` files.
@@ -72,7 +75,8 @@ app/
 ```
 
 Chapter 01 created every phase 1 route as a placeholder (`PlaceholderScreen` with the
-i18n title): all of the tree above except `password-reset`, `reservations/index`,
+i18n title); chapter 02 replaced `login`, `register` and `verify-email` with their screens
+(one-line routes) and added the logout button to `settings/account`. The placeholders cover all of the tree above except `password-reset`, `reservations/index`,
 `[code]/edit`, `calendar` and `settings/widget` (phase 2), which fall into `+not-found`.
 Guards are described below (chapter 02). Each route file is a small component that
 translates its title and renders `PlaceholderScreen`.
@@ -104,7 +108,7 @@ translates its title and renders `PlaceholderScreen`.
   leading `/` (no `//host`, backslashes, control characters, encoded slashes, schemes) and
   returns `/` for anything else, including `/login`, `/register` and `/verify-email`
   (they would loop).
-- **Onboarding:** after login, if `GET /restaurant/onboarding` says `published: false`, the user
+- **Onboarding (chapter 03):** after login, if `GET /restaurant/onboarding` says `published: false`, the user
   lands on `/onboarding`. The other tabs stay reachable; the checklist is not a hard wall.
 
 ### Responsive shell
@@ -154,14 +158,14 @@ params: Prenotazioni `from`, `to`, `status`, `q`; Calendario `month`, `day`; Ogg
   `X-Client: web`, `credentials: 'include'`) and `queryClient.ts` exports
   `createQueryClient()` (no persister, refetch on window focus, default `staleTime` 0). The
   root layout creates one QueryClient per app instance. Auth, refresh and 401 handling are
-  added in chapter 02 as `apiClient.use(...)` middleware.
+  `apiClient.use(authMiddleware)` (chapter 02, see Auth and token storage).
 - One file of query hooks per feature (`src/features/<name>/api.ts` or similar), exporting
   hooks such as `useTodayDashboard`, `useReservations`, `useReservationAction`.
 - **Query keys** (stable, hierarchical):
 
   | Key | Endpoint |
   |-----|----------|
-  | `['me']` | `GET /me` |
+  | `['me']` | `GET /me` (`useMe`: enabled only when signed in, `staleTime` 60 s so that a route remount does not refetch; invalidated after a successful e-mail verification; cleared with the whole cache on sign-out) |
   | `['restaurant']`, `['restaurant','onboarding']`, `['restaurant','booking-settings']`, `['restaurant','translations',locale]` | restaurant endpoints |
   | `['dashboard','today']` | `GET /dashboard/today` |
   | `['reservations','list',filters]` | `GET /reservations` (infinite query, `nextCursor`) |
@@ -175,6 +179,9 @@ params: Prenotazioni `from`, `to`, `status`, `q`; Calendario `month`, `day`; Ogg
   optimistically and roll back on error; on success they invalidate `dashboard`,
   `reservations` and `calendar`. Settings, layout and schedule mutations are not optimistic
   and invalidate their own key.
+- **Mutation keys:** `['verify-email']` keeps the outcome of the verification (and the token
+  for "Riprova") in the mutation cache, because `router.replace` remounts the screen; the
+  entry is removed on a real unmount and on sign-out (memory only, never persisted).
 - **Optimistic locking:** every `PUT`/`PATCH` sends the `version` read with the resource.
 - **No persistence of the query cache** across reloads: it holds guests' personal data and
   must not be written to browser storage. Offline after a reload therefore shows the offline
@@ -209,6 +216,23 @@ Defined by ADR 001; summary:
   hides what would fail.
 - Native (later): `expo-secure-store` behind the same `tokenStorage` interface.
 
+Implementation (chapter 02, ADR 005), all in `src/features/auth/`:
+
+| Module | Role |
+|--------|------|
+| `tokenStore.ts` | in-memory access token and expiry (`expiresIn`), `subscribe`, `clear(reason)` with `logout`, `expired`, `reused`, `remote`; `clear` on an empty store does not notify |
+| `refresh.ts` | `refreshSession()`: single-flight `POST /auth/refresh` through `refreshClient` (same config as `apiClient`, no auth middleware, avoids an import cycle); result `ok`, `unauthorized` (with `code`) or `network` (also 429 and 5xx); runs inside the cross-tab lock |
+| `baseUrl.ts` | `getApiBaseUrl()` (re-exported by `apiClient.ts`) |
+| `authMiddleware.ts` | adds `Authorization: Bearer` except on public auth paths (login, register, verify-email, resend, refresh, logout, logout-all); on `401` retries once with a newer token already in the store, otherwise refreshes once and retries; refresh `401` clears with `reused` (`TOKEN_REUSED`) or `expired`; no refresh when the request was sent without a token |
+| `problem.ts`, `rateLimit.ts` | RFC 9457 parsing, `Retry-After` (default 30 s, minimum 1 s), field errors, `useCooldown` |
+| `tabSync.web.ts` / `.native.ts` | Web Locks `hmt-auth-refresh` around the refresh (a tab that waited reuses a token received meanwhile); BroadcastChannel `hmt-auth` with `token` and `signed-out` messages, no echo of remote events; without Web Locks still broadcasts; after a local logout ignores `token` messages until a local sign-in; native is a no-op |
+| `SessionProvider`, `SessionGate`, `useSession` | bootstrap, status, scheduled and visibility refresh (a `401` there clears with `expired`, a network failure retries after 30 s), launch and offline screens |
+| `nextParam.ts` | `buildLoginHref`, `safeNext` (see Guards) |
+
+Known limit: refresh tokens are single-use with no grace window, so a reload exactly while a
+refresh is in flight can lose the rotated cookie and end the session with `TOKEN_REUSED`.
+Only a backend grace window can remove it.
+
 ## Error handling
 
 All API errors are RFC 9457 `Problem` documents; the app branches on `code`, never on text.
@@ -216,19 +240,22 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
 | Case | Handling |
 |------|----------|
 | Network error, offline | `OfflineBanner`, cached data read-only, mutating actions disabled |
-| `400 VALIDATION_ERROR` | `errors[].field` mapped to form fields; otherwise a form-level message |
+| `400 VALIDATION_ERROR` | `errors[].field` mapped to form fields, showing the server `message` as is (not translated; password rules are only known to the server); unknown fields → generic form-level message |
 | `401` | handled by the auth layer (refresh, retry once, then Login with `next`) |
 | `403 FORBIDDEN` | read-only notice; refetch `/me` in case the role changed |
 | `404 NOT_FOUND` | not-found state in the screen (deleted or other tenant) |
 | `409 CONCURRENT_MODIFICATION` | "Modificata da un altro dispositivo", reload the resource, keep the user's input when possible |
 | `409 SLOT_TAKEN`, `INVALID_STATE_TRANSITION` | explain and refetch |
 | `422` business rules (`SLOT_NOT_BOOKABLE`, `PARTY_SIZE_NOT_ALLOWED`, `OUTSIDE_BOOKING_WINDOW`) | explain; offer "Forza le regole" (`force`) where the API allows it |
-| `429 RATE_LIMITED` | wait `Retry-After`, tell the user |
+| `429 RATE_LIMITED` | wait `Retry-After` (30 s if missing or invalid): a stable `role=alert` message said once, a separate countdown that is not a live region, the action disabled until it elapses |
 | `5xx`, unknown | generic error with "Riprova" and the `traceId` to quote |
 | Render error | error boundary per route with "Ricarica" |
 
 - Every `code` has an i18n message; unknown codes fall back to the generic one.
 - Toasts for action results ("Prenotazione confermata"), inline states for screen data.
+- Forms (Login, Sign-up, resend) share the same patterns: field errors with `aria-invalid`, a
+  form-level alert, a synchronous in-flight guard against double submit, success messages in
+  an always-mounted polite live region.
 - Never log personal data or tokens. Crash reporting is a devops decision (not in v1 scope).
 
 ## Theme
@@ -297,6 +324,15 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   intercept. `openapi-typescript` needs an npm `overrides` entry in `package.json` (it declares
   a peer dependency on TypeScript 5, Expo SDK 58 uses 6).
   Drop the override once `openapi-typescript` declares TypeScript 6 support.
+- Jest fake timers keep `nextTick`, `setImmediate` and `queueMicrotask` real
+  (`jest.config.js`), because expo-router's `renderRouter` installs fake timers and Node's
+  `fetch` (so MSW) would hang. Route tests register a refresh handler and a `/me` handler from
+  `src/test/sessionHandlers.ts` before rendering.
+- End-to-end tests run against a mocked manager API (ADR 006): `e2e/support/mockApi.ts` and
+  `fixtures.ts` fake the auth endpoints and `/me` with single-use refresh cookies, abort any
+  request to another origin, and fail the test on unhandled calls. On WebKit the mock cookie
+  is not `Secure` and is read from the context jar. The real backend and Mailpit are checked by
+  hand.
 - Warning: `src/test/environment.js` requires a private jest-expo path
   (`jest-expo/src/preset/nativeEnvironment`); re-check it on every jest-expo upgrade. Its
   `customExportConditions` (`node`) apply to all packages in Jest, not only MSW.

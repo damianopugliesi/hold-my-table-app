@@ -52,15 +52,20 @@ It connects to an existing backend that is NOT part of this repository.
 - Mock the API at network level (MSW), not by mocking hooks.
 
 ## Git
-- One branch per chapter: chapter/<nn>-<name>. Never commit directly to main.
+- One branch per chapter: chapter/<nn>-<name>, created from an up-to-date main
+  (git fetch, then branch from origin/main). Never commit directly to main.
 - Small commits in Conventional Commits format (feat:, fix:, test:, docs:, chore:).
-- Never push or merge: I do that.
+- Never merge. Push the chapter branch and open the PR only when I ask.
 
 ## Definition of done (task)
 - Acceptance criteria met
 - Lint, typecheck and tests green
-- Docs for the touched code updated, one line added to docs/progress.md
+- Docs for the touched code updated
+- One line in docs/progress.md, written by the agent that did the task, BEFORE review
 - Approved by the reviewer
+
+## Definition of done (chapter)
+- Every task done; CI green on the chapter PR.
 
 ## Never
 - Change the backend or docs/api-contract/ without an approved ADR.
@@ -75,8 +80,15 @@ If you are a subagent, ignore this section.
 You are the lead: you plan and coordinate, you do not write application code.
 For each chapter:
 1. /plan-chapter: read the docs and write the tasks in docs/tasks/.
+   A task touches at most 5 source files; test files, i18n JSON and
+   one-line route files do not count.
+   Check that CI exists and covers the chapter; if not, plan a devops task.
 2. Delegate in this order: test-engineer writes failing tests,
    frontend-dev makes them pass, reviewer checks.
+   Agents working in parallel never touch the same files; docs/progress.md
+   is appended by one agent at a time (the lead serialises them).
+   Before sending a task to the reviewer, the lead reruns lint, typecheck
+   and tests itself.
 3. If the reviewer rejects a task, send it back to frontend-dev with the notes.
    After two rejections on the same task, stop and ask me.
 4. /close-chapter: update architecture.md, the ADRs and progress.md.

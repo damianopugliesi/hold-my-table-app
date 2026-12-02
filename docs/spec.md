@@ -7,6 +7,9 @@ Version 1 (v1). Last update: 2026-12-02.
 Give restaurant owners and staff one place to manage incoming table reservations
 (today's service, reservation list, monthly calendar, floor layout, opening hours and
 booking rules) and replace manual and phone-based booking.
+v1 covers features 1–8 of `docs/notes/features.md` (access, onboarding, restaurant,
+floor layout, hours, today, reservations, website and integrations); features 9–12 are out
+of scope (confirmed 2026-12-02).
 The app connects to the existing HoldMyTable backend (manager API,
 `docs/api-contract/openapi.yaml`); the backend is not part of this repository.
 

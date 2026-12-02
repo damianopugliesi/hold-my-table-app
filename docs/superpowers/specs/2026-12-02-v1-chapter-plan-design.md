@@ -142,8 +142,8 @@ booking rules, 11 full restaurant settings and Sala (logo, EN texts, combination
 - A local seed script (API calls with fake data, no secrets) creates a configured
   restaurant on the local backend, so chapters 04–05 can be tried by hand before 03 is used
   for real. Written in chapter 01 or 03.
-- Mechanical work (devops scaffolding, seed script) may run on a cheaper model; the lead
-  flags it per task and the user decides.
+- Every agent runs on the model set in its own definition file (`model:` frontmatter);
+  the lead never overrides it when delegating (user decision, 2026-12-02).
 - Every screen still handles loading, error, empty, offline and permission states: these
   are not cut from phase 1.
 

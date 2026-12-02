@@ -1,6 +1,6 @@
 # Design: v1 chapter plan
 
-Date: 2026-12-02. Status: draft, awaiting the user's approval.
+Date: 2026-12-02. Status: approved by the user on 2026-12-02.
 Deadline for phase 1 in production: 2026-12-12.
 
 ## Intent

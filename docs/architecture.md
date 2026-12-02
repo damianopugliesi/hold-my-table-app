@@ -89,7 +89,16 @@ translates its title and renders `PlaceholderScreen`.
 - **`(app)` guard:** no session → `<Redirect>` to `/login?next=<path and search>` built by
   `buildLoginHref` (`src/features/auth/nextParam.ts`); the shell is not rendered meanwhile.
   `reason=expired` is added when the session ended with `expired` or `reused`; an explicit
-  logout goes to plain `/login` (no `next`). After login the user returns to `next`.
+  logout goes to plain `/login` (no `next`). After login the user returns to `next`. A sign-out
+  that comes from another tab (`remote`) keeps the `next` behaviour.
+- **Logout** (`useLogout`, `LogoutButton`): one `POST /auth/logout`, then always, even on
+  network error, 401, 429 or 500: `tokenStore.clear('logout')`, `queryClient.clear()`,
+  `router.replace('/login')`. The logout paths (`/auth/logout`, `/auth/logout-all`) are
+  `security: []` in the contract, so `authMiddleware` treats them like the other public auth
+  paths: no Bearer header, no refresh, no retry, never a clear with `expired`. On web
+  `tabSync.web` broadcasts the sign-out and, in the tab that logged out, ignores later `token`
+  messages until a local `tokenStore.set`. The `(app)` layout renders `UnverifiedEmailBanner`
+  above the stack, inside the shell content.
 - **`(auth)` guard:** signed-in users are redirected to `safeNext(next)`, except on
   `/verify-email` (link from the e-mail). `safeNext` accepts only same-app paths with a single
   leading `/` (no `//host`, backslashes, control characters, encoded slashes, schemes) and
@@ -119,7 +128,10 @@ Implementation (chapter 01, ADR 004): `app/(app)/_layout.tsx` renders `AppShell`
 (`items`, `pathname`, `onNavigate`). Entries come from `navItems.ts` (`getNavItems`,
 `isNavItemActive`: `/` matches exactly, other entries also match nested routes). Compact
 content is centred with `sizes.compactContentMaxWidth` (600); the sidebar is
-`sizes.sidebarWidth` (240) and has a `footer` slot. Safe areas come from the
+`sizes.sidebarWidth` (240) and has a `footer` slot. The `(app)` layout fills it with
+`AccountFooter` (the user's e-mail from `useMe`, hidden while loading or on error, then the
+"Esci" button); compact users sign out from `/settings/account`, which shows the same button
+(expanded shows both). Safe areas come from the
 `SafeAreaProvider` that Expo Router mounts; the tab bar pads the bottom inset.
 
 ### Reservation detail URL

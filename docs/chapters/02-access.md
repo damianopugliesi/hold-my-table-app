@@ -33,3 +33,5 @@ handling of `docs/architecture.md`. Password reset is phase 2.
   chapter must also render (with fallback fonts) when font loading fails.
 - Refresh and 401 logic go in `apiClient.use(...)` middleware, not inside the lazy `fetch`
   wrapper of `src/features/auth/apiClient.ts` (01-05 review).
+- `e2e/smoke.spec.ts` opens `/` directly: once the `(app)` guard exists it needs a signed-in
+  session fixture (01-07 tests).

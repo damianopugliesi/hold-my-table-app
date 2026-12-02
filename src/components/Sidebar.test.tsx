@@ -12,7 +12,8 @@
  * src/theme/tokens.ts). Entries are Pressables with role "link" (navigation, as opposed to the
  * tab bar's "tab"), accessibilityLabel = translated label, visible label, MaterialIcons icon,
  * accessibilityState { selected } for the active one, minHeight >= sizes.touchTarget,
- * keyboard-focusable. The container has accessibilityRole "navigation".
+ * keyboard-focusable. The container has testID "sidebar" and accessibilityRole "navigation",
+ * and is NOT `accessible` (it would collapse the links into one screen-reader element).
  */
 import { fireEvent, screen, within } from "@testing-library/react-native";
 import { StyleSheet, Text } from "react-native";
@@ -107,6 +108,13 @@ describe("Sidebar", () => {
     });
     const nav = screen.getByRole("navigation");
     expect(within(nav).getByText("Mario Rossi")).toBeTruthy();
+  });
+
+  it("has a navigation container that is not itself accessible", async () => {
+    await renderSidebar({ pathname: "/" });
+    const nav = screen.getByTestId("sidebar");
+    expect(nav.props.accessibilityRole).toBe("navigation");
+    expect(nav.props.accessible).not.toBe(true);
   });
 
   it("renders nothing extra without a footer", async () => {

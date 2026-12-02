@@ -9,8 +9,9 @@
  *
  * Behaviour:
  *  - reads useBreakpoint(): 'compact' (< 1024) renders children + TabBar (no Sidebar);
- *    'expanded' (>= 1024) renders Sidebar + children (no TabBar). Tab bar is found by role
- *    "tablist", sidebar by role "navigation".
+ *    'expanded' (>= 1024) renders Sidebar + children (no TabBar). Tab bar is found by testID
+ *    "tab-bar" (accessibilityRole "tablist"), sidebar by testID "sidebar" (role "navigation");
+ *    neither container is `accessible`.
  *  - reads the current route with expo-router usePathname() and navigates on press with the
  *    expo-router router (so it must be rendered inside a router: tests use renderRouter).
  *  - compact content wrapper is centred (alignSelf/alignItems center or marginHorizontal auto)

@@ -8,7 +8,8 @@
  *   />
  *
  * Decisions (documented for frontend-dev):
- *  - container accessibilityRole "tablist"; every entry is a Pressable with role "tab",
+ *  - container testID "tab-bar" with accessibilityRole "tablist" and NOT `accessible` (an
+ *    accessible View would collapse the tabs into one screen-reader element); every entry is a Pressable with role "tab",
  *    accessibilityLabel = translated label (common:nav.*), visible label text, and
  *    accessibilityState { selected } (true only for the active entry).
  *  - each entry shows a MaterialIcons icon named item.icon.
@@ -136,9 +137,11 @@ describe("TabBar", () => {
     }
   });
 
-  it("exposes a tablist container", async () => {
+  it("exposes a tablist container that is not itself accessible", async () => {
     await renderBar({ pathname: "/" });
-    expect(screen.getByRole("tablist")).toBeTruthy();
+    const bar = screen.getByTestId("tab-bar");
+    expect(bar.props.accessibilityRole).toBe("tablist");
+    expect(bar.props.accessible).not.toBe(true);
   });
 
   it("adds the bottom safe-area inset as padding", async () => {

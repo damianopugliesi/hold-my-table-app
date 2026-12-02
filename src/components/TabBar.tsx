@@ -43,7 +43,7 @@ export function TabBar({ items, pathname, onNavigate }: Props) {
   });
 
   return (
-    <View accessible accessibilityRole="tablist" style={styles.bar}>
+    <View testID="tab-bar" accessibilityRole="tablist" style={styles.bar}>
       {items.map((item) => {
         const active = isNavItemActive(item, pathname);
         const color = active ? colors.primary : colors.onSurfaceVariant;

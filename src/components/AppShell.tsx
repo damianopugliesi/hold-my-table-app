@@ -37,6 +37,7 @@ export function AppShell({ children, showOnboarding = false, sidebarFooter }: Pr
     },
   });
 
+  // The cast goes away when Expo Router typed routes are generated (typedRoutes is not enabled yet).
   const navigate = (route: string) => router.navigate(route as never);
 
   return (

@@ -46,7 +46,7 @@ export function Sidebar({ items, pathname, onNavigate, footer }: Props) {
   });
 
   return (
-    <View accessible accessibilityRole="navigation" style={styles.root}>
+    <View testID="sidebar" accessibilityRole="navigation" style={styles.root}>
       <View style={styles.list}>
         {items.map((item) => {
           const active = isNavItemActive(item, pathname);

@@ -22,6 +22,14 @@ The manager API already provides a web session flow (`docs/api-contract/openapi.
   token revokes the whole token family (`401 TOKEN_REUSED`). Sessions last up to 30 days.
 - `POST /auth/logout`, `POST /auth/logout-all` and `POST /me/password` read the same cookie.
 
+## User experience requirement
+
+The user signs in **once** and stays signed in. The Login screen appears only when the session
+can no longer be renewed: the access token has expired **and** the refresh fails (refresh
+token expired after the 30-day session, revoked by "logout from all devices" or by a password
+change, or reused). Opening the app again after 10 seconds, 10 minutes or 10 days must land
+directly on the last screen, without asking for credentials.
+
 ## Decision
 
 On the web:
@@ -33,18 +41,25 @@ On the web:
 3. **Every manager API request** sends `X-Client: web` and uses `credentials: 'include'`.
    This is configured once where the generated client is instantiated, outside the generated
    files in `src/api/`, which are never edited by hand.
-4. **App start and page reload:** the app calls `POST /auth/refresh` with an empty body. 200 →
-   signed in with the new access token; 401 → Login screen.
-5. **Expiry:** refresh shortly before `expiresIn` elapses and on any `401 UNAUTHORIZED` from
-   a manager endpoint, then retry the request once. Refresh is **single-flight**: concurrent
-   requests wait for the same refresh call.
-6. **Several browser tabs:** because refresh tokens are single-use, two tabs refreshing at the
+4. **App start and page reload (silent sign-in):** the in-memory access token is gone after a
+   reload, so the app calls `POST /auth/refresh` with an empty body; the browser sends the
+   cookie automatically. While it runs the app shows the launch screen, never the Login form.
+   200 → the user lands on the requested screen; only a 401 leads to Login.
+   A network error is not a 401: the app stays signed in and shows the offline state.
+5. **Phone put down and picked up again:** when the tab becomes visible again
+   (`visibilitychange`) or regains focus, the app checks the access token and, if it has
+   expired or is about to, refreshes silently before refetching data.
+6. **Expiry during use:** refresh shortly before `expiresIn` elapses and on any
+   `401 UNAUTHORIZED` from a manager endpoint, then retry the request once. Refresh is
+   **single-flight**: concurrent requests wait for the same refresh call. A form being filled
+   in is kept if the user must sign in again, and restored afterwards.
+7. **Several browser tabs:** because refresh tokens are single-use, two tabs refreshing at the
    same time would trigger `TOKEN_REUSED` and sign the user out everywhere. Only one tab
    refreshes at a time, using the Web Locks API (`navigator.locks`), and the new access token
    is shared with the other tabs over a `BroadcastChannel`. Sign-out is broadcast the same way.
-7. **Logout:** call `POST /auth/logout` (or `/logout-all`), clear the in-memory token, broadcast
+8. **Logout:** call `POST /auth/logout` (or `/logout-all`), clear the in-memory token, broadcast
    sign-out, and clear the TanStack Query cache.
-8. **Platform split:** token storage sits behind one interface with a web implementation
+9. **Platform split:** token storage sits behind one interface with a web implementation
    (this ADR) and a native implementation (`expo-secure-store`, as CLAUDE.md states) for a
    later native build. Screens and hooks never know which one is used.
 
@@ -62,8 +77,11 @@ in the API's HttpOnly cookie (ADR 001). Never log personal data or tokens."
 - **Local development:** the API runs on `http://localhost:8080`; the Expo web dev server on
   another localhost port is the same site. Chrome and Firefox accept `Secure` cookies on
   `http://localhost`; Safari may not, so local web testing uses Chrome or Firefox (or HTTPS).
-- A reload costs one refresh request before the first screen renders; the app shows the
-  launch loading state meanwhile.
+- A reload costs one refresh request (typically well under a second) before the first screen
+  renders; the user sees the launch screen, not the Login form.
+- **Open question for the backend:** the contract does not say whether the 30-day session is
+  sliding (renewed by every refresh) or absolute (fixed from login). With a sliding session a
+  daily user never sees Login; with an absolute one they sign in once a month.
 - XSS can still read the in-memory access token while the page is open, but it is short-lived
   and the refresh token stays out of reach. A Content Security Policy for the web host is
   recommended (devops).

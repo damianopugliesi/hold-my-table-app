@@ -45,6 +45,21 @@ export type MockApiOptions = {
   /** Seconds in `expiresIn` of every access token. Default 900. */
   expiresIn?: number;
   refreshDelayMs?: number;
+  /**
+   * `Secure` attribute of the refresh cookie. Default true (production is https). The fixture
+   * passes false on WebKit (webkit and iphone projects): WebKit never sends Secure cookies to
+   * http://localhost, so the session would be lost there. HttpOnly, SameSite=Strict and the
+   * path stay the same everywhere.
+   */
+  secureCookie?: boolean;
+  /**
+   * Read the refresh cookie from the context's cookie jar instead of the request's Cookie header.
+   * Playwright WebKit does not expose the Cookie header of intercepted requests (verified: a real
+   * server receives the cookie, a `route` handler sees none), so on WebKit the header is always
+   * empty. The jar holds what the browser would send, because the mock commits every rotation to
+   * it before answering.
+   */
+  cookieFromJar?: boolean;
 };
 
 export type MockApi = {
@@ -98,8 +113,12 @@ function cookieValue(header: string | undefined, name: string): string | null {
   return null;
 }
 
-function refreshCookie(value: string, maxAge = 30 * 24 * 3600): string {
-  return `refresh_token=${value}; HttpOnly; Secure; SameSite=Strict; Path=${API_PREFIX}; Max-Age=${maxAge}`;
+function refreshCookie(
+  value: string,
+  secure: boolean,
+  maxAge = 30 * 24 * 3600,
+): string {
+  return `refresh_token=${value}; HttpOnly;${secure ? " Secure;" : ""} SameSite=Strict; Path=${API_PREFIX}; Max-Age=${maxAge}`;
 }
 
 export async function installMockApi(
@@ -108,6 +127,18 @@ export async function installMockApi(
 ): Promise<MockApi> {
   const expiresIn = options.expiresIn ?? 900;
   const refreshDelayMs = options.refreshDelayMs ?? 150;
+  const secure = options.secureCookie ?? true;
+  const cookieFromJar = options.cookieFromJar ?? false;
+
+  async function presentedCookie(
+    headers: Record<string, string>,
+  ): Promise<string | null> {
+    if (!cookieFromJar) return cookieValue(headers.cookie, "refresh_token");
+    const jar = await context.cookies(
+      `${API_ORIGIN}${API_PREFIX}/auth/refresh`,
+    );
+    return jar.find((c) => c.name === "refresh_token")?.value ?? null;
+  }
 
   let tokenCounter = 0;
   let family = 0;
@@ -138,7 +169,7 @@ export async function installMockApi(
         domain: "localhost",
         path: API_PREFIX,
         httpOnly: true,
-        secure: true,
+        secure,
         sameSite: "Strict",
         expires: Math.floor(Date.now() / 1000) + maxAge,
       },
@@ -164,7 +195,7 @@ export async function installMockApi(
       headers: {
         ...CORS_HEADERS,
         "content-type": "application/json",
-        "set-cookie": refreshCookie(refreshToken),
+        "set-cookie": refreshCookie(refreshToken, secure),
       },
       body: JSON.stringify({ accessToken, tokenType: "Bearer", expiresIn }),
     };
@@ -175,7 +206,7 @@ export async function installMockApi(
     headers: Record<string, string>,
   ): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, refreshDelayMs));
-    const presented = cookieValue(headers.cookie, "refresh_token");
+    const presented = await presentedCookie(headers);
     if (presented !== null && live.has(presented)) {
       const fam = live.get(presented) as number;
       if (revoked.has(fam)) {
@@ -254,7 +285,7 @@ export async function installMockApi(
     }
 
     if (method === "POST" && path === `${API_PREFIX}/auth/logout`) {
-      const presented = cookieValue(headers.cookie, "refresh_token");
+      const presented = await presentedCookie(headers);
       const fam =
         presented === null
           ? undefined
@@ -262,7 +293,10 @@ export async function installMockApi(
       if (fam !== undefined) revoked.add(fam);
       await route.fulfill({
         status: 204,
-        headers: { ...CORS_HEADERS, "set-cookie": refreshCookie("", 0) },
+        headers: {
+          ...CORS_HEADERS,
+          "set-cookie": refreshCookie("", secure, 0),
+        },
       });
       return;
     }
@@ -284,7 +318,7 @@ export async function installMockApi(
         domain: "localhost",
         path: API_PREFIX,
         httpOnly: true,
-        secure: true,
+        secure,
         sameSite: "Strict",
         expires: Math.floor(Date.now() / 1000) + 30 * 24 * 3600,
       },

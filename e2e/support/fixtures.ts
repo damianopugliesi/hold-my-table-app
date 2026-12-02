@@ -17,8 +17,13 @@ type Fixtures = { api: MockApi; signedIn: boolean };
 export const test = base.extend<Fixtures>({
   signedIn: [true, { option: true }],
   api: [
-    async ({ context, signedIn }, use) => {
-      const api = await installMockApi(context, { signedIn });
+    async ({ context, signedIn, browserName }, use) => {
+      // WebKit never sends Secure cookies to http://localhost (production is https): see mockApi.
+      const api = await installMockApi(context, {
+        signedIn,
+        secureCookie: browserName !== "webkit",
+        cookieFromJar: browserName === "webkit",
+      });
       await use(api);
       expect(api.unhandled, "API requests the mock does not handle").toEqual(
         [],

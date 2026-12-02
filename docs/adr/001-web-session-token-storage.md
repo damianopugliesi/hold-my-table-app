@@ -80,6 +80,9 @@ in the API's HttpOnly cookie (ADR 001). Never log personal data or tokens."
   (a `*` in the list stops the API from starting). Production settings on the backend:
   `CORS_ALLOWED_ORIGINS=https://app.<domain>` (scheme, host, optional port, no trailing `/`)
   and `MANAGER_APP_BASE_URL` for the links in e-mails.
+- **Production setup (decided 2026-12-02):** app and API share one origin,
+  `https://holdmytable.devarchitect.it`, behind a reverse proxy on the user's VPS (`/` → web
+  build, `/api/` → backend). See `docs/tasks/devops-web-hosting.md`.
 - `credentials: 'include'` is mandatory at least on login, refresh, logout, logout-all and
   `POST /me/password`; without it the browser drops the `Set-Cookie` and never sends the
   cookie back. Point 3 above already applies it to every manager request.

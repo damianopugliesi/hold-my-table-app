@@ -18,7 +18,7 @@ only sends when the web app and the API are on the same site.
    `http://localhost:5173`: it is the only origin the backend `local` profile allows, and the
    Expo default port 8081 is used by the backend actuator. Make it the default of the start
    script for web, and document it in the README.
-2. **Production domain.** Serve the web app from a custom domain under the same registrable
+2. **Production domain.** `https://holdmytable.devarchitect.it` (see Decisions). In general, serve the web app from a custom domain under the same registrable
    domain as the API (`app.<domain>` with the API on `api.<domain>`). Do not use a hosting
    default domain on the Public Suffix List (`*.vercel.app`, `*.netlify.app`, `*.onrender.com`,
    `*.fly.dev`, …): the refresh cookie would not be sent and every reload would end on Login.
@@ -45,13 +45,11 @@ only sends when the web app and the API are on the same site.
   at **`https://holdmytable.devarchitect.it`** (domain owned by the user). `devarchitect.it`
   is the registrable domain, so any API host under it is the same site.
 
-## Open decisions for the user
-
-- Where the API is exposed:
-  - **(a, recommended)** same host, by path: a reverse proxy on the VPS serves the web build at
-    `/` and forwards `/api/` to the backend on `localhost:8080`. App and API share one origin,
-    so the cookie always works and no cross-origin request is made; backend settings become
-    `CORS_ALLOWED_ORIGINS=https://holdmytable.devarchitect.it` and
-    `MANAGER_APP_BASE_URL=https://holdmytable.devarchitect.it`.
-  - (b) separate subdomain, e.g. `https://api.holdmytable.devarchitect.it`: same site, works
-    with CORS and credentials; one more DNS record and TLS certificate.
+- 2026-12-02 (user): **option (a), same origin.** A reverse proxy on the VPS (nginx or Caddy)
+  serves the web build at `https://holdmytable.devarchitect.it/` and forwards `/api/` to the
+  backend on `localhost:8080`. Backend settings:
+  `CORS_ALLOWED_ORIGINS=https://holdmytable.devarchitect.it` and
+  `MANAGER_APP_BASE_URL=https://holdmytable.devarchitect.it`.
+  The app's production API base URL is `https://holdmytable.devarchitect.it` (same origin).
+  Only port 443 (and 80 for the redirect / certificate challenge) is public; the backend
+  ports 8080 and 8081 (actuator) are not exposed.

@@ -9,3 +9,4 @@
 2026-12-02 | Backend answer on web sessions | ADR 001 consequences updated (same site, custom domains, port 5173); wrote docs/tasks/devops-web-hosting.md | Sliding vs absolute 30-day session still open
 2026-12-02 | Hosting decision | Web app and API on one origin https://holdmytable.devarchitect.it behind a reverse proxy on the user's VPS | — 
 2026-12-02 | Write docs/architecture.md | Routes, guards, responsive shell, query keys, auth, errors, theme, infrastructure, open decisions; ADR 001 records the sliding 30-day session | Detail route uses the reservation code (no GET by id in the API); spec updated
+2026-12-02 | ADR 002 frontend libraries | Proposed comparison and recommendations for API client, i18n, dates, forms, e2e | Found a YAML defect in ApiKeyView.prefix in the contract

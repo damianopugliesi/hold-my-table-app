@@ -18,13 +18,13 @@ only sends when the web app and the API are on the same site.
    `http://localhost:5173`: it is the only origin the backend `local` profile allows, and the
    Expo default port 8081 is used by the backend actuator. Make it the default of the start
    script for web, and document it in the README.
-2. **Production domain.** `https://holdmytable.devarchitect.it` (see Decisions). In general, serve the web app from a custom domain under the same registrable
-   domain as the API (`app.<domain>` with the API on `api.<domain>`). Do not use a hosting
+2. **Production domain.** `https://holdmytable.devarchitect.it` for both app and API (see
+   Decisions). Never move the app to a hosting
    default domain on the Public Suffix List (`*.vercel.app`, `*.netlify.app`, `*.onrender.com`,
    `*.fly.dev`, …): the refresh cookie would not be sent and every reload would end on Login.
 3. **Backend settings to request** (backend configuration, no code change):
-   `CORS_ALLOWED_ORIGINS=https://app.<domain>` (scheme, host, optional port, no trailing `/`,
-   never `*`) and `MANAGER_APP_BASE_URL=https://app.<domain>` for links in e-mails.
+   `CORS_ALLOWED_ORIGINS=https://holdmytable.devarchitect.it` (no trailing `/`, never `*`) and
+   `MANAGER_APP_BASE_URL=https://holdmytable.devarchitect.it` for links in e-mails.
 4. **HTTPS only** in every non-local environment (the cookie is `Secure`).
 5. **Content Security Policy** on the web host (recommended by ADR 001), compatible with
    bundled fonts and the API origin in `connect-src`.

@@ -29,6 +29,7 @@ import {
   refreshClient,
   setRefreshLock,
   refreshSession,
+  type RefreshLock,
   type RefreshResult,
 } from "./refresh";
 import { tokenStore } from "./tokenStore";
@@ -297,6 +298,39 @@ describe("refreshSession", () => {
       await refreshSession();
 
       expect(lock).not.toHaveBeenCalled();
+    });
+
+    // 02-01 review: RefreshLock is exported and a synchronous throw never escapes.
+    it("maps a lock that throws synchronously to network, without a request", async () => {
+      let refreshCalls = 0;
+      server.use(
+        mswHttp.post(REFRESH_URL, () => {
+          refreshCalls += 1;
+          return tokens("t");
+        }),
+      );
+      const throwing: RefreshLock = () => {
+        throw new Error("locks unavailable");
+      };
+      setRefreshLock(throwing);
+      tokenStore.set("kept", 900);
+
+      await expect(refreshSession()).resolves.toEqual({ kind: "network" });
+
+      expect(refreshCalls).toBe(0);
+      expect(tokenStore.get()).toBe("kept");
+    });
+
+    it("allows a new refresh after the lock threw synchronously", async () => {
+      setRefreshLock(() => {
+        throw new Error("locks unavailable");
+      });
+      await refreshSession();
+      setRefreshLock(null);
+      server.use(mswHttp.post(REFRESH_URL, () => tokens("after")));
+
+      await expect(refreshSession()).resolves.toEqual({ kind: "ok" });
+      expect(tokenStore.get()).toBe("after");
     });
   });
 });

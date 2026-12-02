@@ -29,7 +29,7 @@ import { HttpResponse, http as mswHttp } from "msw";
 import { server } from "@/test/server";
 
 import { apiClient } from "./apiClient";
-import { setRefreshLock } from "./refresh";
+import { setRefreshLock, type RefreshLock } from "./refresh";
 import { tokenStore, type TokenStoreEvent } from "./tokenStore";
 
 const BASE = "http://localhost:8080/api/v1/manager";
@@ -448,13 +448,73 @@ describe("authMiddleware on apiClient", () => {
       expect(events).toEqual([]);
     });
 
+    // 02-01 review (done in 02-02): the token that was sent is compared with the store on 401.
+    it("retries once with a newer token already in the store, without calling refresh", async () => {
+      tokenStore.set("old", 900);
+      const seen: (string | null)[] = [];
+      const refreshes = { n: 0 };
+      server.use(
+        mswHttp.get(`${BASE}/me`, ({ request }) => {
+          const auth = request.headers.get("authorization");
+          seen.push(auth);
+          if (auth === "Bearer old") {
+            // Another request or tab refreshed while this one was in flight.
+            tokenStore.set("newer", 900);
+            return problem(401, "UNAUTHORIZED");
+          }
+          return auth === "Bearer newer"
+            ? HttpResponse.json(me)
+            : problem(401, "UNAUTHORIZED");
+        }),
+        mswHttp.post(
+          `${BASE}/auth/refresh`,
+          counted(() => tokens("must-not-be-used"), refreshes),
+        ),
+      );
+
+      const { response, data } = await apiClient.GET("/api/v1/manager/me");
+
+      expect(response.status).toBe(200);
+      expect(data?.email).toBe("owner@example.com");
+      expect(refreshes.n).toBe(0);
+      expect(seen).toEqual(["Bearer old", "Bearer newer"]);
+      expect(tokenStore.get()).toBe("newer");
+    });
+
+    it("clears with reason expired and does not loop when the newer token is refused too", async () => {
+      tokenStore.set("old", 900);
+      events.length = 0;
+      const seen: (string | null)[] = [];
+      const refreshes = { n: 0 };
+      server.use(
+        mswHttp.get(`${BASE}/me`, ({ request }) => {
+          const auth = request.headers.get("authorization");
+          seen.push(auth);
+          if (auth === "Bearer old") tokenStore.set("newer", 900);
+          return problem(401, "UNAUTHORIZED");
+        }),
+        mswHttp.post(
+          `${BASE}/auth/refresh`,
+          counted(() => tokens("x"), refreshes),
+        ),
+      );
+
+      const { response } = await apiClient.GET("/api/v1/manager/me");
+
+      expect(response.status).toBe(401);
+      expect(seen).toEqual(["Bearer old", "Bearer newer"]);
+      expect(refreshes.n).toBe(0);
+      expect(tokenStore.get()).toBeNull();
+      expect(events.at(-1)).toEqual({ token: null, reason: "expired" });
+    });
+
     it("uses the registered refresh lock when it refreshes", async () => {
       tokenStore.set("stale", 900);
       const seen: (string | null)[] = [];
-      const lock = jest.fn(
-        (run: () => Promise<{ kind: "ok" } | { kind: "network" }>) => run(),
+      const lock = jest.fn<ReturnType<RefreshLock>, Parameters<RefreshLock>>(
+        (run) => run(),
       );
-      setRefreshLock(lock as never);
+      setRefreshLock(lock);
       server.use(
         protectedMe("fresh", seen),
         mswHttp.post(`${BASE}/auth/refresh`, () => tokens("fresh")),

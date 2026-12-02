@@ -1,0 +1,105 @@
+/**
+ * Task 01-06. Assumed API of './navItems':
+ *
+ *   type NavItemKey = 'today' | 'floor' | 'settings' | 'onboarding'
+ *   type NavItem = {
+ *     key: NavItemKey
+ *     route: '/' | '/layout' | '/settings' | '/onboarding'
+ *     labelKey: 'nav.today' | 'nav.floor' | 'nav.settings' | 'nav.onboarding'   // namespace common
+ *     icon: keyof typeof MaterialIcons.glyphMap                                 // a valid glyph
+ *   }
+ *   getNavItems(options?: { showOnboarding?: boolean }): NavItem[]
+ *     phase 1 entries in order: today '/', floor '/layout', settings '/settings';
+ *     the onboarding entry '/onboarding' is appended only when showOnboarding is true.
+ *   isNavItemActive(item: NavItem, pathname: string): boolean
+ *     '/' is active only for the exact pathname '/'; any other route is active for the exact
+ *     pathname and for nested ones ('/settings/rules'), but not for look-alike prefixes
+ *     ('/settingsfoo'). A trailing slash is ignored.
+ */
+import { MaterialIcons } from "@expo/vector-icons";
+
+import { i18n } from "@/i18n";
+
+import { getNavItems, isNavItemActive } from "./navItems";
+
+describe("getNavItems", () => {
+  it("returns Oggi, Sala, Impostazioni in order with their routes", () => {
+    const items = getNavItems();
+    expect(items.map((i) => i.key)).toEqual(["today", "floor", "settings"]);
+    expect(items.map((i) => i.route)).toEqual(["/", "/layout", "/settings"]);
+    expect(items.map((i) => i.labelKey)).toEqual([
+      "nav.today",
+      "nav.floor",
+      "nav.settings",
+    ]);
+  });
+
+  it("labels resolve from the common namespace", () => {
+    expect(
+      getNavItems()
+        .map((i) => i.labelKey)
+        .map((k) => i18n.t(k as never)),
+    ).toEqual(["Oggi", "Sala", "Impostazioni"]);
+  });
+
+  it("adds Onboarding last only when showOnboarding is true", () => {
+    expect(getNavItems({ showOnboarding: false }).map((i) => i.key)).toEqual([
+      "today",
+      "floor",
+      "settings",
+    ]);
+    const items = getNavItems({ showOnboarding: true });
+    expect(items.map((i) => i.key)).toEqual([
+      "today",
+      "floor",
+      "settings",
+      "onboarding",
+    ]);
+    expect(items[3].route).toBe("/onboarding");
+    expect(items[3].labelKey).toBe("nav.onboarding");
+  });
+
+  it("has no Prenotazioni or Calendario entry", () => {
+    const keys = getNavItems({ showOnboarding: true }).map(
+      (i) => `${i.key}${i.route}`,
+    );
+    expect(keys.join()).not.toMatch(
+      /reservation|calendar|prenotaz|calendario/i,
+    );
+  });
+
+  it("gives every entry a valid MaterialIcons glyph", () => {
+    for (const item of getNavItems({ showOnboarding: true })) {
+      expect(Object.keys(MaterialIcons.glyphMap)).toContain(item.icon);
+    }
+  });
+});
+
+describe("isNavItemActive", () => {
+  const [today, floor, settings] = getNavItems();
+
+  it("matches the exact route", () => {
+    expect(isNavItemActive(floor, "/layout")).toBe(true);
+    expect(isNavItemActive(settings, "/settings")).toBe(true);
+  });
+
+  it("matches nested routes", () => {
+    expect(isNavItemActive(settings, "/settings/rules")).toBe(true);
+    expect(isNavItemActive(floor, "/layout/tables/3")).toBe(true);
+  });
+
+  it("keeps Oggi active only on the root", () => {
+    expect(isNavItemActive(today, "/")).toBe(true);
+    expect(isNavItemActive(today, "/settings")).toBe(false);
+    expect(isNavItemActive(today, "/layout")).toBe(false);
+  });
+
+  it("does not match look-alike prefixes or other entries", () => {
+    expect(isNavItemActive(settings, "/settingsfoo")).toBe(false);
+    expect(isNavItemActive(settings, "/layout")).toBe(false);
+  });
+
+  it("ignores a trailing slash", () => {
+    expect(isNavItemActive(settings, "/settings/")).toBe(true);
+  });
+});

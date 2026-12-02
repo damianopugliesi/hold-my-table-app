@@ -2,7 +2,7 @@
 
 - Chapter: 01-foundations
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: approved (2026-12-02)
+- Status: done (2026-12-02, reviewer approved)
 - Sources: `docs/design/review.md` B5 and B6, `docs/architecture.md` (Error handling, Theme),
   `docs/spec.md` (Screens: every screen handles loading, error, empty, offline, permission)
 

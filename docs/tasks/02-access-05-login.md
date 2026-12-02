@@ -22,6 +22,15 @@ credentials, rate limiting, validation, offline and an expired session.
   (e-mail format, max 254; password required, max 128).
 - `app/(auth)/login.tsx`: render `LoginScreen` (one-line route).
 
+### From the 02-04 review (test support, test-engineer)
+
+- `src/features/auth/nextParam.test.ts`: fix the header ("no control characters anywhere; no
+  whitespace in the path; search and hash may contain spaces") and pin it with a test
+  (`/calendar?q=a b`, `/calendar#a b` unchanged).
+- `e2e/support/mockApi.ts`: add a catch-all `context.route` that aborts and records any request
+  not to `localhost:5173` or the API origin (protects against `EXPO_PUBLIC_API_BASE_URL`
+  pointing elsewhere); give `idle()` an upper bound with a clear error message.
+
 ## Endpoints used
 
 - `POST /api/v1/manager/auth/login` (`login`): `200` `TokenResponse`,

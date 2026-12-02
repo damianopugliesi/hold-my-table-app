@@ -2,7 +2,7 @@
 
 - Chapter: 02-access
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done (2026-12-02, reviewer approved)
 - Sources: `docs/architecture.md` (Guards), `docs/adr/001-web-session-token-storage.md`,
   `docs/chapters/02-access.md` (DoD, Carried: smoke test needs a session fixture)
 

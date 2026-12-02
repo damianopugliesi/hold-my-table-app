@@ -874,9 +874,9 @@ describe("RegisterScreen resend", () => {
     await registerOk();
 
     await act(async () => {
-      const onPress = resendButton().props.onPress as () => void;
-      onPress();
-      onPress();
+      // Both presses start before React can re-render the disabled state.
+      const button = resendButton();
+      await Promise.all([fireEvent.press(button), fireEvent.press(button)]);
     });
     await screen.findByTestId("register-resend-error");
     await settle();

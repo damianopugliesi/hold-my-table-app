@@ -2,7 +2,7 @@
 
 - Chapter: 01-foundations (`chapter/01-foundations`)
 - Owner: devops agent (no TDD: infrastructure task)
-- Status: implemented (2026-12-02), waiting for review
+- Status: done (2026-12-02, reviewer approved)
 - Sources: `docs/chapters/01-foundations.md`, `docs/architecture.md` (Overview, Infrastructure,
   Libraries), `docs/adr/002-frontend-libraries.md`
 

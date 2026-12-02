@@ -2,7 +2,7 @@
 
 - Chapter: 01-foundations
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: approved (2026-12-02)
+- Status: done (2026-12-02, reviewer approved after one rejection)
 - Sources: `docs/architecture.md` (Responsive shell), `docs/spec.md` (Layouts and breakpoints),
   chapter plan (Left to the builder: phase 1 tab entries), `stitch_design/` (tab bar and
   sidebar screens)

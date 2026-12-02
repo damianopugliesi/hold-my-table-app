@@ -25,8 +25,11 @@ Sources: `info.description` → Manager API / Authentication, `components.securi
   Also ended by logout, logout-all, password reset (`/auth/password-reset/confirm` revokes every
   session), a disabled user or one without memberships.
 - **Logout:** `POST /auth/logout` (current session, `204`), `POST /auth/logout-all` (all
-  sessions, `204`); both clear the cookie for web clients.
-- **Other auth endpoints** (no credentials, rate limited): `POST /auth/register` (always `201`,
+  sessions, `204`). The contract states cookie clearing for web clients only on logout; for
+  logout-all it is implied by `info.description` ("every response that sets or clears it").
+- **Other auth endpoints** (no credentials; `/auth/**` is rate limited per `info.description`,
+  but `429` is documented only on login, refresh, logout, logout-all, register, resend and
+  password-reset): `POST /auth/register` (always `201`,
   no account enumeration), `POST /auth/verify-email` (`204`; expired or used link →
   `410 TOKEN_EXPIRED`), `POST /auth/verify-email/resend` (always `202`),
   `POST /auth/password-reset` (always `202`), `POST /auth/password-reset/confirm` (`204` or `410`).
@@ -76,7 +79,7 @@ Sources: `info.description` → Errors, `components.schemas.Problem`, `component
   | `CONFLICT`, `CONCURRENT_MODIFICATION`, `SLOT_TAKEN`, `INVALID_STATE_TRANSITION`, `SLUG_TAKEN`, `AREA_IN_USE`, `TABLE_HAS_FUTURE_RESERVATIONS`, `COMBINATION_CROSS_AREA`, `COUNTER_NOT_COMBINABLE`, `SEATINGS_OVERLAP`, `SHIFT_OVERLAP` | 409 / see path | layout, schedule, reservations |
   | `PARTY_SIZE_NOT_ALLOWED`, `SLOT_NOT_BOOKABLE`, `OUTSIDE_BOOKING_WINDOW` | 422 | reservations; `force` skips them |
   | `ONBOARDING_INCOMPLETE` | 422 | `POST /restaurant/publish`; `missingSteps` |
-  | `NO_SHOW_FEE_NOT_ALLOWED`, `PAYMENTS_NOT_ENABLED` | see path | payments (out of scope in v1) |
+  | `NO_SHOW_FEE_NOT_ALLOWED`, `PAYMENTS_NOT_ENABLED` | see path | payments (out of scope in v1 per `docs/spec.md`, Out of scope) |
   | `RATE_LIMITED` | 429 | auth endpoints |
   | `INTERNAL_ERROR` | 500 | anywhere; show `traceId` |
 
@@ -107,7 +110,7 @@ Sources: `POST /restaurant/logo`, `LogoResponse`.
 - Missing, empty, oversized, unsupported or corrupt file → `400 INVALID_FILE`; wrong content
   type of the request → `415 UNSUPPORTED_MEDIA_TYPE`; non-OWNER → `403 FORBIDDEN`.
 - Accepted image types and maximum size: **not specified** in the contract (ask the backend
-  before chapter 11, phase 2).
+  before implementing the logo upload, spec screen 13a).
 
 ## Rate limits
 

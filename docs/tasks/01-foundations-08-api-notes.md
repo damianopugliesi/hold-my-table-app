@@ -21,7 +21,7 @@ agents read one short page instead of the 5,700-line contract.
   `/auth/logout-all`, `/auth/register`, `/auth/verify-email`, `/auth/verify-email/resend`;
   `GET /api/v1/manager/me`
 - Pagination: `GET /api/v1/manager/reservations` (`cursor`, `limit`, `nextCursor`)
-- File upload: `POST/DELETE /api/v1/manager/restaurant/logo`
+- File upload: `POST /api/v1/manager/restaurant/logo`
 - Errors and rate limits: `Problem` schema, `AuthRateLimited` and `429` responses
 
 ## Acceptance criteria

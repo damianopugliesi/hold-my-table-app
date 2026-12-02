@@ -17,6 +17,8 @@ export default defineConfig({
   ],
   webServer: {
     command: 'npm run web',
+    // CI=1 makes Expo non-interactive (no prompts, no browser opened).
+    env: { CI: '1' },
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

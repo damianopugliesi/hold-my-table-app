@@ -58,9 +58,10 @@ is an `HttpOnly; Secure; SameSite=Strict` cookie set by the API, and the access 
 
 - The web app must be served from the same site as the API (same registrable domain,
   e.g. `app.example.com` and `api.example.com`), and the API must allow the app origin with
-  credentials (CORS). To be confirmed with the backend.
-- `expo-secure-store` does not exist on the web: the CLAUDE.md rule "access tokens only in
-  expo-secure-store" applies to native builds; the web rule above needs an ADR.
+  credentials (CORS). Confirmed by the backend; production uses one origin,
+  `https://holdmytable.devarchitect.it` (ADR 001).
+- `expo-secure-store` does not exist on the web: token storage on the web follows ADR 001
+  (accepted); `expo-secure-store` is kept for a later native build.
 
 ## Users
 
@@ -79,7 +80,19 @@ Non-OWNER users see settings, layout and hours read-only, with the note
 Typical contexts: the maître at the host stand on a desktop or tablet during service;
 the owner on a phone browser outside service hours.
 
-Languages: Italian (default) and English, from the user's profile (`me.locale`).
+Phase 1 (decided at kick-off, 2026-12-02):
+
+- **Sign-up by direct link only.** The service is free in v1. Login shows no "Registrati"
+  link; `/register` stays reachable and the user sends the link to restaurant owners.
+  This is not a security control (the register endpoint is public); closing sign-up for
+  real needs a backend change.
+- **No user management.** The API has no invite endpoint; restaurant staff use the owner's
+  account. Read-only mode for MANAGER and STAFF is still built and covered by tests.
+- **First restaurant:** one dining room with tables, an omakase counter (shared seats) and
+  one table used only for aperitivo; no shift after midnight.
+
+Languages: Italian (default) and English, from the user's profile (`me.locale`). Both
+languages are complete from phase 1; choosing the language in Account is phase 2.
 Times are shown in the restaurant time zone (`restaurant.timezone`), 24-hour format.
 
 ## Screens
@@ -88,7 +101,7 @@ Routes are indicative; final names are set in `docs/architecture.md`.
 
 | # | Screen | Route | Content | API |
 |---|--------|-------|---------|-----|
-| 1 | Login | `/login` | e-mail, password, show password, links to reset and sign-up | `POST /auth/login` |
+| 1 | Login | `/login` | e-mail, password, show password, link to reset (phase 2); no sign-up link in v1 | `POST /auth/login` |
 | 2 | Sign-up | `/register` | name, e-mail, password, restaurant name | `POST /auth/register` |
 | 3 | Verify e-mail | `/verify-email` | token from link, resend | `POST /auth/verify-email`, `/resend` |
 | 4 | Password reset | `/password-reset` | request link, set new password | `POST /auth/password-reset`, `/confirm` |
@@ -130,3 +143,16 @@ Not in v1:
   the signed-in token (design review M20).
 - Offline editing: offline shows cached data read-only.
 - Installable PWA and service worker.
+- Subscription and payment to use the service, and closing open sign-up (later phases;
+  need an ADR and backend work).
+- Inviting and managing restaurant users (no API).
+
+## Open questions
+
+| # | Question | Owner | Needed by |
+|---|----------|-------|-----------|
+| Q1 | Public booking page (guest side, not in this repo): does it exist, who builds it, and on which path or subdomain of `holdmytable.devarchitect.it` is it served? Without it, phase 1 runs on phone bookings and walk-ins only. | user | chapter 06 |
+| Q2 | Which restaurant fields complete the onboarding step `profile`? | user / backend | chapter 03 |
+| Q3 | Path of the link in the verification e-mail (built from `MANAGER_APP_BASE_URL`); the app assumes `/verify-email?token=`. | user / backend | chapter 02 |
+| Q4 | YAML defect in `ApiKeyView.prefix` (ADR 002): still present in the contract copy on 2026-12-02. | backend | chapter 01 (`api:generate`) |
+| Q5 | How the aperitivo-only table is modelled: its own area with an aperitivo shift, or a table in the room limited by shift. | user | chapter 03 |

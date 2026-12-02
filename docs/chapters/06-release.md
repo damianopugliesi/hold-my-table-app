@@ -1,0 +1,25 @@
+# Chapter 06: End-to-end and release
+
+- Due date: 2026-12-12
+- Branch: `chapter/06-release`
+- Phase: 1
+
+## Scope
+
+- Playwright journey: sign up → verify (Mailpit) → set up → publish → phone reservation →
+  appears in Oggi → confirm / seat / complete.
+- Devops: production deployment at `https://holdmytable.devarchitect.it`
+  (`docs/tasks/devops-web-hosting.md`).
+- Smoke check on a phone browser and a desktop browser; set up the real restaurant.
+
+## Blocked by
+
+- Spec Q1: public booking page. Without it, go-live is phone bookings and walk-ins only.
+
+## Definition of done
+
+- Common DoD of chapter 01.
+- The journey passes on Chromium, WebKit (iPhone profile) and Firefox against the local backend.
+- Production: HTTPS, fallback to the app on every route, CSP; app and API on one origin.
+- Cookie session (ADR 001) verified on a real Safari iOS and a desktop Chrome.
+- The real restaurant is configured and published; phase 2 order reviewed.

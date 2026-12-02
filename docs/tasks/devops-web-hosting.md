@@ -39,6 +39,19 @@ only sends when the web app and the API are on the same site.
 - Hosting choice and domains written in `docs/architecture.md` (Infrastructure).
 - No secrets or `.env` values committed.
 
+## Decisions
+
+- 2026-12-02 (user): the web app is hosted on the user's VPS, the same machine as the backend,
+  at **`https://holdmytable.devarchitect.it`** (domain owned by the user). `devarchitect.it`
+  is the registrable domain, so any API host under it is the same site.
+
 ## Open decisions for the user
 
-- Hosting provider and the domain to use.
+- Where the API is exposed:
+  - **(a, recommended)** same host, by path: a reverse proxy on the VPS serves the web build at
+    `/` and forwards `/api/` to the backend on `localhost:8080`. App and API share one origin,
+    so the cookie always works and no cross-origin request is made; backend settings become
+    `CORS_ALLOWED_ORIGINS=https://holdmytable.devarchitect.it` and
+    `MANAGER_APP_BASE_URL=https://holdmytable.devarchitect.it`.
+  - (b) separate subdomain, e.g. `https://api.holdmytable.devarchitect.it`: same site, works
+    with CORS and credentials; one more DNS record and TLS certificate.

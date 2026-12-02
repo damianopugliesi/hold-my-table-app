@@ -3,3 +3,5 @@
 <!-- One line per task: date | task | what was done | what changed vs the plan -->
 2026-11-30 | Design review of stitch_design | Wrote docs/design/review.md (8 blocking, 21 major, 15 minor) and docs/design/tokens.md; all blocking recommendations accepted | Added tokens gutter-sm2, sizes, scrim; input border changed to outline
 2026-12-02 | Write docs/spec.md | v1 scope, screens, roles, out of scope | v1 is a responsive web app instead of phone-only native (design review B8 changed)
+2026-12-02 | ADR 001 web session token storage | Proposed: access token in memory, refresh token in the API HttpOnly cookie, single-flight and cross-tab refresh | Amends the CLAUDE.md expo-secure-store rule once accepted
+2026-12-02 | Devops task: fonts and icons | Wrote docs/tasks/devops-fonts-icons.md (expo-font, 3 Google Fonts, MaterialIcons coverage check) | Not installed: no package.json yet and dependencies belong to devops

@@ -95,9 +95,14 @@ in the API's HttpOnly cookie (ADR 001). Never log personal data or tokens."
   Chrome or Firefox (or HTTPS).
 - A reload costs one refresh request (typically well under a second) before the first screen
   renders; the user sees the launch screen, not the Login form.
-- **Open question for the backend:** the contract does not say whether the 30-day session is
-  sliding (renewed by every refresh) or absolute (fixed from login). With a sliding session a
-  daily user never sees Login; with an absolute one they sign in once a month.
+- **Session lifetime (confirmed by the backend team, 2026-12-02):** the 30 days are sliding.
+  Every refresh renews them; the access token lasts 15 minutes, so the app refreshes every
+  15 minutes while in use and on every page load. A user who opens the app at least once every
+  30 days stays signed in indefinitely. After 30 days without a refresh the API answers
+  `401 TOKEN_EXPIRED` → Login. The session also ends on logout / logout-all, reuse of a rotated
+  token (`TOKEN_REUSED`, revokes the whole family), a disabled user or one without memberships,
+  and a password reset. The client never computes expiry: it uses `expiresIn` from each
+  login / refresh response.
 - XSS can still read the in-memory access token while the page is open, but it is short-lived
   and the refresh token stays out of reach. A Content Security Policy for the web host is
   recommended (devops).

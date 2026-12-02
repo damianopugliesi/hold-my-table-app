@@ -20,7 +20,11 @@ import { Dimensions, Text } from "react-native";
 import AppLayout from "../../../app/(app)/_layout";
 import RootLayout from "../../../app/_layout";
 
-import { mockRefreshSignedIn, sessionReady } from "@/test/sessionHandlers";
+import {
+  mockMe,
+  mockRefreshSignedIn,
+  sessionReady,
+} from "@/test/sessionHandlers";
 
 jest.mock("expo-font", () => ({
   ...jest.requireActual("expo-font"),
@@ -45,7 +49,10 @@ const routes = {
   "(app)/settings/rules": () => <Text>Page regole</Text>,
 };
 
-beforeEach(() => mockRefreshSignedIn());
+beforeEach(() => {
+  mockRefreshSignedIn();
+  mockMe();
+});
 
 describe("(app) layout", () => {
   it("wraps the screens in the tab bar on a phone", async () => {

@@ -28,7 +28,12 @@
  *    and is not recorded as success.
  *  - `POST /api/v1/manager/auth/verify-email/resend` (task 02-06): always 202 `{ message }`; the
  *    JSON body is recorded in `resendBodies`.
- *  - `POST /api/v1/manager/auth/logout`: revokes the family, expires the cookie, 204.
+ *  - `POST /api/v1/manager/auth/logout`: revokes the family, expires the cookie, 204. The cookie
+ *    is removed from the context's jar BEFORE the answer (like a real server's Set-Cookie, see
+ *    `commitCookie`), so a refresh sent right after finds none. `logoutCalls` counts every POST.
+ *  - `GET /api/v1/manager/me` (task 02-08, the shell reads it): 200 `MeResponse` with
+ *    `email: MOCK_EMAIL` and `emailVerified` from the options (default true). A request without
+ *    `Authorization: Bearer ...` is answered 401 UNAUTHORIZED and recorded in `violations`.
  *  - Any other request to the API origin is answered 501 and recorded in `unhandled`
  *    ("METHOD url"). The fixture in ./fixtures.ts fails the test if `unhandled` or
  *    `violations` is not empty, so an endpoint the app starts calling is never silently
@@ -58,6 +63,8 @@ export type MockApiOptions = {
   /** Seconds in `expiresIn` of every access token. Default 900. */
   expiresIn?: number;
   refreshDelayMs?: number;
+  /** `emailVerified` of `GET /me`. Default true. */
+  emailVerified?: boolean;
   /**
    * `Secure` attribute of the refresh cookie. Default true (production is https). The fixture
    * passes false on WebKit (webkit and iphone projects): WebKit never sends Secure cookies to
@@ -82,6 +89,10 @@ export type MockApi = {
   readonly reusedAnswers: number;
   /** Every access token handed out, to prove none ends up in browser storage. */
   readonly issuedAccessTokens: readonly string[];
+  /** POST /auth/logout calls seen in this test. */
+  readonly logoutCalls: number;
+  /** GET /me calls answered 200. */
+  readonly meCalls: number;
   /** JSON bodies of every accepted POST /auth/register (201). */
   readonly registerBodies: readonly Record<string, unknown>[];
   /** JSON bodies of every POST /auth/verify-email/resend. */
@@ -174,6 +185,8 @@ export async function installMockApi(
   const registerBodies: Record<string, unknown>[] = [];
   const resendBodies: Record<string, unknown>[] = [];
   let refreshCalls = 0;
+  let logoutCalls = 0;
+  let meCalls = 0;
   let reusedAnswers = 0;
   let currentRefreshToken: string | null = null;
   let inFlight = 0;
@@ -353,13 +366,38 @@ export async function installMockApi(
       return;
     }
 
+    if (method === "GET" && path === `${API_PREFIX}/me`) {
+      if (!(headers.authorization ?? "").startsWith("Bearer ")) {
+        violations.push("GET /me without a Bearer token");
+        await route.fulfill(problem(401, "UNAUTHORIZED"));
+        return;
+      }
+      meCalls += 1;
+      await route.fulfill({
+        status: 200,
+        headers: { ...CORS_HEADERS, "content-type": "application/json" },
+        body: JSON.stringify({
+          id: "11111111-1111-4111-8111-111111111111",
+          email: MOCK_EMAIL,
+          fullName: "Mock Manager",
+          locale: "it",
+          emailVerified: options.emailVerified ?? true,
+          memberships: [],
+        }),
+      });
+      return;
+    }
+
     if (method === "POST" && path === `${API_PREFIX}/auth/logout`) {
+      logoutCalls += 1;
       const presented = await presentedCookie(headers);
       const fam =
         presented === null
           ? undefined
           : (live.get(presented) ?? used.get(presented));
       if (fam !== undefined) revoked.add(fam);
+      // Commit the removal before answering: Chromium applies a fulfilled Set-Cookie late.
+      await context.clearCookies({ name: "refresh_token" });
       await route.fulfill({
         status: 204,
         headers: {
@@ -410,6 +448,12 @@ export async function installMockApi(
     },
     get reusedAnswers() {
       return reusedAnswers;
+    },
+    get logoutCalls() {
+      return logoutCalls;
+    },
+    get meCalls() {
+      return meCalls;
     },
     issuedAccessTokens,
     registerBodies,

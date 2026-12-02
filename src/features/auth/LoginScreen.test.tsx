@@ -79,7 +79,11 @@ import { StyleSheet, Text } from "react-native";
 
 import { i18n } from "@/i18n";
 import { server } from "@/test/server";
-import { mockRefreshSignedOut, sessionReady } from "@/test/sessionHandlers";
+import {
+  mockMe,
+  mockRefreshSignedOut,
+  sessionReady,
+} from "@/test/sessionHandlers";
 import { sizes } from "@/theme";
 
 import AppLayout from "../../../app/(app)/_layout";
@@ -186,7 +190,10 @@ const isDisabled = (el: { props: { accessibilityState?: unknown } }) =>
   (el.props.accessibilityState as { disabled?: boolean } | undefined)
     ?.disabled === true;
 
-beforeEach(() => tokenStore.clear("logout"));
+beforeEach(() => {
+  tokenStore.clear("logout");
+  mockMe(); // after login the (app) shell reads /me
+});
 afterEach(() => tokenStore.clear("logout"));
 
 describe("LoginScreen content", () => {

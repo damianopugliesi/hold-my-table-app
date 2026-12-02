@@ -787,3 +787,118 @@ describe("tabSync.web: nothing is persisted", () => {
       }
   });
 });
+
+/* ------------------------------------------------------------------ task 02-08 (02-02 review) */
+
+describe("tabSync.web: a tab that logged out ignores later token messages (task 02-08)", () => {
+  it("ignores a token message that arrives after a local logout clear", async () => {
+    const a = openTab();
+    a.tokenStore.set("tok", 900);
+    a.tokenStore.clear("logout");
+    a.events.length = 0;
+    const other = new FakeBroadcastChannel(CHANNEL_NAME); // a refresh finishing in another tab
+
+    other.postMessage({ type: "token", accessToken: "late", expiresIn: 900 });
+    await tick();
+
+    expect(a.tokenStore.get()).toBeNull();
+    expect(a.tokenStore.getExpiresAt()).toBeNull();
+    expect(a.events).toEqual([]);
+  });
+
+  it("a refresh finishing in another tab after the logout does not revive the session", async () => {
+    const a = openTab();
+    const b = openTab();
+    a.tokenStore.set("stale", 900);
+    b.tokenStore.set("stale", 900);
+    server.use(
+      mswHttp.post(
+        REFRESH_URL,
+        delayed(30, () => tokens("fresh", 900)),
+      ),
+    );
+
+    const refreshing = b.refreshSession(); // tab b holds the lock and waits for the API
+    await tick();
+    a.tokenStore.clear("logout"); // tab a logs out meanwhile
+    await refreshing;
+    await tick();
+
+    expect(a.tokenStore.get()).toBeNull();
+    expect(a.events.filter((e) => e.token !== null)).toEqual([
+      { token: "stale", reason: null }, // only the one it set itself, never "fresh"
+    ]);
+  });
+
+  it("still tells the other tabs about the logout", async () => {
+    const a = openTab();
+    const b = openTab();
+    a.tokenStore.set("tok", 900);
+    b.tokenStore.set("tok", 900);
+
+    a.tokenStore.clear("logout");
+    await tick();
+
+    expect(b.tokenStore.get()).toBeNull();
+    expect(sent("signed-out")).toEqual([
+      { type: "signed-out", reason: "logout" },
+    ]);
+  });
+
+  it("accepts token messages again once this tab signs in again", async () => {
+    const a = openTab();
+    a.tokenStore.set("tok", 900);
+    a.tokenStore.clear("logout");
+    a.tokenStore.set("new-login", 900); // the user signs in again in the same tab
+    const other = new FakeBroadcastChannel(CHANNEL_NAME);
+
+    other.postMessage({ type: "token", accessToken: "rotated", expiresIn: 900 });
+    await tick();
+
+    expect(a.tokenStore.get()).toBe("rotated");
+  });
+
+  it("a tab that was never logged out keeps accepting token messages", async () => {
+    const a = openTab();
+    const other = new FakeBroadcastChannel(CHANNEL_NAME);
+
+    other.postMessage({ type: "token", accessToken: "boot", expiresIn: 900 });
+    await tick();
+
+    expect(a.tokenStore.get()).toBe("boot");
+  });
+});
+
+describe("tabSync.web: BroadcastChannel without navigator.locks (task 02-08)", () => {
+  it("still broadcasts the token after a successful refresh", async () => {
+    installBrowser({ locks: false });
+    const a = openTab();
+    const b = openTab();
+    a.tokenStore.set("stale", 900);
+    b.tokenStore.set("stale", 900);
+    server.use(mswHttp.post(REFRESH_URL, () => tokens("fresh", 600)));
+
+    await expect(a.refreshSession()).resolves.toEqual({ kind: "ok" });
+    await tick();
+
+    expect(locks.requested).toEqual([]); // no lock was involved
+    const messages = sent("token");
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toMatchObject({ type: "token", accessToken: "fresh" });
+    expect(messages[0]?.expiresIn as number).toBeGreaterThan(0);
+    expect(messages[0]?.expiresIn as number).toBeLessThanOrEqual(600);
+    expect(b.tokenStore.get()).toBe("fresh");
+  });
+
+  it("does not broadcast a token for a failed refresh", async () => {
+    installBrowser({ locks: false });
+    const a = openTab();
+    a.tokenStore.set("stale", 900);
+    server.use(mswHttp.post(REFRESH_URL, () => problem(401, "TOKEN_EXPIRED")));
+
+    await a.refreshSession();
+    await tick();
+
+    expect(sent("token")).toEqual([]);
+  });
+});

@@ -57,6 +57,7 @@ import { Text } from "react-native";
 import { i18n, setLanguage } from "@/i18n";
 import { server } from "@/test/server";
 import {
+  mockMe,
   mockRefreshSignedIn,
   mockRefreshSignedOut,
   sessionReady,
@@ -181,7 +182,10 @@ function captureConsole() {
   return seen;
 }
 
-beforeEach(() => tokenStore.clear("logout"));
+beforeEach(() => {
+  tokenStore.clear("logout");
+  mockMe(); // the (app) shell reads /me; tests that probe /me register their own handler later
+});
 afterEach(async () => {
   jest.restoreAllMocks();
   tokenStore.clear("logout");

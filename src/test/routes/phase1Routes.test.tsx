@@ -19,6 +19,7 @@ import { act, renderRouter, screen } from "expo-router/testing-library";
 import { Dimensions } from "react-native";
 
 import {
+  mockMe,
   mockRefreshSignedIn,
   mockRefreshSignedOut,
   sessionReady,
@@ -57,7 +58,10 @@ const appRoutes: [string, string][] = [
   ["/settings/account", "Account"],
 ];
 
-beforeEach(() => mockRefreshSignedIn());
+beforeEach(() => {
+  mockRefreshSignedIn();
+  mockMe();
+});
 
 describe("phase 1 routes", () => {
   beforeEach(async () => {

@@ -25,7 +25,7 @@ import { Text } from "react-native";
 
 import { tokenStore } from "@/features/auth/tokenStore";
 import { server } from "@/test/server";
-import { sessionReady } from "@/test/sessionHandlers";
+import { mockMe, sessionReady } from "@/test/sessionHandlers";
 
 import AppLayout from "../../../app/(app)/_layout";
 import AuthLayout from "../../../app/(auth)/_layout";
@@ -39,6 +39,7 @@ jest.mock("expo-font", () => ({
 const REFRESH_URL = "http://localhost:8080/api/v1/manager/auth/refresh";
 
 function signedIn() {
+  mockMe();
   server.use(
     http.post(REFRESH_URL, () =>
       HttpResponse.json({

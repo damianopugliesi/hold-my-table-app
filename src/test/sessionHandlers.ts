@@ -46,3 +46,30 @@ export async function sessionReady(): Promise<void> {
     expect(screen.queryByLabelText(i18n.t("launch.label"))).toBeNull(),
   );
 }
+
+export const ME_URL = "http://localhost:8080/api/v1/manager/me";
+
+/** The `GET /me` body of a signed-in owner (see `mockMe`). */
+export function meBody(emailVerified = true, email = "owner@example.test") {
+  return {
+    id: "11111111-1111-4111-8111-111111111111",
+    email,
+    fullName: "Matteo Rossi",
+    locale: "it",
+    emailVerified,
+    memberships: [],
+  };
+}
+
+/**
+ * Answers `GET /me` (the shell now reads it for the e-mail banner and the sidebar footer). Route
+ * tests that render the (app) layout call it, because unhandled requests fail the test.
+ */
+export function mockMe(
+  emailVerified = true,
+  email = "owner@example.test",
+): void {
+  server.use(
+    http.get(ME_URL, () => HttpResponse.json(meBody(emailVerified, email))),
+  );
+}

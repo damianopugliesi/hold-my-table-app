@@ -11,7 +11,7 @@
  */
 import { expect, test } from "@playwright/test";
 
-import { API_ORIGIN, installMockApi } from "./support/mockApi";
+import { API_ORIGIN, installMockApi, MOCK_EMAIL } from "./support/mockApi";
 
 test("aborts and records requests to other origins", async ({
   page,
@@ -87,4 +87,114 @@ test("idle() resolves when nothing happens for quietMs", async ({
 }) => {
   const api = await installMockApi(context, { signedIn: false });
   await api.idle(0, 1_000);
+});
+
+test.describe("logout and /me (task 02-08)", () => {
+  const LOGOUT = `${API_ORIGIN}/api/v1/manager/auth/logout`;
+  const REFRESH = `${API_ORIGIN}/api/v1/manager/auth/refresh`;
+  const ME = `${API_ORIGIN}/api/v1/manager/me`;
+
+  type Answer = {
+    status: number;
+    code?: string;
+    email?: string;
+    emailVerified?: boolean;
+  };
+
+  /** Calls the mock from a page of the app origin, with the browser's cookies. */
+  async function call(
+    page: import("@playwright/test").Page,
+    method: string,
+    url: string,
+    headers: Record<string, string> = {},
+  ): Promise<Answer & { accessToken?: string }> {
+    return page.evaluate(
+      async ({ method, url, headers }) => {
+        const response = await fetch(url, {
+          method,
+          credentials: "include",
+          headers: { "X-Client": "web", ...headers },
+        });
+        const text = await response.text();
+        const body = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+        return {
+          status: response.status,
+          code: body.code as string | undefined,
+          email: body.email as string | undefined,
+          emailVerified: body.emailVerified as boolean | undefined,
+          accessToken: body.accessToken as string | undefined,
+        };
+      },
+      { method, url, headers },
+    );
+  }
+
+  async function onAppOrigin(page: import("@playwright/test").Page) {
+    await page.goto("/login"); // any page of the app origin, the fetches are same-site CORS
+  }
+
+  test("logout clears the refresh cookie and revokes the family", async ({
+    page,
+    context,
+  }) => {
+    const api = await installMockApi(context, { signedIn: true });
+    await onAppOrigin(page);
+    await api.idle();
+    expect(
+      (await context.cookies()).some((c) => c.name === "refresh_token"),
+    ).toBe(true);
+
+    const answer = await call(page, "POST", LOGOUT);
+
+    expect(answer.status).toBe(204);
+    expect(api.logoutCalls).toBe(1);
+    expect(
+      (await context.cookies()).some((c) => c.name === "refresh_token"),
+    ).toBe(false);
+    const refreshed = await call(page, "POST", REFRESH);
+    expect(refreshed).toMatchObject({ status: 401, code: "UNAUTHORIZED" });
+    expect(api.reusedAnswers).toBe(0);
+  });
+
+  test("logout with no cookie is still a 204 and is counted", async ({
+    page,
+    context,
+  }) => {
+    const api = await installMockApi(context, { signedIn: false });
+    await onAppOrigin(page);
+
+    expect((await call(page, "POST", LOGOUT)).status).toBe(204);
+    expect(api.logoutCalls).toBe(1);
+  });
+
+  test("GET /me answers the verified mock user with a Bearer token and 401 without", async ({
+    page,
+    context,
+  }) => {
+    const api = await installMockApi(context, { signedIn: false });
+    await onAppOrigin(page);
+
+    const ok = await call(page, "GET", ME, { Authorization: "Bearer x" });
+    expect(ok).toMatchObject({
+      status: 200,
+      email: MOCK_EMAIL,
+      emailVerified: true,
+    });
+    expect(api.meCalls).toBe(1);
+
+    const denied = await call(page, "GET", ME);
+    expect(denied).toMatchObject({ status: 401, code: "UNAUTHORIZED" });
+    expect(api.violations).toEqual(["GET /me without a Bearer token"]);
+  });
+
+  test("emailVerified: false is honoured by GET /me", async ({
+    page,
+    context,
+  }) => {
+    await installMockApi(context, { signedIn: false, emailVerified: false });
+    await onAppOrigin(page);
+
+    const me = await call(page, "GET", ME, { Authorization: "Bearer x" });
+    expect(me.emailVerified).toBe(false);
+  });
 });

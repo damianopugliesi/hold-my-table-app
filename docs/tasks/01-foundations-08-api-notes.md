@@ -2,7 +2,7 @@
 
 - Chapter: 01-foundations
 - Owner: lead (docs only, no TDD); reviewer checks it against the contract
-- Status: approved (2026-12-02)
+- Status: done (2026-12-02, reviewer approved)
 - Sources: `docs/api-contract/openapi.yaml` (info.description, security schemes, responses),
   `docs/adr/001-web-session-token-storage.md`, `docs/architecture.md` (Infrastructure)
 

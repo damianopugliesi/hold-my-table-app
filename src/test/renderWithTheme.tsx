@@ -10,5 +10,6 @@ import { ThemeProvider } from '../theme';
  */
 export async function renderWithTheme(ui: ReactElement, scheme: 'light' | 'dark' = 'light') {
   jest.spyOn(Appearance, 'getColorScheme').mockReturnValue(scheme);
-  return render(<ThemeProvider>{ui}</ThemeProvider>);
+  // wrapper (not an inline element) so that rerender() keeps the provider.
+  return render(ui, { wrapper: ThemeProvider });
 }

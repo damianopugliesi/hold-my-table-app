@@ -31,26 +31,41 @@
  *    /api/v1/manager/auth/login` with JSON body exactly `{ email, password }`.
  *      * 200 TokenResponse: `useSession().signIn(response)`, then navigation to
  *        `safeNext(next)` (default "/"). Session `signedIn` (tokenStore holds the access token).
- *      * 401 (code INVALID_CREDENTIALS): ONE form-level message `login.errors.invalidCredentials`
+ *      * 401 with code INVALID_CREDENTIALS: ONE form-level message `login.errors.invalidCredentials`
  *        (role alert, `testID="login-form-error"`), not placed in a field error; password input
  *        cleared, e-mail kept.
- *      * 429 with `Retry-After: N` (seconds): form-level message
- *        `login.errors.rateLimited` interpolated with `{ seconds: N }` (the initial value; it may
- *        count down), submit disabled (`accessibilityState.disabled`) until N seconds have
- *        elapsed, then enabled again. Values are kept. No request while disabled.
+ *      * 429 with `Retry-After: N` (seconds): the alert (`login-form-error`, role alert) says ONCE
+ *        `login.errors.rateLimited` with `{ seconds: N }` ("Troppi tentativi. Riprova tra circa
+ *        {{seconds}} secondi.") and its text NEVER changes while the countdown runs (a live
+ *        region that changes every second is noisy for screen readers). The visible countdown is
+ *        a separate element `testID="login-cooldown"` with text `login.cooldown` (`{ seconds }`,
+ *        e.g. "Riprova tra {{seconds}} s", counting down), NOT an alert and not a live region
+ *        (no `accessibilityRole`/`role` alert, no `accessibilityLiveRegion`), and outside the
+ *        alert element. Submit is disabled (`accessibilityState.disabled`) until the countdown
+ *        ends, then enabled again; the cooldown element goes away. Values are kept. No request
+ *        while disabled. Without `Retry-After`, or with one that is not a non-negative integer
+ *        ("soon", "-3"), the wait is 30 seconds. Unmounting during the countdown leaves no
+ *        timer behind (`jest.getTimerCount()` is 0) and logs no act warning.
  *      * 400 VALIDATION_ERROR with `errors: [{ field, message }]`: for `email` and `password`
  *        the server `message` is shown inside the matching `login-email-error` /
  *        `login-password-error`; values are kept; no form-level message.
  *      * network error (fetch rejects): form-level message `login.errors.offline`; both values
  *        kept; submit enabled again.
- *      * any other failure (e.g. 500): form-level `login.errors.generic`.
- *    While the request is in flight submit is disabled (no double submit).
+ *      * any other failure (e.g. 500, or a 401 whose code is not INVALID_CREDENTIALS such as
+ *        UNAUTHORIZED, or a 401 without a Problem body): form-level `login.errors.generic`.
+ *      * 400 with `errors[]` only on fields the form does not have: form-level generic.
+ *    While the request is in flight submit is disabled (no double submit). Two submissions in the
+ *    same tick (Enter twice on the password field, before React re-renders) send exactly ONE
+ *    request.
+ *  - While a field has an error (client or server) its input has the prop `aria-invalid={true}`
+ *    (RNW forwards it to the DOM; RNTL sees it on the host TextInput); when the error clears it
+ *    is not true (false or absent). The other input is not invalid.
  *  - Touch targets: submit, toggle and both inputs have height/minHeight >= sizes.touchTarget
  *    (toggle also width/minWidth) in their style.
  *  - auth.json (it AND en) has every key above under `login.`: emailLabel, passwordLabel,
  *    showPassword, hidePassword, submit, expiredNotice, errors.{emailRequired, emailInvalid,
  *    emailTooLong, passwordRequired, passwordTooLong, invalidCredentials, rateLimited (uses
- *    {{seconds}}), offline, generic}.
+ *    {{seconds}}), offline, generic} and `login.cooldown` (uses {{seconds}}).
  */
 import {
   act,
@@ -278,6 +293,7 @@ describe("LoginScreen strings", () => {
     "login.errors.rateLimited",
     "login.errors.offline",
     "login.errors.generic",
+    "login.cooldown",
   ];
 
   it.each(["it", "en"])("auth.json (%s) has every login string", (lng) => {
@@ -288,6 +304,9 @@ describe("LoginScreen strings", () => {
     expect(
       translate("auth:login.errors.rateLimited", { lng, seconds: 42 }),
     ).toContain("42");
+    expect(translate("auth:login.cooldown", { lng, seconds: 42 })).toContain(
+      "42",
+    );
   });
 
   it("it and en have the same login keys", () => {
@@ -488,7 +507,7 @@ describe("LoginScreen submit, errors", () => {
     expect(passwordInput().props.value).toBe(PASSWORD);
   });
 
-  it("429: wait message from Retry-After, submit disabled until it elapses", async () => {
+  it("429: stable alert, separate countdown, submit disabled until it elapses", async () => {
     const calls = mockLogin(() =>
       problem(429, "RATE_LIMITED", { headers: { "Retry-After": "30" } }),
     );
@@ -496,28 +515,60 @@ describe("LoginScreen submit, errors", () => {
     await fill();
     await submit();
 
-    expect(
-      await screen.findByText(t("login.errors.rateLimited", { seconds: 30 }), {
-        exact: false,
-      }),
-    ).toBeTruthy();
+    const alertText = t("login.errors.rateLimited", { seconds: 30 });
+    const alert = await screen.findByTestId("login-form-error");
+    expect(within(alert).getByText(alertText)).toBeTruthy();
+    expect(screen.getAllByText(alertText)).toHaveLength(1);
     expect(isDisabled(submitButton())).toBe(true);
     expect(emailInput().props.value).toBe(EMAIL);
     expect(passwordInput().props.value).toBe(PASSWORD);
+
+    // The countdown is a separate element, not inside the alert and not a live region.
+    const cooldown = screen.getByTestId("login-cooldown");
+    expect(
+      within(cooldown).getByText(t("login.cooldown", { seconds: 30 })),
+    ).toBeTruthy();
+    expect(within(alert).queryByTestId("login-cooldown")).toBeNull();
+    for (const prop of ["accessibilityRole", "role"]) {
+      expect(cooldown.props[prop]).not.toBe("alert");
+    }
+    expect(["none", undefined]).toContain(
+      cooldown.props.accessibilityLiveRegion,
+    );
 
     // Pressing or pressing Enter while waiting sends nothing.
     await submit();
     await fireEvent(passwordInput(), "submitEditing");
 
     await act(async () => {
-      jest.advanceTimersByTime(29_000);
+      jest.advanceTimersByTime(5_000);
+    });
+    // The alert text did not change; only the countdown did.
+    expect(
+      within(screen.getByTestId("login-form-error")).getByText(alertText),
+    ).toBeTruthy();
+    expect(
+      screen.queryByText(t("login.errors.rateLimited", { seconds: 25 })),
+    ).toBeNull();
+    expect(
+      within(screen.getByTestId("login-cooldown")).getByText(
+        t("login.cooldown", { seconds: 25 }),
+      ),
+    ).toBeTruthy();
+
+    await act(async () => {
+      jest.advanceTimersByTime(24_000);
     });
     expect(isDisabled(submitButton())).toBe(true);
+    expect(
+      within(screen.getByTestId("login-form-error")).getByText(alertText),
+    ).toBeTruthy();
 
     await act(async () => {
       jest.advanceTimersByTime(1_000);
     });
     expect(isDisabled(submitButton())).toBe(false);
+    expect(screen.queryByTestId("login-cooldown")).toBeNull();
     expect(calls).toHaveLength(1);
 
     // And it works again afterwards.
@@ -525,6 +576,164 @@ describe("LoginScreen submit, errors", () => {
     await submit();
     expect(await screen.findByText("Page oggi")).toBeTruthy();
     expect(calls).toHaveLength(2);
+  });
+
+  it.each([
+    ["no Retry-After", undefined],
+    ["a non-numeric Retry-After", "soon"],
+    ["a negative Retry-After", "-3"],
+  ])("429 with %s waits 30 seconds", async (_name, header) => {
+    mockLogin(() =>
+      problem(
+        429,
+        "RATE_LIMITED",
+        header === undefined ? {} : { headers: { "Retry-After": header } },
+      ),
+    );
+    await openLogin();
+    await fill();
+    await submit();
+
+    await screen.findByTestId("login-form-error");
+    expect(isDisabled(submitButton())).toBe(true);
+    await act(async () => {
+      jest.advanceTimersByTime(29_000);
+    });
+    expect(isDisabled(submitButton())).toBe(true);
+    await act(async () => {
+      jest.advanceTimersByTime(1_000);
+    });
+    expect(isDisabled(submitButton())).toBe(false);
+  });
+
+  it("unmounting during the 429 countdown leaves no timer and no act warning", async () => {
+    const errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+    mockLogin(() =>
+      problem(429, "RATE_LIMITED", { headers: { "Retry-After": "30" } }),
+    );
+    await openLogin();
+    await fill();
+    await submit();
+    await screen.findByTestId("login-cooldown");
+
+    await screen.unmount();
+    // Past the 5 minutes react-query keeps a finished mutation (its own gc timer): whatever is
+    // still scheduled after that is a leak of the screen (the countdown interval).
+    await act(async () => {
+      jest.advanceTimersByTime(10 * 60_000);
+    });
+
+    expect(jest.getTimerCount()).toBe(0);
+    expect(errorSpy).not.toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
+
+  it.each([
+    ["UNAUTHORIZED", () => problem(401, "UNAUTHORIZED")],
+    [
+      "no Problem body",
+      () =>
+        new HttpResponse("nope", {
+          status: 401,
+          headers: { "Content-Type": "text/plain" },
+        }),
+    ],
+  ])(
+    "401 with %s is a generic failure, not wrong credentials",
+    async (_name, answer) => {
+      mockLogin(answer);
+      await openLogin();
+      await fill();
+      await submit();
+
+      expect(await screen.findByText(t("login.errors.generic"))).toBeTruthy();
+      expect(
+        screen.queryByText(t("login.errors.invalidCredentials")),
+      ).toBeNull();
+      expect(emailInput().props.value).toBe(EMAIL);
+      expect(passwordInput().props.value).toBe(PASSWORD);
+    },
+  );
+
+  it("400 with errors[] only on unknown fields shows the generic form message", async () => {
+    mockLogin(() =>
+      problem(400, "VALIDATION_ERROR", {
+        errors: [{ field: "tenantId", message: "unexpected" }],
+      }),
+    );
+    await openLogin();
+    await fill();
+    await submit();
+
+    expect(await screen.findByText(t("login.errors.generic"))).toBeTruthy();
+    expect(screen.queryByTestId("login-email-error")).toBeNull();
+    expect(screen.queryByTestId("login-password-error")).toBeNull();
+  });
+
+  it("two submissions in the same tick send exactly one request", async () => {
+    // A failing answer on purpose: a wrongly sent second request must not sign in twice.
+    const calls = mockLogin(() => problem(500, "INTERNAL_ERROR"));
+    await openLogin();
+    await fill();
+
+    // Two Enter presses in the same tick, inside one act (overlapping fireEvent calls would
+    // break React's act environment for the following tests). The real handler runs twice
+    // before React can re-render the disabled state.
+    await act(async () => {
+      const onSubmit = passwordInput().props.onSubmitEditing as () => void;
+      onSubmit();
+      onSubmit();
+    });
+
+    expect(await screen.findByText(t("login.errors.generic"))).toBeTruthy();
+    // Give a (wrongly sent) second request time to arrive and be answered.
+    await act(async () => {
+      for (let i = 0; i < 100; i += 1) {
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+    });
+    expect(calls).toHaveLength(1);
+  });
+});
+
+describe("LoginScreen aria-invalid", () => {
+  const invalid = (el: { props: Record<string, unknown> }) =>
+    el.props["aria-invalid"] === true;
+
+  it("marks the field with a client error and clears it when the field is fixed", async () => {
+    mockLogin(tokens);
+    await openLogin();
+    expect(invalid(emailInput())).toBe(false);
+    expect(invalid(passwordInput())).toBe(false);
+
+    await fill("not-an-email", PASSWORD);
+    await submit();
+    await screen.findByTestId("login-email-error");
+    expect(invalid(emailInput())).toBe(true);
+    expect(invalid(passwordInput())).toBe(false);
+
+    await fill(EMAIL, PASSWORD);
+    await submit();
+    await screen.findByText("Page oggi");
+  });
+
+  it("marks the field with a server error and clears it when the user edits it", async () => {
+    mockLogin(() =>
+      problem(400, "VALIDATION_ERROR", {
+        errors: [{ field: "password", message: "size must be at most 128" }],
+      }),
+    );
+    await openLogin();
+    await fill();
+    await submit();
+
+    await screen.findByTestId("login-password-error");
+    expect(invalid(passwordInput())).toBe(true);
+    expect(invalid(emailInput())).toBe(false);
+
+    await fireEvent.changeText(passwordInput(), "other");
+    expect(screen.queryByTestId("login-password-error")).toBeNull();
+    expect(invalid(passwordInput())).toBe(false);
   });
 });
 

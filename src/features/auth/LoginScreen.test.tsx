@@ -17,7 +17,8 @@
  *                while visible; pressing it flips `secureTextEntry` on the password input
  *      submit:   role button, name `login.submit`
  *    `submitEditing` (Enter) on the password input submits the form.
- *  - Title: heading text `login.title` ("Accedi").
+ *  - Title: text `login.title` ("Accedi") with `accessibilityRole="header"` (found by role, not
+ *    by text, because the submit button may read the same "Accedi").
  *  - `reason=expired` shows the notice `login.expiredNotice` ("Sessione scaduta, accedi di
  *    nuovo"); without it the notice is not rendered.
  *  - No sign-up link and no password-reset link: no text/button named `register.title`
@@ -178,7 +179,7 @@ describe("LoginScreen content", () => {
     expect(typeof LoginScreen).toBe("function");
     await openLogin();
 
-    expect(screen.getByText(t("login.title"))).toBeTruthy();
+    expect(screen.getByRole("header", { name: t("login.title") })).toBeTruthy();
     expect(emailInput()).toBeTruthy();
     expect(passwordInput()).toBeTruthy();
     expect(submitButton()).toBeTruthy();

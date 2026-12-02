@@ -316,29 +316,39 @@ describe.each([
     await open("/settings/account");
     await screen.findByTestId("unverified-email-banner");
 
-    await fireEvent.press(screen.getByRole("button", { name: "Esci" }));
+    // Expanded /settings/account has two Esci buttons (footer and page): scope to the content.
+    await fireEvent.press(
+      within(screen.getByTestId("app-shell-content")).getByRole("button", {
+        name: "Esci",
+      }),
+    );
 
     expect(await screen.findByText("Page login")).toBeTruthy();
     expect(screen.queryByTestId("unverified-email-banner")).toBeNull();
   });
 });
 
-// Last on purpose: overlapping act() calls of a double press can disturb the tests after it.
-describe("double press", () => {
+describe("second press", () => {
   beforeEach(async () => {
     await setWidth(1280);
   });
 
-  it("a double press on Esci sends one request", async () => {
+  it("a second press on Esci while the first is in flight sends one request", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     const calls = mockLogout(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await gate;
       return new HttpResponse(null, { status: 204 });
     });
     await open("/");
     await screen.findByText(EMAIL);
     const button = screen.getByRole("button", { name: "Esci" });
 
-    await Promise.all([fireEvent.press(button), fireEvent.press(button)]);
+    await fireEvent.press(button);
+    await fireEvent.press(button); // sequential acts: no overlapping act()
+    release();
     await screen.findByText("Page login");
 
     expect(calls.n).toBe(1);

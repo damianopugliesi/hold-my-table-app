@@ -171,17 +171,20 @@ describe("LogoutButton", () => {
     expect(tokenStore.get()).toBeNull();
   });
 
-  it("sends a double press as one request", async () => {
+  it("a second press while the first is in flight is a no-op: one request", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     const calls = mockLogout(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await gate;
       return new HttpResponse(null, { status: 204 });
     });
     await open();
 
-    await Promise.all([
-      fireEvent.press(logoutButton()),
-      fireEvent.press(logoutButton()),
-    ]);
+    await fireEvent.press(logoutButton());
+    await fireEvent.press(logoutButton()); // sequential acts: no overlapping act()
+    release();
     await screen.findByText("Page login");
 
     expect(calls.n).toBe(1);

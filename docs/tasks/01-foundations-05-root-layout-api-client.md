@@ -22,6 +22,19 @@ Wire the root layout with fonts, theme, i18n and TanStack Query providers, and c
   persistence)
 - `src/components/PlaceholderScreen.tsx` (title from i18n, used by every route placeholder)
 
+`app/_layout.tsx` currently is the 01-01 placeholder (`<Slot/>`): replace it entirely.
+
+### Base URL rule (from 01-01, `docs/architecture.md` Infrastructure)
+
+`EXPO_PUBLIC_API_BASE_URL` if set → `http://localhost:8080` when `__DEV__` →
+`window.location.origin`. Two constraints from the 01-01 review:
+
+- Read the variable as the literal expression `process.env.EXPO_PUBLIC_API_BASE_URL`: Expo
+  inlines it at build time, dynamic access (`process.env[name]`, destructuring) does not work.
+- It must not be set for the production web export: it would silently override the
+  same-origin rule. Native has no `window.location`; guard the last fallback (native is out of
+  v1 scope, but the code must not crash on import).
+
 ## Endpoints used
 
 - `GET /api/v1/manager/me` (`getMe`): only as the sample request in the client test, through

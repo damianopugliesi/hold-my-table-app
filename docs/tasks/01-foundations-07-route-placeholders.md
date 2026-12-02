@@ -23,6 +23,14 @@ Each file only renders `PlaceholderScreen` with its i18n title (one line of comp
 **Exception to the 5-file rule:** 14 route files with no logic. Splitting them in two tasks
 would only double the review.
 
+Placeholders left by 01-01, to replace in this task (same change, or the route tree breaks):
+
+- delete `app/index.tsx`: it resolves to `/` like `app/(app)/index.tsx` (duplicate route);
+- replace `src/test/boot.test.tsx` (imports `app/index` and asserts "Hold My Table") with the
+  route tests of this task;
+- update `e2e/smoke.spec.ts` (asserts "Hold My Table" on `/`) to assert something stable that
+  survives chapter 02 guards, e.g. the page title or the shell / launch screen.
+
 Not created (phase 2): `password-reset`, `reservations/index`, `reservations/[code]/edit`,
 `calendar`, `settings/widget`.
 

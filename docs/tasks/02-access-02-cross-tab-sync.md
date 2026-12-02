@@ -26,6 +26,17 @@ in one tab reaches every other tab, so that two tabs never cause `TOKEN_REUSED`.
   result.
 - `src/features/auth/tokenStore.ts`: broadcast local `clear` (not `remote` ones, to avoid echo).
 
+### From the 02-01 review (non-blocking notes, done here)
+
+- `refresh.ts`: export the `RefreshLock` type; wrap the lock call so a synchronous throw maps
+  to `network` and never escapes `refreshSession` (`Promise.resolve().then(...)`).
+- `authMiddleware.ts`: keep the token that was sent in the pending entry; on `401`, if
+  `tokenStore.get()` already holds a different token (refreshed meanwhile by this or another
+  tab), retry once with it without calling `refreshSession()`. This file is the 6th source
+  file of the task (accepted by the lead; `tabSync.ts` only if strictly needed).
+- `authMiddleware.test.ts`: replace `lock as never` with the exported `RefreshLock` type
+  (test-engineer).
+
 ## Endpoints used
 
 - `POST /api/v1/manager/auth/refresh` (`refreshSession`), through 02-01.

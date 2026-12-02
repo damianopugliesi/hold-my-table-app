@@ -24,5 +24,7 @@ Added
 - Responsive `AppShell`: bottom tab bar on phones, 240 px sidebar on desktop; entries Oggi,
   Sala, Impostazioni (Onboarding when enabled).
 - Placeholder screens for every phase 1 route; not-found page.
+- Continuous integration on GitHub Actions: lint, typecheck, Jest, `npm audit` (high),
+  generated API types check, Playwright on five browser profiles.
 - `docs/api-contract/notes.md`; ADR 003 (API client wiring) and ADR 004 (shell accessibility
   and icons).

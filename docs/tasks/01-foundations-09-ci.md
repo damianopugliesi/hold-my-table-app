@@ -2,7 +2,7 @@
 
 - Chapter: 01-foundations (added after chapter close, 2026-12-02, user request: no CI was planned)
 - Owner: devops agent (no TDD: infrastructure task)
-- Status: approved (2026-12-02)
+- Status: implemented (2026-12-02), waiting for review
 - Sources: `.claude/agents/devops.md` (CI must fail on lint, typecheck, tests, npm audit high),
   CLAUDE.md (Commands), `docs/architecture.md` (Infrastructure), `playwright.config.ts`
 

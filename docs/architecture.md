@@ -74,7 +74,7 @@ app/
 Chapter 01 created every phase 1 route as a placeholder (`PlaceholderScreen` with the
 i18n title): all of the tree above except `password-reset`, `reservations/index`,
 `[code]/edit`, `calendar` and `settings/widget` (phase 2), which fall into `+not-found`.
-No guard or redirect exists yet (chapter 02). Each route file is a small component that
+Guards are described below (chapter 02). Each route file is a small component that
 translates its title and renders `PlaceholderScreen`.
 
 ### Guards
@@ -83,11 +83,18 @@ translates its title and renders `PlaceholderScreen`.
   and shows the launch screen until it answers. 200 → signed in; 401 → signed out;
   network error → signed in state unknown, offline screen with retry. `SessionProvider`
   (`src/features/auth`) holds `status` (`checking`, `signedIn`, `signedOut`, `offline`) and
-  `signOutReason`, refreshes the token 60 s before it expires and, on web, when the tab becomes
+  `signOutReason`, refreshes the token 60 s before it expires (never sooner than 5 s from now) and, on web, when the tab becomes
   visible or focused with an expired or about-to-expire token; any sign-out clears the
   QueryClient cache. `SessionGate` shows the launch or offline screen and otherwise the routes.
-- **`(app)` guard:** no session → redirect to `/login?next=<current path>`; after login the
-  user returns to `next`. `(auth)` routes redirect signed-in users to `/`.
+- **`(app)` guard:** no session → `<Redirect>` to `/login?next=<path and search>` built by
+  `buildLoginHref` (`src/features/auth/nextParam.ts`); the shell is not rendered meanwhile.
+  `reason=expired` is added when the session ended with `expired` or `reused`; an explicit
+  logout goes to plain `/login` (no `next`). After login the user returns to `next`.
+- **`(auth)` guard:** signed-in users are redirected to `safeNext(next)`, except on
+  `/verify-email` (link from the e-mail). `safeNext` accepts only same-app paths with a single
+  leading `/` (no `//host`, backslashes, control characters, encoded slashes, schemes) and
+  returns `/` for anything else, including `/login`, `/register` and `/verify-email`
+  (they would loop).
 - **Onboarding:** after login, if `GET /restaurant/onboarding` says `published: false`, the user
   lands on `/onboarding`. The other tabs stay reachable; the checklist is not a hard wall.
 

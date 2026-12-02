@@ -3,6 +3,7 @@ import createClient from 'openapi-fetch';
 import type { paths } from '@/api/schema';
 
 import { getApiBaseUrl } from './baseUrl';
+import { withRefreshLock } from './tabSync';
 import { tokenStore } from './tokenStore';
 
 export type RefreshResult =
@@ -10,13 +11,13 @@ export type RefreshResult =
   | { kind: 'unauthorized'; code: string | undefined }
   | { kind: 'network' };
 
-type RefreshLock = (run: () => Promise<RefreshResult>) => Promise<RefreshResult>;
+export type RefreshLock = (run: () => Promise<RefreshResult>) => Promise<RefreshResult>;
 
-let lock: RefreshLock | null = null;
+let lock: RefreshLock | null = withRefreshLock;
 let inFlight: Promise<RefreshResult> | null = null;
 
 /**
- * Hook point for the cross-tab lock (task 02-02). `null` restores the default: run in the tab.
+ * Replaces the cross-tab lock (default: `withRefreshLock` from './tabSync'). `null` means no lock: run in the tab.
  */
 export function setRefreshLock(next: RefreshLock | null): void {
   lock = next;
@@ -55,7 +56,9 @@ async function runRefresh(): Promise<RefreshResult> {
 /** Single-flight: concurrent callers share one promise; the next call after it settles starts anew. */
 export function refreshSession(): Promise<RefreshResult> {
   if (inFlight) return inFlight;
-  const run = lock ? lock(runRefresh) : runRefresh();
+  const current = lock;
+  // A synchronous throw from the lock must map to `network`, never escape.
+  const run = current ? Promise.resolve().then(() => current(runRefresh)) : runRefresh();
   const promise = run.catch((): RefreshResult => ({ kind: 'network' })).finally(() => {
     if (inFlight === promise) inFlight = null;
   });

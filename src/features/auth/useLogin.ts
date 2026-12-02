@@ -34,6 +34,12 @@ function parseRetryAfter(response: Response): number {
   return /^\d+$/.test(raw) ? Number(raw) : DEFAULT_RETRY_AFTER_SECONDS;
 }
 
+function problemCode(error: unknown): string | null {
+  if (typeof error !== "object" || error === null) return null;
+  const { code } = error as { code?: unknown };
+  return typeof code === "string" ? code : null;
+}
+
 /** `errors[]` of a VALIDATION_ERROR problem. openapi-fetch has already consumed the body. */
 function fieldErrors(error: unknown): { field: string; message: string }[] {
   const list =
@@ -63,7 +69,10 @@ async function postLogin(values: LoginValues): Promise<TokenResponse> {
   const { data, error, response } = result;
   if (response.ok && data) return data;
 
-  if (response.status === 401) throw loginError({ kind: "invalidCredentials" });
+  // Only INVALID_CREDENTIALS means wrong e-mail or password; any other 401 is a generic failure.
+  if (response.status === 401 && problemCode(error) === "INVALID_CREDENTIALS") {
+    throw loginError({ kind: "invalidCredentials" });
+  }
   if (response.status === 429) {
     const seconds = parseRetryAfter(response);
     throw loginError({
@@ -88,6 +97,7 @@ export function useLogin() {
     mutationFn: postLogin,
     onSuccess: (tokenResponse) => {
       signIn(tokenResponse);
+      // safeNext returns a plain string path; typed routes cannot know it is a valid route.
       router.replace(safeNext(next) as never);
     },
   });

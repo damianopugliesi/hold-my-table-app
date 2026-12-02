@@ -16,7 +16,11 @@ import {
 import { i18n } from "@/i18n";
 import { useBreakpoint, useTheme } from "@/theme";
 
-import { loginSchema, type LoginValues } from "./loginSchema";
+import {
+  isLoginMessageKey,
+  loginSchema,
+  type LoginValues,
+} from "./loginSchema";
 import { isLoginError, useLogin } from "./useLogin";
 
 type FieldErrors = { email?: string; password?: string };
@@ -34,6 +38,9 @@ export function LoginScreen() {
   const [formFailure, setFormFailure] = useState<FormFailure | null>(null);
   const [serverErrors, setServerErrors] = useState<FieldErrors>({});
   const [cooldown, setCooldown] = useState(0);
+  // Seconds announced by the (stable) rate-limit alert; the live countdown is separate.
+  const [rateLimitSeconds, setRateLimitSeconds] = useState<number | null>(null);
+  const inFlight = useRef(false);
   const [cooldownEnd, setCooldownEnd] = useState<number | null>(null);
   const passwordRef = useRef<ElementRef<typeof TextInput>>(null);
 
@@ -50,6 +57,7 @@ export function LoginScreen() {
       if (left <= 0) {
         setCooldownEnd(null);
         setCooldown(0);
+        setRateLimitSeconds(null);
       } else {
         setCooldown(left);
       }
@@ -60,11 +68,16 @@ export function LoginScreen() {
 
   const blocked = login.isPending || cooldown > 0;
 
-  const submit = handleSubmit((values) => {
-    if (blocked) return;
+  const onValid = (values: LoginValues) => {
+    // The ref guards synchronously: `blocked` only updates after React re-renders.
+    if (blocked || inFlight.current) return;
+    inFlight.current = true;
     setFormFailure(null);
     setServerErrors({});
     login.mutate(values, {
+      onSettled: () => {
+        inFlight.current = false;
+      },
       onError: (error) => {
         if (!isLoginError(error)) {
           setFormFailure("generic");
@@ -75,6 +88,7 @@ export function LoginScreen() {
           setValue("password", "");
           setFormFailure("invalidCredentials");
         } else if (failure.kind === "rateLimited") {
+          setRateLimitSeconds(failure.retryAfterSeconds);
           setCooldown(failure.retryAfterSeconds);
           setCooldownEnd(Date.now() + failure.retryAfterSeconds * 1000);
         } else if (failure.kind === "validation") {
@@ -91,21 +105,20 @@ export function LoginScreen() {
         }
       },
     });
-  });
+  };
+  const submit = () => handleSubmit(onValid)();
 
+  const fieldMessage = (message: string | undefined) => {
+    if (message === undefined) return undefined;
+    return t(isLoginMessageKey(message) ? message : "login.errors.generic");
+  };
   const emailError =
-    serverErrors.email ??
-    (formState.errors.email?.message
-      ? t(formState.errors.email.message as never)
-      : undefined);
+    serverErrors.email ?? fieldMessage(formState.errors.email?.message);
   const passwordError =
-    serverErrors.password ??
-    (formState.errors.password?.message
-      ? t(formState.errors.password.message as never)
-      : undefined);
+    serverErrors.password ?? fieldMessage(formState.errors.password?.message);
   const formError =
-    cooldown > 0
-      ? t("login.errors.rateLimited", { seconds: cooldown })
+    rateLimitSeconds !== null
+      ? t("login.errors.rateLimited", { seconds: rateLimitSeconds })
       : formFailure !== null
         ? t(`login.errors.${formFailure}`)
         : undefined;
@@ -221,6 +234,7 @@ export function LoginScreen() {
       borderRadius: radii.default,
       backgroundColor: colors.errorContainer,
     },
+    cooldown: { ...typography.labelMd, color: colors.onSurfaceVariant },
     formErrorText: { ...typography.bodyMd, color: colors.onErrorContainer },
     submit: {
       minHeight: sizes.buttonPrimaryHeight,
@@ -305,6 +319,7 @@ export function LoginScreen() {
                 render={({ field }) => (
                   <TextInput
                     accessibilityLabel={t("login.emailLabel")}
+                    aria-invalid={emailError ? true : undefined}
                     style={styles.input}
                     value={field.value}
                     onChangeText={(value) => {
@@ -346,6 +361,7 @@ export function LoginScreen() {
                     <TextInput
                       ref={passwordRef}
                       accessibilityLabel={t("login.passwordLabel")}
+                      aria-invalid={passwordError ? true : undefined}
                       style={[styles.input, styles.inputPassword]}
                       value={field.value}
                       onChangeText={(value) => {
@@ -398,6 +414,14 @@ export function LoginScreen() {
                 style={styles.formError}
               >
                 <Text style={styles.formErrorText}>{formError}</Text>
+              </View>
+            ) : null}
+
+            {cooldown > 0 ? (
+              <View testID="login-cooldown">
+                <Text style={styles.cooldown}>
+                  {t("login.cooldown", { seconds: cooldown })}
+                </Text>
               </View>
             ) : null}
 

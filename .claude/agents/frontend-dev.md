@@ -14,6 +14,11 @@ You are a React Native developer (Expo, strict TypeScript).
 - Before finishing: npm run lint, npm run typecheck, npm test.
 - Never run formatters or auto-fix on test files.
 - For UI tasks, open the result on the web (npm run web) at 375 px and
-  1280 px and describe what you see; say so if it was not possible.
+  1280 px, light and dark; open every screenshot you take, list them in the
+  report and compare with the design files the task names.
+- Forms: alert text stays stable (countdowns outside any live region),
+  confirmations in an always-mounted polite live region, aria-invalid on
+  fields with errors, a synchronous ref guard against double submit.
 - Update the docs of the code you touched and add one line to docs/progress.md:
-  what you did and what changed compared to the task.
+  what you did and what changed compared to the task. Reread it against the
+  final state before finishing.

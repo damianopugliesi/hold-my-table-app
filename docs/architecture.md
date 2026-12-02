@@ -213,14 +213,16 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
 - CI, deployment and monitoring belong to the devops agent
   (`docs/tasks/devops-web-hosting.md`).
 
-## Open decisions
+## Libraries
 
-These need a choice (and, for libraries, a devops task) before the chapters that use them:
+Decided in ADR 002 (2026-12-02):
 
-| Topic | Needed by | Options to evaluate |
-|-------|-----------|---------------------|
-| API client generator behind `npm run api:generate` | first chapter | typed fetch client from OpenAPI, or a generator that also emits TanStack Query hooks |
-| i18n library | first chapter | a small i18n library vs a typed in-house dictionary |
-| Dates in the restaurant time zone | Oggi, Nuova prenotazione | `Intl` only vs a time-zone date library |
-| Forms and validation | Login, Nuova prenotazione, settings | plain state vs a form library with schema validation |
-| End-to-end tests on the web | first chapter | Maestro is set in CLAUDE.md, but v1 is web-only: check Maestro's web support or use a browser test tool |
+| Topic | Choice |
+|-------|--------|
+| API client (`npm run api:generate`) | `openapi-typescript` generates types into `src/api/`; requests through `openapi-fetch` (middleware for ADR 001); hooks with `openapi-react-query` / `queryOptions` inside each feature |
+| Server state | `@tanstack/react-query` |
+| i18n | `i18next` + `react-i18next`, typed keys; dates and numbers formatted with `Intl` |
+| Dates and time zones | `date-fns` + `@date-fns/tz` (`TZDate` in `restaurant.timezone`) |
+| Forms | `react-hook-form` + `zod` + `@hookform/resolvers`; schemas per feature, mirroring contract limits |
+| Unit and component tests | Jest + React Native Testing Library; MSW with typed handlers from `openapi-msw` |
+| End-to-end tests | Playwright (Chromium, Firefox, WebKit, phone device profiles) |

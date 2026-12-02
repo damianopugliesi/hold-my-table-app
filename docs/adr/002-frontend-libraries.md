@@ -1,7 +1,7 @@
 # ADR 002: Frontend libraries (API client, i18n, dates, forms, end-to-end tests)
 
 - Date: 2026-12-02
-- Status: proposed
+- Status: accepted (2026-12-02)
 
 ## Context
 
@@ -119,7 +119,14 @@ Package: `@playwright/test` (dev).
 
 ## Decision
 
-_Pending the user's choice._ Proposed: 1A + openapi-msw, 2A, 3B, 4B, 5B.
+Accepted by the user on 2026-12-02, all five recommendations:
+
+1. API client: `openapi-typescript` (types into `src/api/`) + `openapi-fetch` +
+   `openapi-react-query`; `openapi-msw` for typed MSW handlers in tests.
+2. i18n: `i18next` + `react-i18next`.
+3. Dates: `date-fns` + `@date-fns/tz`; display formatting with `Intl`.
+4. Forms: `react-hook-form` + `zod` + `@hookform/resolvers`.
+5. End-to-end tests on the web: Playwright; Maestro kept for future native builds.
 
 ## Consequences
 

@@ -5,3 +5,4 @@
 2026-12-02 | Write docs/spec.md | v1 scope, screens, roles, out of scope | v1 is a responsive web app instead of phone-only native (design review B8 changed)
 2026-12-02 | ADR 001 web session token storage | Proposed: access token in memory, refresh token in the API HttpOnly cookie, single-flight and cross-tab refresh | Amends the CLAUDE.md expo-secure-store rule once accepted
 2026-12-02 | Devops task: fonts and icons | Wrote docs/tasks/devops-fonts-icons.md (expo-font, 3 Google Fonts, MaterialIcons coverage check) | Not installed: no package.json yet and dependencies belong to devops
+2026-12-02 | Accept ADR 001 | Status accepted; CLAUDE.md token rule updated in the working tree (not committed, file has other pending edits) | — 

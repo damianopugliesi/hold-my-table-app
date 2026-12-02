@@ -1,7 +1,7 @@
 # ADR 001: Session token storage on the web
 
 - Date: 2026-12-02
-- Status: proposed
+- Status: accepted (2026-12-02)
 
 ## Context
 

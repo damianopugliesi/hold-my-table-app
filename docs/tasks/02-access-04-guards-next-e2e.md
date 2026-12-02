@@ -26,6 +26,13 @@ from `(auth)` routes, and give Playwright a mocked API with a signed-in session.
   `401 TOKEN_REUSED` and revokes the family; a counter of refresh calls per test.
 - `e2e/smoke.spec.ts`, `e2e/session.spec.ts` (new): use the fixture.
 
+### From the 02-03 review (done here)
+
+- `src/features/auth/SessionProvider.tsx`: minimum delay for the scheduled refresh (e.g. 5 s),
+  so a short `expiresIn` (≤ 60 s) cannot loop refreshes. Test with fake timers.
+- Add a test that renders `SessionProvider` under `<StrictMode>` and asserts one
+  `POST /auth/refresh` at bootstrap.
+
 ## Endpoints used
 
 - `POST /api/v1/manager/auth/refresh`, `POST /api/v1/manager/auth/login` (mocked in e2e).

@@ -2,7 +2,7 @@
 
 - Chapter: 02-access
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done (2026-12-02, reviewer approved)
 - Sources: `docs/adr/001-web-session-token-storage.md` (points 4, 5, 6),
   `docs/architecture.md` (Guards: session bootstrap, Theme: fonts),
   `docs/chapters/02-access.md` (Carried from chapter 01: `useFonts` error)

@@ -2,7 +2,7 @@
 
 - Chapter: 02-access
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done (2026-12-02, reviewer approved)
 - Sources: `docs/adr/001-web-session-token-storage.md` (points 7, 8, 9),
   `docs/architecture.md` (Overview: `*.web.ts` / `*.native.ts`, Auth and token storage)
 

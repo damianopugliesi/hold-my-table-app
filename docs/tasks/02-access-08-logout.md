@@ -42,6 +42,15 @@ token and the query cache in every tab, and show the unverified-e-mail banner in
 - Strings from `auth.json` / `settings.json` (IT and EN).
 - Lint, typecheck, tests and Playwright green.
 
+### From the 02-02 review (done here)
+
+- `src/features/auth/tabSync.web.ts`: after a local `logout` clear, ignore `token` messages
+  that arrive later (a refresh finishing in another tab must not bring the session back in a
+  tab that just logged out; the other tabs receive `signed-out` anyway). Test with two tabs.
+- `src/features/auth/tabSync.web.ts`: when `BroadcastChannel` exists but `navigator.locks`
+  does not, still broadcast the token after a successful refresh.
+- This makes `tabSync.web.ts` the 6th source file of the task (accepted by the lead).
+
 ## Out of scope
 
 - Logout from all devices, change password, language (Account screen, later chapter).

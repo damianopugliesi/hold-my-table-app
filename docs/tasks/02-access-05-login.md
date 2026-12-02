@@ -2,7 +2,7 @@
 
 - Chapter: 02-access
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done (2026-12-02, reviewer approved after one rejection)
 - Sources: `docs/spec.md` (screen 1, Users: no sign-up link), `docs/architecture.md` (Error
   handling), `docs/design/tokens.md`, design reference `stitch_design/*login*`
 

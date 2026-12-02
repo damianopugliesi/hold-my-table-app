@@ -14,7 +14,7 @@ without help; phase 2 adds the rest of v1, still one chapter at a time.
 
 A new owner, alone, can:
 
-1. sign up, verify the e-mail, sign in, reset a forgotten password, sign out;
+1. sign up, verify the e-mail, sign in, sign out;
 2. set up the restaurant (essential data, areas and tables, weekly shifts) and publish it,
    so the public booking page accepts reservations;
 3. see today's service per shift and the requests to confirm, open a reservation and run
@@ -25,7 +25,8 @@ A new owner, alone, can:
 
 ## Non-goals (phase 1, moved to phase 2)
 
-Reservation list and search, Calendario, edit reservation, table combinations, closures,
+Password reset (until phase 2 there is only one restaurant, and the user handles a
+forgotten password by hand), reservation list and search, Calendario, edit reservation, table combinations, closures,
 the rest of the booking rules screen (only the confirmation mode is in phase 1), logo, English descriptions, Widget e sito and API keys, full Account
 screen (change password, logout from all devices, language).
 
@@ -86,8 +87,8 @@ architecture and contract sections the agent must read, and nothing else (usage 
 
 ### 02 Access — `chapter/02-access`
 
-Screens 1–4 of the spec: login, sign-up, verify e-mail (with resend), password reset
-(request and confirm). Session bootstrap, single-flight and cross-tab refresh, `(app)` and
+Screens 1–3 of the spec: login, sign-up, verify e-mail (with resend). Password reset
+(screen 4) moves to phase 2. Session bootstrap, single-flight and cross-tab refresh, `(app)` and
 `(auth)` guards, `next` redirect (ADR 001). Logout from the shell (sidebar or a minimal
 account entry). Error and expired-session handling of `docs/architecture.md`.
 
@@ -132,7 +133,7 @@ Reached from the "+" of Oggi (FAB or header button).
 
 07 Prenotazioni list and search, 08 edit reservation, 09 Calendario, 10 closures and
 booking rules, 11 full restaurant settings and Sala (logo, EN texts, combinations),
-12 Widget e sito and API keys, 13 Account. Feedback from the restaurant may reorder these.
+12 Widget e sito and API keys, 13 Account and password reset. Feedback from the restaurant may reorder these.
 
 ## Supporting decisions (lead's calls)
 

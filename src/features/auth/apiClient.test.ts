@@ -34,6 +34,15 @@ const g = globalThis as unknown as GlobalWithDev;
 describe('apiClient', () => {
   it('sends GET /api/v1/manager/me to the base URL with X-Client: web and credentials include', async () => {
     let seen: Request | undefined;
+    // MSW does not hand the credentials mode to handlers (always 'same-origin'), so read it
+    // from the Request the client builds, through a middleware.
+    let credentials: RequestCredentials | undefined;
+    const middleware = {
+      onRequest({ request }: { request: Request }) {
+        credentials = request.credentials;
+      },
+    };
+    apiClient.use(middleware);
     server.use(
       http.get('/api/v1/manager/me', ({ request }) => {
         seen = request.clone();
@@ -41,7 +50,13 @@ describe('apiClient', () => {
       }),
     );
 
-    const { data, error } = await apiClient.GET('/api/v1/manager/me');
+    let result;
+    try {
+      result = await apiClient.GET('/api/v1/manager/me');
+    } finally {
+      apiClient.eject(middleware);
+    }
+    const { data, error } = result;
 
     expect(error).toBeUndefined();
     expect(data?.email).toBe('owner@example.com');
@@ -49,7 +64,7 @@ describe('apiClient', () => {
     expect(new URL(seen!.url).origin).toBe(new URL(getApiBaseUrl()).origin);
     expect(new URL(seen!.url).pathname).toBe('/api/v1/manager/me');
     expect(seen!.headers.get('x-client')).toBe('web');
-    expect(seen!.credentials).toBe('include');
+    expect(credentials).toBe('include');
   });
 
   it('does not send an Authorization header (no token handling yet)', async () => {

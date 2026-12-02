@@ -1,7 +1,8 @@
 # Architecture
 
-Last update: 2026-12-02. Scope: v1, a responsive web app (`docs/spec.md`).
-Related: ADR 001 (session tokens on the web), `docs/design/tokens.md`, `docs/design/review.md`.
+Last update: 2026-12-02 (end of chapter 01). Scope: v1, a responsive web app (`docs/spec.md`).
+Related: ADR 001 (session tokens on the web), ADR 002 (libraries), ADR 003 (API client
+wiring), ADR 004 (shell accessibility conventions), `docs/design/tokens.md`, `docs/design/review.md`.
 
 ## Overview
 
@@ -25,10 +26,17 @@ src/features/
   calendar/               month view, selected day
   floor/                  areas, tables, counter, combinations (Sala)
   settings/               restaurant, rules, hours and closures, widget and API keys
-src/components/           shared UI, no API calls
+src/components/           shared UI, no API calls (state components, AppShell, TabBar,
+                          Sidebar, navItems, PlaceholderScreen)
 src/theme/                tokens, theme provider, breakpoints
 src/i18n/                 it / en strings, formatters
+src/test/                 Jest environment, MSW server and typed handlers, render helpers,
+                          route-level tests (they cannot live in app/)
+e2e/                      Playwright tests
 ```
+
+State at the end of chapter 01: `src/features/auth/` holds only `apiClient.ts` and
+`queryClient.ts`; the other feature folders are created by their chapters.
 
 The route `/layout` and the screen "Sala" map to the feature `floor`, to avoid a clash
 with Expo Router's `_layout` files.
@@ -63,6 +71,12 @@ app/
   +not-found.tsx
 ```
 
+Chapter 01 created every phase 1 route as a placeholder (`PlaceholderScreen` with the
+i18n title): all of the tree above except `password-reset`, `reservations/index`,
+`[code]/edit`, `calendar` and `settings/widget` (phase 2), which fall into `+not-found`.
+No guard or redirect exists yet (chapter 02). Each route file is a small component that
+translates its title and renders `PlaceholderScreen`.
+
 ### Guards
 
 - **Session bootstrap** (root layout): on load the app runs the silent refresh of ADR 001
@@ -88,6 +102,15 @@ app/
 Detail, new and edit are real routes in both layouts, so reload, back and shared links work;
 only their presentation changes.
 
+Implementation (chapter 01, ADR 004): `app/(app)/_layout.tsx` renders `AppShell` around a
+`Stack` without headers. `AppShell` is the only component that talks to Expo Router
+(`usePathname`, `router.navigate`); `TabBar` and `Sidebar` are presentational
+(`items`, `pathname`, `onNavigate`). Entries come from `navItems.ts` (`getNavItems`,
+`isNavItemActive`: `/` matches exactly, other entries also match nested routes). Compact
+content is centred with `sizes.compactContentMaxWidth` (600); the sidebar is
+`sizes.sidebarWidth` (240) and has a `footer` slot. Safe areas come from the
+`SafeAreaProvider` that Expo Router mounts; the tab bar pads the bottom inset.
+
 ### Reservation detail URL
 
 The manager API has no `GET /reservations/{id}`. The detail route uses the reservation
@@ -103,6 +126,12 @@ params: Prenotazioni `from`, `to`, `status`, `q`; Calendario `month`, `day`; Ogg
 ## Server state
 
 - All server data goes through TanStack Query and the generated client. No direct `fetch`.
+- Client wiring (ADR 003): `src/features/auth/apiClient.ts` exports `apiClient`
+  (`openapi-fetch` over `src/api/schema.d.ts`, base URL from `getApiBaseUrl()`,
+  `X-Client: web`, `credentials: 'include'`) and `queryClient.ts` exports
+  `createQueryClient()` (no persister, refetch on window focus, default `staleTime` 0). The
+  root layout creates one QueryClient per app instance. Auth, refresh and 401 handling are
+  added in chapter 02 as `apiClient.use(...)` middleware.
 - One file of query hooks per feature (`src/features/<name>/api.ts` or similar), exporting
   hooks such as `useTodayDashboard`, `useReservations`, `useReservationAction`.
 - **Query keys** (stable, hierarchical):
@@ -185,12 +214,33 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   spacing, sizes, radii, motion. Components read tokens through `useTheme()`; no hard-coded
   colours or sizes.
 - Colour scheme follows the system (`prefers-color-scheme`), with an optional manual override
-  stored locally.
-- Breakpoints: `useBreakpoint()` returns `compact` (< 1024) or `expanded` (≥ 1024).
+  stored locally (not in phase 1). `ThemeProvider` subscribes to React Native `Appearance`
+  with `useSyncExternalStore` (on the web RNW maps it to `prefers-color-scheme`); a missing
+  scheme falls back to light. `useTheme()` throws outside `ThemeProvider`.
+- Breakpoints: `useBreakpoint()` returns `compact` (< 1024) or `expanded` (≥ 1024), from
+  `useWindowDimensions`; it needs no provider.
 - Fonts (Alata, Instrument Sans, Spline Sans Mono) are bundled and loaded with `expo-font`
-  before the first render (devops task `docs/tasks/devops-fonts-icons.md`).
-- Text scales with browser zoom and text size; touch targets ≥ 44 px; visible focus ring on
-  web; reduced motion respected.
+  in `app/_layout.tsx`, one file per weight under the family names used in
+  `src/theme/tokens.ts` (e.g. `InstrumentSans_600SemiBold`); until they load the root layout
+  renders an empty, token-styled launch view. A font loading error is not handled yet
+  (chapter 02).
+- Text scales with browser zoom and text size; touch targets ≥ 44 px (`sizes.touchTarget`:
+  44 on iOS and web, 48 on Android); visible focus ring on web (browser default
+  `:focus-visible`, no token, ADR 004); reduced motion respected.
+
+## i18n
+
+- `src/i18n/index.ts` creates one i18next instance, initialised synchronously with bundled
+  resources (`initAsync: false`), `it` default and fallback, `defaultNS` `common`;
+  `setLanguage('it' | 'en')` switches it. Keys are typed from the Italian resources
+  (`i18next.d.ts`); an unknown key is a TypeScript error.
+- One namespace per feature in `src/i18n/locales/{it,en}/<ns>.json`: `common`, `auth`,
+  `onboarding`, `today`, `reservations`, `floor`, `settings`. A test keeps `it` and `en` keys
+  and placeholders identical.
+- Components call `useTranslation(ns, { i18n })` with the instance from `@/i18n`, so they work
+  with or without the `I18nextProvider` mounted in the root layout (same instance).
+- `format.ts`: `formatTime(date, timeZone)` is always `HH:mm` 24 h; `formatDate(date, timeZone)`
+  is a long date in the active language. Both use `Intl`.
 - Shared components (design review, section 6): `StatusChip`, `SegmentedControl`, `Chip`,
   `ReservationRow`, `KpiTile`, `BottomSheet`/`Dialog`, `SettingsRow`, `RequestCard`,
   `CounterCard`, and the state components `LoadingState`, `ErrorState`, `EmptyState`,

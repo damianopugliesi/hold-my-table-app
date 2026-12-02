@@ -3,7 +3,7 @@
 - Owner: devops agent
 - Requested by: lead, 2026-12-02
 - Source: `docs/design/review.md` (m15), `docs/design/tokens.md` (Typography)
-- Status: packages installed and coverage checked (2026-12-02); font loading belongs to task 01-05
+- Status: done (2026-12-02): packages and coverage in task 01-01, font loading in task 01-05
 
 ## Context
 

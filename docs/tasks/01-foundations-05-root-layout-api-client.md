@@ -46,7 +46,9 @@ Wire the root layout with fonts, theme, i18n and TanStack Query providers, and c
   is sent with credentials (verified with an MSW handler).
 - No `Authorization` header and no token handling yet.
 - The app renders nothing but the launch state until the fonts are loaded.
-- An unknown URL shows `+not-found` with an i18n text and a link to `/`.
+- An unknown URL shows `+not-found` with an i18n text and a link to `/`. Reword
+  `common:notFound.home` (now "Torna alla home") to name the Oggi screen, e.g. "Vai a Oggi" /
+  "Go to Today" (01-03 review).
 - The QueryClient has no persister (no browser storage).
 - `PlaceholderScreen` renders the given i18n title using theme tokens.
 - No direct `fetch` anywhere outside the generated client.

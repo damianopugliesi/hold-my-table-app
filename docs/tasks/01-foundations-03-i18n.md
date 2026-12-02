@@ -2,7 +2,7 @@
 
 - Chapter: 01-foundations
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: approved (2026-12-02)
+- Status: done (2026-12-02, reviewer approved)
 - Sources: `docs/architecture.md` (Libraries: i18next + react-i18next, typed keys, `Intl`),
   `docs/spec.md` (Languages), chapter plan (one namespace file per feature)
 

@@ -1,0 +1,52 @@
+# Task 01-07: phase 1 route placeholders
+
+- Chapter: 01-foundations
+- Owner: test-engineer (tests first), then frontend-dev
+- Status: approved (2026-12-02)
+- Sources: `docs/architecture.md` (Route tree), chapter plan (phase 1 chapters 02–05)
+
+## Goal
+
+Create every phase 1 route with a `PlaceholderScreen`, so chapters 02–05 replace screen
+content without touching the route tree.
+
+## Files to create or change
+
+Each file only renders `PlaceholderScreen` with its i18n title (one line of composition):
+
+- `app/(auth)/_layout.tsx`, `login.tsx`, `register.tsx`, `verify-email.tsx`
+- `app/(app)/index.tsx` (Oggi), `onboarding.tsx`, `layout.tsx` (Sala)
+- `app/(app)/reservations/new.tsx`, `reservations/[code]/index.tsx`
+- `app/(app)/settings/index.tsx`, `settings/restaurant.tsx`, `settings/rules.tsx`,
+  `settings/hours.tsx`, `settings/account.tsx`
+
+**Exception to the 5-file rule:** 14 route files with no logic. Splitting them in two tasks
+would only double the review.
+
+Not created (phase 2): `password-reset`, `reservations/index`, `reservations/[code]/edit`,
+`calendar`, `settings/widget`.
+
+## Endpoints used
+
+None.
+
+## Acceptance criteria
+
+- Each route above resolves and shows its title (one test per route through Expo Router's
+  testing renderer).
+- `/login`, `/register`, `/verify-email` render without the AppShell; every `(app)` route
+  renders inside it.
+- `/reservations/K7M2QX` resolves to the detail placeholder and receives `code = K7M2QX`.
+- A phase 2 path (e.g. `/calendar`) shows `+not-found`.
+- Titles come from the feature namespaces of task 01-03.
+- One Playwright smoke test opens `/` at 375 px and at 1280 px and finds the tab bar and the
+  sidebar respectively.
+- Lint, typecheck and tests green.
+
+## Out of scope
+
+- Guards and redirects (chapter 02), screen content (chapters 02–05).
+
+## Dependencies
+
+01-03, 01-05, 01-06.

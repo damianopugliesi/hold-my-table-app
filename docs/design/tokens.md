@@ -158,6 +158,8 @@ Mobile screens use 16 px side margins in the export.
 | app-mark | 40 | logo tile |
 | progress-bar-height | 8 | onboarding progress |
 | calendar-cell-min-height | 56 | month grid cell |
+| sidebar-width | 240 | left sidebar in the expanded layout (`docs/spec.md`, Layouts and breakpoints; added 2026-12-02, task 01-06) |
+| compact-content-max-width | 600 | max width of centred content in the compact layout (`docs/spec.md`; added 2026-12-02, task 01-06) |
 
 ## Radii
 

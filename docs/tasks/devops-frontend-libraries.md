@@ -3,7 +3,7 @@
 - Owner: devops agent
 - Requested by: lead, 2026-12-02
 - Source: `docs/adr/002-frontend-libraries.md` (accepted), `docs/architecture.md` (Libraries)
-- Status: open
+- Status: done (2026-12-02), installed during task 01-01
 
 ## Context
 
@@ -46,3 +46,26 @@ backend team).
 - `npm test` runs with MSW active; `npx playwright test` runs a smoke test that opens the app
   on the three browser engines.
 - Lint, typecheck and tests green.
+
+## Result (2026-12-02)
+
+- Runtime: `@tanstack/react-query` ^5.108.4, `openapi-fetch` ^0.17.0, `openapi-react-query`
+  ^0.5.4, `i18next` ^27.2.10, `react-i18next` ^18.0.3, `date-fns` ^4.4.0, `@date-fns/tz` ^1.5.0,
+  `react-hook-form` ^7.92.0, `zod` ^4.6.7, `@hookform/resolvers` ^7.0.10.
+- Development: `openapi-typescript` ^7.13.0, `msw` ^3.0.8, `openapi-msw`, `@playwright/test`
+  (exact versions in `package.json`).
+- `openapi-typescript` 7 declares a peer dependency `typescript@^5`, while Expo SDK 58 uses
+  TypeScript ~6.0: `package.json` has an `overrides` entry so that it uses the project's
+  TypeScript. Generation works.
+- `npm run api:generate` writes `src/api/schema.d.ts` without errors or warnings. The known
+  `ApiKeyView.prefix` defect is present in the YAML but is silently ignored by the generator
+  (the extra key is dropped, `prefix: string` is generated with the first description line);
+  the backend team still has to quote the description. The contract was not edited.
+- Jest (`jest-expo` preset) with MSW 3 in `src/test/` (`setup.ts`, `server.ts`, `http.ts` with
+  the typed `openapi-msw` factory). Because jest-expo stubs `fetch` with native-module
+  classes, a custom environment (`src/test/environment.js`) keeps Node's `fetch`, `Request`,
+  `Response` and `Headers` and the setup restores them; MSW 3 is ESM only, so `jest.config.js`
+  transforms it. Unhandled requests fail the test.
+- Playwright: `playwright.config.ts` (projects chromium, firefox, webkit, iphone = iPhone 14,
+  android = Pixel 7; `webServer` runs `npm run web`), `e2e/smoke.spec.ts`. Browsers installed
+  locally with `npx playwright install chromium firefox webkit`.

@@ -23,3 +23,10 @@
 - Production: HTTPS, fallback to the app on every route, CSP; app and API on one origin.
 - Cookie session (ADR 001) verified on a real Safari iOS and a desktop Chrome.
 - The real restaurant is configured and published; phase 2 order reviewed.
+
+## Carried from chapter 01
+
+- `e2e/smoke.spec.ts` focus check (01-07 review): the `box-shadow` branch can pass on a static
+  shadow; compare focused vs unfocused styles (or drop that branch), check the outline colour
+  against the background, and add the same Tab/focus loop for the tab bar at 375 px (today it
+  was checked by hand only).

@@ -1,0 +1,22 @@
+{
+  "nav": {
+    "today": "Oggi",
+    "floor": "Sala",
+    "settings": "Impostazioni",
+    "onboarding": "Onboarding"
+  },
+  "state": {
+    "loading": "Caricamento in corso",
+    "error": "Si è verificato un errore",
+    "retry": "Riprova",
+    "traceId": "Codice errore",
+    "empty": "Nessun elemento da mostrare",
+    "offline": "Sei offline. Alcune funzioni non sono disponibili.",
+    "readOnly": "Solo il titolare può modificare"
+  },
+  "notFound": {
+    "title": "Pagina non trovata",
+    "message": "La pagina che cerchi non esiste.",
+    "home": "Vai a Oggi"
+  }
+}

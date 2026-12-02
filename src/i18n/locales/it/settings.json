@@ -1,0 +1,7 @@
+{
+  "index": { "title": "Impostazioni" },
+  "restaurant": { "title": "Locale" },
+  "rules": { "title": "Regole di prenotazione" },
+  "hours": { "title": "Orari e chiusure" },
+  "account": { "title": "Account" }
+}

@@ -1,7 +1,8 @@
 # Architecture
 
-Last update: 2026-12-02. Scope: v1, a responsive web app (`docs/spec.md`).
-Related: ADR 001 (session tokens on the web), `docs/design/tokens.md`, `docs/design/review.md`.
+Last update: 2026-12-02 (end of chapter 01). Scope: v1, a responsive web app (`docs/spec.md`).
+Related: ADR 001 (session tokens on the web), ADR 002 (libraries), ADR 003 (API client
+wiring), ADR 004 (shell accessibility conventions), `docs/design/tokens.md`, `docs/design/review.md`.
 
 ## Overview
 
@@ -25,10 +26,17 @@ src/features/
   calendar/               month view, selected day
   floor/                  areas, tables, counter, combinations (Sala)
   settings/               restaurant, rules, hours and closures, widget and API keys
-src/components/           shared UI, no API calls
+src/components/           shared UI, no API calls (state components, AppShell, TabBar,
+                          Sidebar, navItems, PlaceholderScreen)
 src/theme/                tokens, theme provider, breakpoints
 src/i18n/                 it / en strings, formatters
+src/test/                 Jest environment, MSW server and typed handlers, render helpers,
+                          route-level tests (they cannot live in app/)
+e2e/                      Playwright tests
 ```
+
+State at the end of chapter 01: `src/features/auth/` holds only `apiClient.ts` and
+`queryClient.ts`; the other feature folders are created by their chapters.
 
 The route `/layout` and the screen "Sala" map to the feature `floor`, to avoid a clash
 with Expo Router's `_layout` files.
@@ -63,6 +71,12 @@ app/
   +not-found.tsx
 ```
 
+Chapter 01 created every phase 1 route as a placeholder (`PlaceholderScreen` with the
+i18n title): all of the tree above except `password-reset`, `reservations/index`,
+`[code]/edit`, `calendar` and `settings/widget` (phase 2), which fall into `+not-found`.
+No guard or redirect exists yet (chapter 02). Each route file is a small component that
+translates its title and renders `PlaceholderScreen`.
+
 ### Guards
 
 - **Session bootstrap** (root layout): on load the app runs the silent refresh of ADR 001
@@ -79,7 +93,7 @@ app/
 
 | | compact | expanded |
 |---|---|---|
-| Main navigation | bottom tab bar (5 tabs) | left sidebar 240 px with user and logout |
+| Main navigation | bottom tab bar (v1: 5 tabs; phase 1: Oggi, Sala, Impostazioni, plus Onboarding while unpublished) | left sidebar 240 px with the same entries and a footer slot for user and logout (chapter 02) |
 | Reservation detail | stack screen presented as a sheet | right side panel over the current page |
 | New reservation | stack screen | modal dialog |
 | Edit forms (table, shift, key, closure) | bottom sheet | centred dialog |
@@ -87,6 +101,15 @@ app/
 
 Detail, new and edit are real routes in both layouts, so reload, back and shared links work;
 only their presentation changes.
+
+Implementation (chapter 01, ADR 004): `app/(app)/_layout.tsx` renders `AppShell` around a
+`Stack` without headers. `AppShell` is the only component that talks to Expo Router
+(`usePathname`, `router.navigate`); `TabBar` and `Sidebar` are presentational
+(`items`, `pathname`, `onNavigate`). Entries come from `navItems.ts` (`getNavItems`,
+`isNavItemActive`: `/` matches exactly, other entries also match nested routes). Compact
+content is centred with `sizes.compactContentMaxWidth` (600); the sidebar is
+`sizes.sidebarWidth` (240) and has a `footer` slot. Safe areas come from the
+`SafeAreaProvider` that Expo Router mounts; the tab bar pads the bottom inset.
 
 ### Reservation detail URL
 
@@ -103,6 +126,12 @@ params: Prenotazioni `from`, `to`, `status`, `q`; Calendario `month`, `day`; Ogg
 ## Server state
 
 - All server data goes through TanStack Query and the generated client. No direct `fetch`.
+- Client wiring (ADR 003): `src/features/auth/apiClient.ts` exports `apiClient`
+  (`openapi-fetch` over `src/api/schema.d.ts`, base URL from `getApiBaseUrl()`,
+  `X-Client: web`, `credentials: 'include'`) and `queryClient.ts` exports
+  `createQueryClient()` (no persister, refetch on window focus, default `staleTime` 0). The
+  root layout creates one QueryClient per app instance. Auth, refresh and 401 handling are
+  added in chapter 02 as `apiClient.use(...)` middleware.
 - One file of query hooks per feature (`src/features/<name>/api.ts` or similar), exporting
   hooks such as `useTodayDashboard`, `useReservations`, `useReservationAction`.
 - **Query keys** (stable, hierarchical):
@@ -185,12 +214,33 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   spacing, sizes, radii, motion. Components read tokens through `useTheme()`; no hard-coded
   colours or sizes.
 - Colour scheme follows the system (`prefers-color-scheme`), with an optional manual override
-  stored locally.
-- Breakpoints: `useBreakpoint()` returns `compact` (< 1024) or `expanded` (≥ 1024).
+  stored locally (not in phase 1). `ThemeProvider` subscribes to React Native `Appearance`
+  with `useSyncExternalStore` (on the web RNW maps it to `prefers-color-scheme`); a missing
+  scheme falls back to light. `useTheme()` throws outside `ThemeProvider`.
+- Breakpoints: `useBreakpoint()` returns `compact` (< 1024) or `expanded` (≥ 1024), from
+  `useWindowDimensions`; it needs no provider.
 - Fonts (Alata, Instrument Sans, Spline Sans Mono) are bundled and loaded with `expo-font`
-  before the first render (devops task `docs/tasks/devops-fonts-icons.md`).
-- Text scales with browser zoom and text size; touch targets ≥ 44 px; visible focus ring on
-  web; reduced motion respected.
+  in `app/_layout.tsx`, one file per weight under the family names used in
+  `src/theme/tokens.ts` (e.g. `InstrumentSans_600SemiBold`); until they load the root layout
+  renders an empty, token-styled launch view. A font loading error is not handled yet
+  (chapter 02).
+- Text scales with browser zoom and text size; touch targets ≥ 44 px (`sizes.touchTarget`:
+  44 on iOS and web, 48 on Android); visible focus ring on web (browser default
+  `:focus-visible`, no token, ADR 004); reduced motion respected.
+
+## i18n
+
+- `src/i18n/index.ts` creates one i18next instance, initialised synchronously with bundled
+  resources (`initAsync: false`), `it` default and fallback, `defaultNS` `common`;
+  `setLanguage('it' | 'en')` switches it. Keys are typed from the Italian resources
+  (`i18next.d.ts`); an unknown key is a TypeScript error.
+- One namespace per feature in `src/i18n/locales/{it,en}/<ns>.json`: `common`, `auth`,
+  `onboarding`, `today`, `reservations`, `floor`, `settings`. A test keeps `it` and `en` keys
+  and placeholders identical.
+- Components call `useTranslation(ns, { i18n })` with the instance from `@/i18n`, so they work
+  with or without the `I18nextProvider` mounted in the root layout (same instance).
+- `format.ts`: `formatTime(date, timeZone)` is always `HH:mm` 24 h; `formatDate(date, timeZone)`
+  is a long date in the active language. Both use `Intl`.
 - Shared components (design review, section 6): `StatusChip`, `SegmentedControl`, `Chip`,
   `ReservationRow`, `KpiTile`, `BottomSheet`/`Dialog`, `SettingsRow`, `RequestCard`,
   `CounterCard`, and the state components `LoadingState`, `ErrorState`, `EmptyState`,
@@ -206,12 +256,45 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
 - Build: static web export of the Expo app, served by the reverse proxy, with a fallback to
   the app for every route (direct load and reload).
 - API base URL: `http://localhost:8080` locally, the page origin in production. It is not a
-  secret; how it is injected is a devops choice.
+  secret and needs no `.env` file. Injection rule, implemented once in `src/features/auth`
+  (task 01-05): use `process.env.EXPO_PUBLIC_API_BASE_URL` if it is set (native builds and
+  special cases); otherwise `http://localhost:8080` when `__DEV__` is true (Expo dev server,
+  `npm run web`); otherwise `window.location.origin` (static web export, same origin as the
+  API behind the reverse proxy). No value is committed.
+- Project setup (task 01-01): Expo SDK 58, Expo Router, TypeScript `strict`, path alias `@/`
+  for `src/`. Scripts: `start`, `web` (dev server on port 5173, `expo start --web --port 5173`),
+  `lint` (ESLint with `eslint-config-expo`), `typecheck` (`tsc --noEmit`), `test` (Jest with the
+  `jest-expo` preset, React Native Testing Library, MSW), `api:generate`
+  (`openapi-typescript docs/api-contract/openapi.yaml -o src/api/schema.d.ts`).
+  Playwright (`npx playwright test`, tests in `e2e/`) starts the web dev server itself and runs
+  on Chromium, Firefox, WebKit and an iPhone and an Android profile.
+- Test setup: MSW runs in Jest through `src/test/` (`setup.ts`, `server.ts`, typed `http`
+  factory from `openapi-msw`); unhandled requests fail the test. `src/test/environment.js`
+  keeps Node's `fetch` because jest-expo replaces it with native stubs that MSW cannot
+  intercept. `openapi-typescript` needs an npm `overrides` entry in `package.json` (it declares
+  a peer dependency on TypeScript 5, Expo SDK 58 uses 6).
+  Drop the override once `openapi-typescript` declares TypeScript 6 support.
+- Warning: `src/test/environment.js` requires a private jest-expo path
+  (`jest-expo/src/preset/nativeEnvironment`); re-check it on every jest-expo upgrade. Its
+  `customExportConditions` (`node`) apply to all packages in Jest, not only MSW.
+- The Playwright `webServer` runs `npm run web` with `CI=1`, so Expo never waits for a prompt
+  or opens a browser.
+- Web build output is `single` (one `index.html`, client-side routing), which gives the SPA
+  fallback required above; the export command and hosting are chapter 06.
+- Fonts and icons: bundled packages `@expo-google-fonts/{alata,instrument-sans,spline-sans-mono}`,
+  `expo-font` and `@expo/vector-icons` (`MaterialIcons`, all 48 icon names used by the design
+  exist); loading is done in the root layout (task 01-05).
 - HTTPS only outside local; CSP on the web host (recommended by ADR 001).
 - Backend settings: `CORS_ALLOWED_ORIGINS` and `MANAGER_APP_BASE_URL` set to
   `https://holdmytable.devarchitect.it`.
-- CI, deployment and monitoring belong to the devops agent
-  (`docs/tasks/devops-web-hosting.md`).
+- CI (task 01-09): `.github/workflows/ci.yml` runs on pull requests to `main` and pushes to
+  `main` (superseded runs on the same ref are cancelled; `contents: read`, no secrets, Node 26
+  with npm cache). Job `checks`: `npm ci`, lint, typecheck, test, `npm audit --audit-level=high`,
+  then `npm run api:generate` and `git diff --exit-code src/api/` (committed types match the
+  contract). Job `e2e`: installs the Playwright browsers and runs `npx playwright test` on all
+  five projects; the HTML report is uploaded as an artifact on failure. Make both jobs required
+  checks in the GitHub branch protection of `main`.
+- Deployment and monitoring belong to the devops agent (`docs/tasks/devops-web-hosting.md`).
 
 ## Libraries
 

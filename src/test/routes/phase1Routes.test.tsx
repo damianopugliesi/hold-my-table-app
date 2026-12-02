@@ -1,0 +1,113 @@
+/**
+ * Task 01-07: phase 1 route placeholders, rendered from the REAL app/ directory.
+ *
+ * Assumed API:
+ *  - route files exist exactly as listed in the task: app/(auth)/{_layout,login,register,
+ *    verify-email}, app/(app)/{index,onboarding,layout}, app/(app)/reservations/{new,[code]/index},
+ *    app/(app)/settings/{index,restaurant,rules,hours,account}; app/index.tsx is deleted
+ *    (it would duplicate "/").
+ *  - each screen renders <PlaceholderScreen title={t(...)}/> (header role) with the Italian title.
+ *  - (auth) routes render without AppShell; (app) routes render inside it (testIDs "tab-bar" on a
+ *    phone, "sidebar" on a desktop).
+ *  - the detail placeholder shows only its title; the `code` param is verified through the
+ *    router state (getSearchParams), so the dynamic segment must be named [code].
+ *  - phase 2 paths (e.g. /calendar) fall into app/+not-found.tsx.
+ *
+ * `expo-font` is mocked at module boundary only to make the fonts "loaded".
+ */
+import { act, renderRouter, screen } from "expo-router/testing-library";
+import { Dimensions } from "react-native";
+
+jest.mock("expo-font", () => ({
+  ...jest.requireActual("expo-font"),
+  useFonts: () => [true, null],
+}));
+
+async function setWidth(width: number) {
+  await act(async () => {
+    Dimensions.set({
+      window: { width, height: 800, scale: 1, fontScale: 1 },
+      screen: { width, height: 800, scale: 1, fontScale: 1 },
+    });
+  });
+}
+
+const authRoutes: [string, string][] = [
+  ["/login", "Accedi"],
+  ["/register", "Registrati"],
+  ["/verify-email", "Verifica e-mail"],
+];
+
+const appRoutes: [string, string][] = [
+  ["/", "Oggi"],
+  ["/onboarding", "Onboarding"],
+  ["/layout", "Sala"],
+  ["/reservations/new", "Nuova prenotazione"],
+  ["/reservations/K7M2QX", "Dettaglio prenotazione"],
+  ["/settings", "Impostazioni"],
+  ["/settings/restaurant", "Locale"],
+  ["/settings/rules", "Regole di prenotazione"],
+  ["/settings/hours", "Orari e chiusure"],
+  ["/settings/account", "Account"],
+];
+
+describe("phase 1 routes", () => {
+  beforeEach(async () => {
+    await setWidth(390);
+  });
+
+  describe.each([...authRoutes, ...appRoutes])("%s", (url, title) => {
+    it(`shows "${title}"`, async () => {
+      await renderRouter("./app", { initialUrl: url });
+      expect(screen.getByRole("header", { name: title })).toBeTruthy();
+    });
+  });
+
+  describe.each(authRoutes)("%s (auth)", (url) => {
+    it("renders without the shell", async () => {
+      await renderRouter("./app", { initialUrl: url });
+      expect(screen.queryByTestId("tab-bar")).toBeNull();
+      expect(screen.queryByTestId("sidebar")).toBeNull();
+      expect(screen.queryByTestId("app-shell-content")).toBeNull();
+    });
+  });
+
+  describe.each(appRoutes)("%s (app)", (url) => {
+    it("renders inside the tab bar shell on a phone", async () => {
+      await renderRouter("./app", { initialUrl: url });
+      expect(screen.getByTestId("tab-bar")).toBeTruthy();
+      expect(screen.getByTestId("app-shell-content")).toBeTruthy();
+    });
+
+    it("renders inside the sidebar shell on a desktop", async () => {
+      await setWidth(1280);
+      await renderRouter("./app", { initialUrl: url });
+      expect(screen.getByTestId("sidebar")).toBeTruthy();
+      expect(screen.queryByTestId("tab-bar")).toBeNull();
+    });
+  });
+
+  it("passes code = K7M2QX to the detail route", async () => {
+    const router = await renderRouter("./app", {
+      initialUrl: "/reservations/K7M2QX",
+    });
+    expect(router.getSearchParams()).toMatchObject({ code: "K7M2QX" });
+  });
+
+  it("shows not-found for a phase 2 path", async () => {
+    await renderRouter("./app", { initialUrl: "/calendar" });
+    expect(screen.getByText("Pagina non trovata")).toBeTruthy();
+    expect(screen.getByText("Vai a Oggi")).toBeTruthy();
+    expect(screen.queryByTestId("tab-bar")).toBeNull();
+  });
+
+  it.each([
+    "/password-reset",
+    "/reservations",
+    "/reservations/K7M2QX/edit",
+    "/settings/widget",
+  ])("shows not-found for %s", async (url) => {
+    await renderRouter("./app", { initialUrl: url });
+    expect(screen.getByText("Pagina non trovata")).toBeTruthy();
+  });
+});

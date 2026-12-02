@@ -18,5 +18,9 @@
     "title": "Pagina non trovata",
     "message": "La pagina che cerchi non esiste.",
     "home": "Vai a Oggi"
+  },
+  "launch": {
+    "appName": "Hold My Table",
+    "label": "Avvio dell'app in corso"
   }
 }

@@ -4,6 +4,26 @@ All notable changes to the Hold My Table Manager app. One entry per chapter.
 
 ## [Unreleased]
 
+### Chapter 02: Access (2026-12-02)
+
+Added
+- Silent sign-in on load with a launch screen and an offline screen with retry; the session
+  stays alive across reloads and is refreshed before expiry and when the tab comes back.
+- Access token in memory only; refresh through the API cookie, single-flight in a tab and
+  coordinated across tabs (one refresh at a time, token and sign-out shared between tabs).
+- Route guards: signed-out users go to Login and come back to the page they asked for
+  (`next`, same-app paths only); "Sessione scaduta" notice after an expired session.
+- Login with wrong-credentials, rate-limit (`Retry-After`), validation and offline handling.
+- Sign-up by direct link with a "Controlla la posta" state and resend.
+- Verify e-mail from the link (verified, expired or used, invalid, missing, offline with retry)
+  and a banner for accounts not yet verified.
+- Logout from the sidebar (desktop) and from Account (phone), signing out every tab.
+- End-to-end tests against a mocked API, including two-tab and storage checks; ADR 005 and
+  ADR 006.
+
+Fixed
+- The app no longer waits forever on the launch view when a font fails to load.
+
 ### Chapter 01: Foundations (2026-12-02)
 
 Added

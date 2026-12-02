@@ -15,6 +15,8 @@ import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import NotFound from '../../../app/+not-found';
 import RootLayout from '../../../app/_layout';
 
+import { mockRefreshSignedIn, sessionReady } from '@/test/sessionHandlers';
+
 jest.mock('expo-font', () => ({
   ...jest.requireActual('expo-font'),
   useFonts: () => [true, null],
@@ -26,9 +28,12 @@ const routes = {
   '+not-found': NotFound,
 };
 
+beforeEach(() => mockRefreshSignedIn());
+
 describe('+not-found', () => {
   it('shows the translated not-found texts for an unknown URL', async () => {
     await renderRouter(routes, { initialUrl: '/does/not/exist' });
+    await sessionReady();
 
     expect(screen.getByText('Pagina non trovata')).toBeTruthy();
     expect(screen.getByText('La pagina che cerchi non esiste.')).toBeTruthy();
@@ -36,6 +41,7 @@ describe('+not-found', () => {
 
   it('names the Oggi screen in the home link', async () => {
     await renderRouter(routes, { initialUrl: '/does/not/exist' });
+    await sessionReady();
 
     expect(screen.getByText('Vai a Oggi')).toBeTruthy();
     expect(screen.queryByText('Torna alla home')).toBeNull();
@@ -43,6 +49,7 @@ describe('+not-found', () => {
 
   it('navigates to / when the link is pressed', async () => {
     await renderRouter(routes, { initialUrl: '/does/not/exist' });
+    await sessionReady();
 
     fireEvent.press(screen.getByText('Vai a Oggi'));
 

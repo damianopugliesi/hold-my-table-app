@@ -50,6 +50,11 @@ It connects to an existing backend that is NOT part of this repository.
 - Jest + React Native Testing Library, test file next to the source: Name.test.tsx
 - Test what the user sees and does, not implementation details.
 - Mock the API at network level (MSW), not by mocking hooks.
+- Tests never dictate UI copy or layout: elements by role and name, containers by testID,
+  `within` to scope. A test that forces a deviation from the design is the wrong one.
+- Shared test helpers live in src/test/; reuse them before writing new ones.
+- Test runner config (jest.config.js, playwright.config.ts) belongs to devops:
+  test-engineer proposes changes in the report, never applies them.
 
 ## Git
 - One branch per chapter: chapter/<nn>-<name>, created from an up-to-date main
@@ -81,14 +86,18 @@ You are the lead: you plan and coordinate, you do not write application code.
 For each chapter:
 1. /plan-chapter: read the docs and write the tasks in docs/tasks/.
    A task touches at most 5 source files; test files, i18n JSON and
-   one-line route files do not count.
+   one-line route files do not count. Plan at most 4, counting existing files
+   the change forces you to touch (middleware, shared types, layouts).
+   UI tasks list their design files and the approved patterns to reuse.
    Check that CI exists and covers the chapter; if not, plan a devops task.
 2. Delegate in this order: test-engineer writes failing tests,
    frontend-dev makes them pass, reviewer checks.
    Agents working in parallel never touch the same files; docs/progress.md
    is appended by one agent at a time (the lead serialises them).
    Before sending a task to the reviewer, the lead reruns lint, typecheck
-   and tests itself.
+   and tests itself and rereads the diff and the progress.md line.
+   A non-blocking review note is fixed in the same task if it touches one file;
+   otherwise it goes to a review fix-ups task at the end of the chapter.
 3. If the reviewer rejects a task, send it back to frontend-dev with the notes.
    After two rejections on the same task, stop and ask me.
 4. /close-chapter: update architecture.md, the ADRs and progress.md.

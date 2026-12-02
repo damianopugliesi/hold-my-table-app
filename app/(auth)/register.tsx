@@ -1,9 +1,1 @@
-import { useTranslation } from "react-i18next";
-
-import { PlaceholderScreen } from "@/components/PlaceholderScreen";
-import { i18n } from "@/i18n";
-
-export default function RegisterRoute() {
-  const { t } = useTranslation("auth", { i18n });
-  return <PlaceholderScreen title={t("register.title")} />;
-}
+export { RegisterScreen as default } from "@/features/auth/RegisterScreen";

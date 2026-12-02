@@ -1,0 +1,479 @@
+/**
+ * Task 02-04: fake of the manager auth API for Playwright (ADR 001, ADR 002).
+ *
+ * `installMockApi(context, options)` registers ONE `context.route` for everything on
+ * `http://localhost:8080` (the API base URL the app uses in dev), so two pages of the same
+ * context share it and nothing reaches the real backend that may be running on that port.
+ *
+ * Contract:
+ *  - CORS: app (http://localhost:5173) and API (http://localhost:8080) are different origins.
+ *    Every answer carries `Access-Control-Allow-Origin: http://localhost:5173`,
+ *    `Access-Control-Allow-Credentials: true` and (preflight) the allowed headers/methods.
+ *    OPTIONS requests are answered 204.
+ *  - `POST /api/v1/manager/auth/refresh` (header `X-Client: web` required, else 400 and a
+ *    violation is recorded): reads the `refresh_token` cookie.
+ *      * valid, unused token  -> 200 `{ accessToken, tokenType: 'Bearer', expiresIn }` and a
+ *        NEW token in `Set-Cookie: refresh_token=...; HttpOnly; Secure; SameSite=Strict;
+ *        Path=/api/v1/manager`. The old token becomes "used" (single use).
+ *      * already used token   -> 401 problem+json `code: 'TOKEN_REUSED'`, the whole family is
+ *        revoked (every token of that family now answers TOKEN_REUSED / UNAUTHORIZED), and
+ *        `reusedAnswers` is incremented.
+ *      * missing or unknown cookie -> 401 `code: 'UNAUTHORIZED'`.
+ *  - `POST /api/v1/manager/auth/login` with `{ email, password }`: the fixed credentials
+ *    `MOCK_EMAIL` / `MOCK_PASSWORD` -> 200 like refresh (new family); anything else -> 401
+ *    `INVALID_CREDENTIALS`.
+ *  - `POST /api/v1/manager/auth/register` (task 02-06): always 201 `{ message }`; the JSON body is
+ *    recorded in `registerBodies`. A password equal to `MOCK_WEAK_PASSWORD` is answered 400
+ *    `VALIDATION_ERROR` with `errors: [{ field: 'password', message: MOCK_WEAK_PASSWORD_MESSAGE }]`
+ *    and is not recorded as success.
+ *  - `POST /api/v1/manager/auth/verify-email/resend` (task 02-06): always 202 `{ message }`; the
+ *    JSON body is recorded in `resendBodies`.
+ *  - `POST /api/v1/manager/auth/logout`: revokes the family, expires the cookie, 204. The cookie
+ *    is removed from the context's jar BEFORE the answer (like a real server's Set-Cookie, see
+ *    `commitCookie`), so a refresh sent right after finds none. `logoutCalls` counts every POST.
+ *  - `GET /api/v1/manager/me` (task 02-08, the shell reads it): 200 `MeResponse` with
+ *    `email: MOCK_EMAIL` and `emailVerified` from the options (default true). A request without
+ *    `Authorization: Bearer ...` is answered 401 UNAUTHORIZED and recorded in `violations`.
+ *  - Any other request to the API origin is answered 501 and recorded in `unhandled`
+ *    ("METHOD url"). The fixture in ./fixtures.ts fails the test if `unhandled` or
+ *    `violations` is not empty, so an endpoint the app starts calling is never silently
+ *    ignored.
+ *  - Any request to an origin that is neither the app (`APP_ORIGIN`) nor the API (`API_ORIGIN`)
+ *    is ABORTED and recorded in `externalRequests` ("METHOD url"): it protects the tests when
+ *    `EXPO_PUBLIC_API_BASE_URL` points to a real backend or the app loads something from the
+ *    internet. The fixture fails the test if `externalRequests` is not empty. The catch-all is
+ *    registered before the API route, so the API route (registered later) wins on its origin.
+ *  - `refreshCalls` counts every POST to refresh in this test (per `installMockApi` call).
+ *  - `refreshDelayMs` (default 150) delays each refresh answer so simultaneous reloads really
+ *    overlap.
+ */
+import type { BrowserContext, Route } from "@playwright/test";
+
+export const API_ORIGIN = "http://localhost:8080";
+export const APP_ORIGIN = "http://localhost:5173";
+export const API_PREFIX = "/api/v1/manager";
+export const MOCK_EMAIL = "manager@example.test";
+export const MOCK_PASSWORD = "correct horse battery staple";
+export const MOCK_WEAK_PASSWORD = "weak";
+export const MOCK_WEAK_PASSWORD_MESSAGE = "password is too weak";
+
+export type MockApiOptions = {
+  /** Start with a valid refresh cookie in the context (a user who signed in earlier). */
+  signedIn?: boolean;
+  /** Seconds in `expiresIn` of every access token. Default 900. */
+  expiresIn?: number;
+  refreshDelayMs?: number;
+  /** `emailVerified` of `GET /me`. Default true. */
+  emailVerified?: boolean;
+  /**
+   * `Secure` attribute of the refresh cookie. Default true (production is https). The fixture
+   * passes false on WebKit (webkit and iphone projects): WebKit never sends Secure cookies to
+   * http://localhost, so the session would be lost there. HttpOnly, SameSite=Strict and the
+   * path stay the same everywhere.
+   */
+  secureCookie?: boolean;
+  /**
+   * Read the refresh cookie from the context's cookie jar instead of the request's Cookie header.
+   * Playwright WebKit does not expose the Cookie header of intercepted requests (verified: a real
+   * server receives the cookie, a `route` handler sees none), so on WebKit the header is always
+   * empty. The jar holds what the browser would send, because the mock commits every rotation to
+   * it before answering.
+   */
+  cookieFromJar?: boolean;
+};
+
+export type MockApi = {
+  /** POST /auth/refresh calls seen in this test, whatever the outcome. */
+  readonly refreshCalls: number;
+  /** How many times the mock answered 401 TOKEN_REUSED. Must stay 0 in healthy flows. */
+  readonly reusedAnswers: number;
+  /** Every access token handed out, to prove none ends up in browser storage. */
+  readonly issuedAccessTokens: readonly string[];
+  /** POST /auth/logout calls seen in this test. */
+  readonly logoutCalls: number;
+  /** GET /me calls answered 200. */
+  readonly meCalls: number;
+  /** JSON bodies of every accepted POST /auth/register (201). */
+  readonly registerBodies: readonly Record<string, unknown>[];
+  /** JSON bodies of every POST /auth/verify-email/resend. */
+  readonly resendBodies: readonly Record<string, unknown>[];
+  /** "METHOD url" of requests to the API origin nobody handles. */
+  readonly unhandled: readonly string[];
+  /** "METHOD url" of requests to any origin other than the app and the API: aborted. */
+  readonly externalRequests: readonly string[];
+  /** Contract violations by the app (e.g. missing X-Client). */
+  readonly violations: readonly string[];
+  /** The refresh token the browser must currently hold, or null (for debugging). */
+  readonly currentRefreshToken: string | null;
+  /**
+   * Resolves once no refresh is in flight and none has started for `quietMs` (default 600 ms,
+   * longer than `refreshDelayMs`). Call it before reloading a page on purpose: a reload while a
+   * refresh is in flight loses the rotated token on the client, which a real server would also
+   * punish with TOKEN_REUSED, and that is not what these tests are about.
+   * Rejects with `Error("mockApi.idle() timed out after <timeoutMs> ms ...")` when the mock is
+   * still not idle after `timeoutMs` (default 10 000), so a stuck refresh fails the test
+   * with a clear message instead of hanging until the test timeout.
+   */
+  idle(quietMs?: number, timeoutMs?: number): Promise<void>;
+};
+
+const CORS_HEADERS: Record<string, string> = {
+  "access-control-allow-origin": APP_ORIGIN,
+  "access-control-allow-credentials": "true",
+  vary: "Origin",
+};
+
+function problem(status: number, code: string) {
+  return {
+    status,
+    headers: { ...CORS_HEADERS, "content-type": "application/problem+json" },
+    body: JSON.stringify({
+      type: "about:blank",
+      title: code,
+      status,
+      code,
+      traceId: `mock-${code.toLowerCase()}`,
+    }),
+  };
+}
+
+function cookieValue(header: string | undefined, name: string): string | null {
+  if (!header) return null;
+  for (const part of header.split(";")) {
+    const [key, ...rest] = part.trim().split("=");
+    if (key === name) return rest.join("=");
+  }
+  return null;
+}
+
+function refreshCookie(
+  value: string,
+  secure: boolean,
+  maxAge = 30 * 24 * 3600,
+): string {
+  return `refresh_token=${value}; HttpOnly;${secure ? " Secure;" : ""} SameSite=Strict; Path=${API_PREFIX}; Max-Age=${maxAge}`;
+}
+
+export async function installMockApi(
+  context: BrowserContext,
+  options: MockApiOptions = {},
+): Promise<MockApi> {
+  const expiresIn = options.expiresIn ?? 900;
+  const refreshDelayMs = options.refreshDelayMs ?? 150;
+  const secure = options.secureCookie ?? true;
+  const cookieFromJar = options.cookieFromJar ?? false;
+
+  async function presentedCookie(
+    headers: Record<string, string>,
+  ): Promise<string | null> {
+    if (!cookieFromJar) return cookieValue(headers.cookie, "refresh_token");
+    const jar = await context.cookies(
+      `${API_ORIGIN}${API_PREFIX}/auth/refresh`,
+    );
+    return jar.find((c) => c.name === "refresh_token")?.value ?? null;
+  }
+
+  let tokenCounter = 0;
+  let family = 0;
+  const live = new Map<string, number>(); // unused refresh token -> family
+  const used = new Map<string, number>(); // consumed refresh token -> family
+  const revoked = new Set<number>();
+  const issuedAccessTokens: string[] = [];
+  const unhandled: string[] = [];
+  const externalRequests: string[] = [];
+  const violations: string[] = [];
+  const registerBodies: Record<string, unknown>[] = [];
+  const resendBodies: Record<string, unknown>[] = [];
+  let refreshCalls = 0;
+  let logoutCalls = 0;
+  let meCalls = 0;
+  let reusedAnswers = 0;
+  let currentRefreshToken: string | null = null;
+  let inFlight = 0;
+  let lastRefreshActivity = 0;
+
+  /**
+   * A real server's Set-Cookie is committed to the jar before the browser hands the response to
+   * the page. With `route.fulfill` Chromium applies it a few ms AFTER the page already saw the
+   * response, so a second tab waiting on the lock could send the old cookie and get a false
+   * TOKEN_REUSED. Writing the cookie into the context before fulfilling restores that order.
+   * The `Set-Cookie` header is still sent (same value) to exercise the real attributes.
+   */
+  async function commitCookie(value: string, maxAge = 30 * 24 * 3600) {
+    await context.addCookies([
+      {
+        name: "refresh_token",
+        value,
+        domain: "localhost",
+        path: API_PREFIX,
+        httpOnly: true,
+        secure,
+        sameSite: "Strict",
+        expires: Math.floor(Date.now() / 1000) + maxAge,
+      },
+    ]);
+  }
+
+  function newRefreshToken(fam: number): string {
+    tokenCounter += 1;
+    const token = `rt-${fam}-${tokenCounter}`;
+    live.set(token, fam);
+    currentRefreshToken = token;
+    return token;
+  }
+
+  async function tokensResponse(fam: number) {
+    tokenCounter += 1;
+    const accessToken = `access-${tokenCounter}`;
+    issuedAccessTokens.push(accessToken);
+    const refreshToken = newRefreshToken(fam);
+    await commitCookie(refreshToken);
+    return {
+      status: 200,
+      headers: {
+        ...CORS_HEADERS,
+        "content-type": "application/json",
+        "set-cookie": refreshCookie(refreshToken, secure),
+      },
+      body: JSON.stringify({ accessToken, tokenType: "Bearer", expiresIn }),
+    };
+  }
+
+  async function answerRefresh(
+    route: Route,
+    headers: Record<string, string>,
+  ): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve, refreshDelayMs));
+    const presented = await presentedCookie(headers);
+    if (presented !== null && live.has(presented)) {
+      const fam = live.get(presented) as number;
+      if (revoked.has(fam)) {
+        await route.fulfill(problem(401, "UNAUTHORIZED"));
+        return;
+      }
+      live.delete(presented);
+      used.set(presented, fam);
+      await route.fulfill(await tokensResponse(fam));
+      return;
+    }
+    if (presented !== null && used.has(presented)) {
+      reusedAnswers += 1;
+      revoked.add(used.get(presented) as number);
+      await route.fulfill(problem(401, "TOKEN_REUSED"));
+      return;
+    }
+    await route.fulfill(problem(401, "UNAUTHORIZED"));
+  }
+
+  async function handle(route: Route): Promise<void> {
+    const request = route.request();
+    const url = new URL(request.url());
+    const method = request.method();
+
+    if (method === "OPTIONS") {
+      await route.fulfill({
+        status: 204,
+        headers: {
+          ...CORS_HEADERS,
+          "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+          "access-control-allow-headers":
+            "content-type,authorization,x-client,idempotency-key",
+          "access-control-max-age": "600",
+        },
+      });
+      return;
+    }
+
+    const headers = await request.allHeaders();
+    const path = url.pathname;
+
+    if (method === "POST" && path === `${API_PREFIX}/auth/refresh`) {
+      refreshCalls += 1;
+      if (headers["x-client"] !== "web") {
+        violations.push("POST /auth/refresh without X-Client: web");
+        await route.fulfill(problem(400, "BAD_REQUEST"));
+        return;
+      }
+      inFlight += 1;
+      lastRefreshActivity = Date.now();
+      try {
+        await answerRefresh(route, headers);
+      } finally {
+        inFlight -= 1;
+        lastRefreshActivity = Date.now();
+      }
+      return;
+    }
+
+    if (method === "POST" && path === `${API_PREFIX}/auth/login`) {
+      if (headers["x-client"] !== "web") {
+        violations.push("POST /auth/login without X-Client: web");
+      }
+      const body = request.postDataJSON() as {
+        email?: string;
+        password?: string;
+      } | null;
+      if (body?.email === MOCK_EMAIL && body?.password === MOCK_PASSWORD) {
+        family += 1;
+        await route.fulfill(await tokensResponse(family));
+      } else {
+        await route.fulfill(problem(401, "INVALID_CREDENTIALS"));
+      }
+      return;
+    }
+
+    if (method === "POST" && path === `${API_PREFIX}/auth/register`) {
+      const body = request.postDataJSON() as Record<string, unknown>;
+      if (body.password === MOCK_WEAK_PASSWORD) {
+        await route.fulfill({
+          status: 400,
+          headers: {
+            ...CORS_HEADERS,
+            "content-type": "application/problem+json",
+          },
+          body: JSON.stringify({
+            type: "about:blank",
+            title: "VALIDATION_ERROR",
+            status: 400,
+            code: "VALIDATION_ERROR",
+            traceId: "mock-validation",
+            errors: [
+              { field: "password", message: MOCK_WEAK_PASSWORD_MESSAGE },
+            ],
+          }),
+        });
+        return;
+      }
+      registerBodies.push(body);
+      await route.fulfill({
+        status: 201,
+        headers: { ...CORS_HEADERS, "content-type": "application/json" },
+        body: JSON.stringify({ message: "ok" }),
+      });
+      return;
+    }
+
+    if (
+      method === "POST" &&
+      path === `${API_PREFIX}/auth/verify-email/resend`
+    ) {
+      resendBodies.push(request.postDataJSON() as Record<string, unknown>);
+      await route.fulfill({
+        status: 202,
+        headers: { ...CORS_HEADERS, "content-type": "application/json" },
+        body: JSON.stringify({ message: "ok" }),
+      });
+      return;
+    }
+
+    if (method === "GET" && path === `${API_PREFIX}/me`) {
+      if (!(headers.authorization ?? "").startsWith("Bearer ")) {
+        violations.push("GET /me without a Bearer token");
+        await route.fulfill(problem(401, "UNAUTHORIZED"));
+        return;
+      }
+      meCalls += 1;
+      await route.fulfill({
+        status: 200,
+        headers: { ...CORS_HEADERS, "content-type": "application/json" },
+        body: JSON.stringify({
+          id: "11111111-1111-4111-8111-111111111111",
+          email: MOCK_EMAIL,
+          fullName: "Mock Manager",
+          locale: "it",
+          emailVerified: options.emailVerified ?? true,
+          memberships: [],
+        }),
+      });
+      return;
+    }
+
+    if (method === "POST" && path === `${API_PREFIX}/auth/logout`) {
+      logoutCalls += 1;
+      const presented = await presentedCookie(headers);
+      const fam =
+        presented === null
+          ? undefined
+          : (live.get(presented) ?? used.get(presented));
+      if (fam !== undefined) revoked.add(fam);
+      // Commit the removal before answering: Chromium applies a fulfilled Set-Cookie late.
+      await context.clearCookies({ name: "refresh_token" });
+      await route.fulfill({
+        status: 204,
+        headers: {
+          ...CORS_HEADERS,
+          "set-cookie": refreshCookie("", secure, 0),
+        },
+      });
+      return;
+    }
+
+    unhandled.push(`${method} ${request.url()}`);
+    await route.fulfill(problem(501, "MOCK_NOT_IMPLEMENTED"));
+  }
+
+  // Catch-all first (later routes win): anything that is neither the app nor the API is aborted.
+  await context.route(
+    (url) => url.origin !== APP_ORIGIN && url.origin !== API_ORIGIN,
+    async (route) => {
+      const request = route.request();
+      externalRequests.push(`${request.method()} ${request.url()}`);
+      await route.abort("blockedbyclient");
+    },
+  );
+
+  // Everything on the API origin, so nothing can reach a real backend on port 8080.
+  await context.route(`${API_ORIGIN}/**`, handle);
+
+  if (options.signedIn) {
+    family += 1;
+    const token = newRefreshToken(family);
+    await context.addCookies([
+      {
+        name: "refresh_token",
+        value: token,
+        domain: "localhost",
+        path: API_PREFIX,
+        httpOnly: true,
+        secure,
+        sameSite: "Strict",
+        expires: Math.floor(Date.now() / 1000) + 30 * 24 * 3600,
+      },
+    ]);
+  }
+
+  return {
+    get refreshCalls() {
+      return refreshCalls;
+    },
+    get reusedAnswers() {
+      return reusedAnswers;
+    },
+    get logoutCalls() {
+      return logoutCalls;
+    },
+    get meCalls() {
+      return meCalls;
+    },
+    issuedAccessTokens,
+    registerBodies,
+    resendBodies,
+    unhandled,
+    externalRequests,
+    violations,
+    get currentRefreshToken() {
+      return currentRefreshToken;
+    },
+    async idle(quietMs = 600, timeoutMs = 10_000) {
+      const startedAt = Date.now();
+      while (inFlight > 0 || Date.now() - lastRefreshActivity < quietMs) {
+        if (Date.now() - startedAt >= timeoutMs) {
+          throw new Error(
+            `mockApi.idle() timed out after ${timeoutMs} ms: ${inFlight} refresh(es) still in flight, last refresh activity ${Date.now() - lastRefreshActivity} ms ago (quietMs ${quietMs})`,
+          );
+        }
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+    },
+  };
+}

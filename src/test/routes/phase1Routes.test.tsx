@@ -18,6 +18,13 @@
 import { act, renderRouter, screen } from "expo-router/testing-library";
 import { Dimensions } from "react-native";
 
+import {
+  mockMe,
+  mockRefreshSignedIn,
+  mockRefreshSignedOut,
+  sessionReady,
+} from "@/test/sessionHandlers";
+
 jest.mock("expo-font", () => ({
   ...jest.requireActual("expo-font"),
   useFonts: () => [true, null],
@@ -51,6 +58,11 @@ const appRoutes: [string, string][] = [
   ["/settings/account", "Account"],
 ];
 
+beforeEach(() => {
+  mockRefreshSignedIn();
+  mockMe();
+});
+
 describe("phase 1 routes", () => {
   beforeEach(async () => {
     await setWidth(390);
@@ -58,14 +70,20 @@ describe("phase 1 routes", () => {
 
   describe.each([...authRoutes, ...appRoutes])("%s", (url, title) => {
     it(`shows "${title}"`, async () => {
+      // (auth) routes are for signed-out users (02-04 guard), (app) routes for signed-in ones.
+      if (authRoutes.some(([authUrl]) => authUrl === url)) mockRefreshSignedOut();
       await renderRouter("./app", { initialUrl: url });
+      await sessionReady();
       expect(screen.getByRole("header", { name: title })).toBeTruthy();
     });
   });
 
   describe.each(authRoutes)("%s (auth)", (url) => {
+    beforeEach(() => mockRefreshSignedOut());
+
     it("renders without the shell", async () => {
       await renderRouter("./app", { initialUrl: url });
+      await sessionReady();
       expect(screen.queryByTestId("tab-bar")).toBeNull();
       expect(screen.queryByTestId("sidebar")).toBeNull();
       expect(screen.queryByTestId("app-shell-content")).toBeNull();
@@ -75,6 +93,7 @@ describe("phase 1 routes", () => {
   describe.each(appRoutes)("%s (app)", (url) => {
     it("renders inside the tab bar shell on a phone", async () => {
       await renderRouter("./app", { initialUrl: url });
+      await sessionReady();
       expect(screen.getByTestId("tab-bar")).toBeTruthy();
       expect(screen.getByTestId("app-shell-content")).toBeTruthy();
     });
@@ -82,6 +101,7 @@ describe("phase 1 routes", () => {
     it("renders inside the sidebar shell on a desktop", async () => {
       await setWidth(1280);
       await renderRouter("./app", { initialUrl: url });
+      await sessionReady();
       expect(screen.getByTestId("sidebar")).toBeTruthy();
       expect(screen.queryByTestId("tab-bar")).toBeNull();
     });
@@ -91,11 +111,13 @@ describe("phase 1 routes", () => {
     const router = await renderRouter("./app", {
       initialUrl: "/reservations/K7M2QX",
     });
+    await sessionReady();
     expect(router.getSearchParams()).toMatchObject({ code: "K7M2QX" });
   });
 
   it("shows not-found for a phase 2 path", async () => {
     await renderRouter("./app", { initialUrl: "/calendar" });
+    await sessionReady();
     expect(screen.getByText("Pagina non trovata")).toBeTruthy();
     expect(screen.getByText("Vai a Oggi")).toBeTruthy();
     expect(screen.queryByTestId("tab-bar")).toBeNull();
@@ -108,6 +130,7 @@ describe("phase 1 routes", () => {
     "/settings/widget",
   ])("shows not-found for %s", async (url) => {
     await renderRouter("./app", { initialUrl: url });
+    await sessionReady();
     expect(screen.getByText("Pagina non trovata")).toBeTruthy();
   });
 });

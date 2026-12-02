@@ -5,6 +5,9 @@ module.exports = {
   // Some ESM-only packages ship .mjs files: run them through the same Babel transform.
   transform: { '\\.mjs$': preset.transform['\\.[jt]sx?$'] },
   setupFilesAfterEnv: ['<rootDir>/src/test/setup.ts'],
+  // expo-router's renderRouter calls jest.useFakeTimers() with no options. Faking setImmediate
+  // and nextTick makes Node's fetch (so MSW) hang: keep them real in every fake-timer install.
+  fakeTimers: { doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] },
   testPathIgnorePatterns: ['/node_modules/', '/e2e/', '/dist/'],
   testEnvironment: '<rootDir>/src/test/environment.js',
   // MSW 3 and its dependencies are ESM only: transform them with the React Native ones.

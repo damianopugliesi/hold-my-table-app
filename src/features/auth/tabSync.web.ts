@@ -56,7 +56,7 @@ if (channel) {
       return;
     }
     if (reason === 'logout') ignoreRemoteTokens = true;
-    if (token !== null || reason === null || reason === 'remote') return;
+    if (reason === null || reason === 'remote') return;
     const message: { type: 'signed-out'; reason: ClearReason } = { type: 'signed-out', reason };
     channel.postMessage(message);
   });

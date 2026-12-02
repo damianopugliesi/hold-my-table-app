@@ -28,6 +28,8 @@ export const SessionContext = createContext<SessionValue | null>(null);
 
 /** The token is refreshed this long before it expires (ADR 001 point 5). */
 const REFRESH_AHEAD_MS = 60_000;
+/** A scheduled refresh never fires sooner than this, so a short `expiresIn` cannot loop. */
+const MIN_REFRESH_DELAY_MS = 5_000;
 /** Pause before retrying a scheduled refresh that failed on the network. */
 const RETRY_DELAY_MS = 30_000;
 
@@ -90,7 +92,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setSignOutReason(null);
       setStatus('signedIn');
       const expiresAt = tokenStore.getExpiresAt() ?? Date.now();
-      schedule(Math.max(0, expiresAt - Date.now() - REFRESH_AHEAD_MS));
+      schedule(Math.max(MIN_REFRESH_DELAY_MS, expiresAt - Date.now() - REFRESH_AHEAD_MS));
     });
 
     const onWake = () => {

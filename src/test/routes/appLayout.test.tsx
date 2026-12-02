@@ -20,6 +20,8 @@ import { Dimensions, Text } from "react-native";
 import AppLayout from "../../../app/(app)/_layout";
 import RootLayout from "../../../app/_layout";
 
+import { mockRefreshSignedIn, sessionReady } from "@/test/sessionHandlers";
+
 jest.mock("expo-font", () => ({
   ...jest.requireActual("expo-font"),
   useFonts: () => [true, null],
@@ -43,10 +45,13 @@ const routes = {
   "(app)/settings/rules": () => <Text>Page regole</Text>,
 };
 
+beforeEach(() => mockRefreshSignedIn());
+
 describe("(app) layout", () => {
   it("wraps the screens in the tab bar on a phone", async () => {
     await setWidth(390);
     await renderRouter(routes, { initialUrl: "/" });
+    await sessionReady();
     expect(screen.getByText("Page oggi")).toBeTruthy();
     expect(screen.getByTestId("tab-bar")).toBeTruthy();
     expect(screen.queryByTestId("sidebar")).toBeNull();
@@ -58,6 +63,7 @@ describe("(app) layout", () => {
   it("wraps the screens in the sidebar on a desktop", async () => {
     await setWidth(1280);
     await renderRouter(routes, { initialUrl: "/" });
+    await sessionReady();
     expect(screen.getByTestId("sidebar")).toBeTruthy();
     expect(screen.queryByTestId("tab-bar")).toBeNull();
     expect(
@@ -68,12 +74,14 @@ describe("(app) layout", () => {
   it("does not show the Onboarding entry yet", async () => {
     await setWidth(390);
     await renderRouter(routes, { initialUrl: "/" });
+    await sessionReady();
     expect(screen.queryByRole("tab", { name: "Onboarding" })).toBeNull();
   });
 
   it("navigates between entries and keeps the shell", async () => {
     await setWidth(390);
     await renderRouter(routes, { initialUrl: "/" });
+    await sessionReady();
     await fireEvent.press(screen.getByRole("tab", { name: "Sala" }));
     expect(screen.getByText("Page sala")).toBeTruthy();
     expect(
@@ -87,6 +95,7 @@ describe("(app) layout", () => {
   it("keeps Impostazioni selected on a nested settings route", async () => {
     await setWidth(1280);
     await renderRouter(routes, { initialUrl: "/settings/rules" });
+    await sessionReady();
     expect(screen.getByText("Page regole")).toBeTruthy();
     expect(
       screen.getByRole("link", { name: "Impostazioni", selected: true }),

@@ -28,7 +28,7 @@
  */
 import { useQueryClient } from '@tanstack/react-query';
 import { Text } from 'react-native';
-import { fireEvent, act } from '@testing-library/react-native';
+import { fireEvent } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import * as fs from 'fs';
 import { HttpResponse, http as mswHttp } from 'msw';
@@ -168,7 +168,7 @@ describe('RootLayout session bootstrap (task 02-03)', () => {
     expect(screen.queryByText('LOGIN FORM')).toBeNull();
     expect(screen.queryByText('Oggi')).toBeNull();
 
-    await act(async () => release());
+    release();
 
     expect(await screen.findByText('LOGIN FORM')).toBeTruthy();
     expect(screen.queryByLabelText(launchLabel)).toBeNull();
@@ -197,7 +197,7 @@ describe('RootLayout session bootstrap (task 02-03)', () => {
     const before = refreshCalls;
 
     mockRefresh(ok);
-    fireEvent.press(screen.getByRole('button', { name: 'Riprova' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Riprova' }));
 
     expect(await screen.findByText('Oggi')).toBeTruthy();
     expect(refreshCalls).toBe(before + 1);

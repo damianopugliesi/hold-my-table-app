@@ -136,7 +136,9 @@ describe("SessionProvider bootstrap", () => {
     expect(refreshCalls).toBe(1);
 
     mockRefresh(() => tokens("access-after-retry"));
-    act(() => result.current.retry());
+    await act(async () => {
+      result.current.retry();
+    });
 
     await waitFor(() => expect(result.current.status).toBe("signedIn"));
     expect(refreshCalls).toBe(2);
@@ -157,7 +159,9 @@ describe("SessionProvider bootstrap", () => {
     await waitFor(() => expect(result.current.status).toBe("offline"));
 
     mockRefresh(() => unauthorized());
-    act(() => result.current.retry());
+    await act(async () => {
+      result.current.retry();
+    });
 
     await waitFor(() => expect(result.current.status).toBe("signedOut"));
   });
@@ -169,13 +173,13 @@ describe("SessionProvider signIn", () => {
     const { result } = await renderSession();
     await waitFor(() => expect(result.current.status).toBe("signedOut"));
 
-    act(() =>
+    await act(async () => {
       result.current.signIn({
         accessToken: "fresh-login",
         tokenType: "Bearer",
         expiresIn: 900,
-      }),
-    );
+      });
+    });
 
     await waitFor(() => expect(result.current.status).toBe("signedIn"));
     expect(tokenStore.get()).toBe("fresh-login");
@@ -196,7 +200,9 @@ describe("SessionProvider sign-out", () => {
       queryClient.setQueryData(["reservations", 1], [{ code: "K7M2QX" }]);
       expect(queryClient.getQueryCache().getAll()).toHaveLength(2);
 
-      act(() => tokenStore.clear(reason));
+      await act(async () => {
+        tokenStore.clear(reason);
+      });
 
       await waitFor(() => expect(result.current.status).toBe("signedOut"));
       expect(result.current.signOutReason).toBe(reason);
@@ -210,7 +216,9 @@ describe("SessionProvider sign-out", () => {
     const { result } = await renderSession();
     await waitFor(() => expect(result.current.status).toBe("signedIn"));
 
-    act(() => tokenStore.clear("logout"));
+    await act(async () => {
+      tokenStore.clear("logout");
+    });
 
     await waitFor(() => expect(result.current.status).toBe("signedOut"));
     expect(refreshCalls).toBe(1);
@@ -265,7 +273,9 @@ describe("SessionProvider scheduled refresh", () => {
     const { result } = await renderSession();
     await waitFor(() => expect(result.current.status).toBe("signedIn"));
 
-    act(() => tokenStore.clear("logout"));
+    await act(async () => {
+      tokenStore.clear("logout");
+    });
     await waitFor(() => expect(result.current.status).toBe("signedOut"));
     await act(async () => {
       await jest.advanceTimersByTimeAsync(1_800_000);
@@ -276,6 +286,7 @@ describe("SessionProvider scheduled refresh", () => {
 });
 
 describe("SessionProvider tab visibility (web)", () => {
+  let mounted: { unmount: () => Promise<void> | void } | null = null;
   let doc: EventTarget & { visibilityState: string };
   const globals = globalThis as unknown as Record<string, unknown>;
 
@@ -289,7 +300,10 @@ describe("SessionProvider tab visibility (web)", () => {
     globals.window = doc;
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    // Unmount while document/window still exist: TanStack's focusManager needs them on cleanup.
+    await mounted?.unmount();
+    mounted = null;
     delete globals.document;
     delete globals.window;
   });
@@ -297,6 +311,7 @@ describe("SessionProvider tab visibility (web)", () => {
   async function signedInSession() {
     mockRefresh(() => tokens("access-1", 900));
     const hook = await renderSession();
+    mounted = hook;
     await waitFor(() => expect(hook.result.current.status).toBe("signedIn"));
     expect(refreshCalls).toBe(1);
     return hook;
@@ -344,7 +359,8 @@ describe("SessionProvider tab visibility (web)", () => {
 
   it("stops listening after unmount", async () => {
     const { unmount } = await signedInSession();
-    unmount();
+    await unmount();
+    mounted = null;
     jest.setSystemTime(Date.now() + 901_000);
 
     await act(async () => {
@@ -355,5 +371,84 @@ describe("SessionProvider tab visibility (web)", () => {
     });
 
     expect(refreshCalls).toBe(1);
+  });
+});
+
+describe("SessionProvider refresh of a live session", () => {
+  const globals = globalThis as unknown as Record<string, unknown>;
+
+  beforeEach(() => {
+    jest.useFakeTimers({
+      doNotFake: ["nextTick", "setImmediate", "queueMicrotask"],
+    });
+  });
+
+  it("a scheduled refresh answered 401 clears the token with reason expired", async () => {
+    mockRefresh(() => tokens("access-1", 900));
+    const { result } = await renderSession();
+    await waitFor(() => expect(result.current.status).toBe("signedIn"));
+
+    mockRefresh(() => unauthorized());
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(899_000);
+    });
+
+    await waitFor(() => expect(result.current.status).toBe("signedOut"));
+    expect(result.current.signOutReason).toBe("expired");
+    expect(tokenStore.get()).toBeNull();
+  });
+
+  it("a visibility refresh answered 401 clears the token with reason expired", async () => {
+    const doc = Object.assign(new EventTarget(), {
+      visibilityState: "visible",
+    });
+    jest.replaceProperty(Platform, "OS", "web");
+    globals.document = doc;
+    globals.window = doc;
+    mockRefresh(() => tokens("access-1", 900));
+    const hook = await renderSession();
+    try {
+      await waitFor(() => expect(hook.result.current.status).toBe("signedIn"));
+      jest.setSystemTime(Date.now() + 901_000);
+      mockRefresh(() => unauthorized());
+
+      await act(async () => {
+        doc.dispatchEvent(new Event("visibilitychange"));
+      });
+
+      await waitFor(() => expect(hook.result.current.status).toBe("signedOut"));
+      expect(hook.result.current.signOutReason).toBe("expired");
+    } finally {
+      await hook.unmount();
+      delete globals.document;
+      delete globals.window;
+    }
+  });
+
+  it("a scheduled refresh failing on the network retries after 30 s and the session stays signedIn", async () => {
+    mockRefresh(() => tokens("access-1", 900));
+    const { result } = await renderSession();
+    await waitFor(() => expect(result.current.status).toBe("signedIn"));
+    expect(refreshCalls).toBe(1);
+
+    mockRefresh(() => HttpResponse.error());
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(840_000); // 60 s before expiry
+    });
+    await waitFor(() => expect(refreshCalls).toBe(2));
+    expect(result.current.status).toBe("signedIn");
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(29_000);
+    });
+    expect(refreshCalls).toBe(2);
+
+    mockRefresh(() => tokens("access-2", 900));
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1_500);
+    });
+    await waitFor(() => expect(refreshCalls).toBe(3));
+    expect(result.current.status).toBe("signedIn");
+    expect(tokenStore.get()).toBe("access-2");
   });
 });

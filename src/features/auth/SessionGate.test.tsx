@@ -10,7 +10,7 @@
  * No redirects here (task 02-04).
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, screen } from "@testing-library/react-native";
+import { fireEvent, screen } from "@testing-library/react-native";
 import * as fs from "fs";
 import { HttpResponse, http as mswHttp } from "msw";
 import * as path from "path";
@@ -99,7 +99,7 @@ describe("SessionGate", () => {
     expect(screen.getByLabelText(launchLabel)).toBeOnTheScreen();
     expect(screen.queryByText("PROTECTED CONTENT")).toBeNull();
 
-    await act(async () => release());
+    release();
     expect(await screen.findByText("PROTECTED CONTENT")).toBeOnTheScreen();
     expect(screen.queryByLabelText(launchLabel)).toBeNull();
   });
@@ -151,7 +151,7 @@ describe("SessionGate", () => {
     const before = refreshCalls;
 
     mockRefresh(() => tokens());
-    fireEvent.press(screen.getByRole("button", { name: "Riprova" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Riprova" }));
 
     expect(await screen.findByText("PROTECTED CONTENT")).toBeOnTheScreen();
     expect(refreshCalls).toBe(before + 1);

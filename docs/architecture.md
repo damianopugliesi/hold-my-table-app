@@ -79,7 +79,7 @@ app/
 
 | | compact | expanded |
 |---|---|---|
-| Main navigation | bottom tab bar (5 tabs) | left sidebar 240 px with user and logout |
+| Main navigation | bottom tab bar (v1: 5 tabs; phase 1: Oggi, Sala, Impostazioni, plus Onboarding while unpublished) | left sidebar 240 px with the same entries and a footer slot for user and logout (chapter 02) |
 | Reservation detail | stack screen presented as a sheet | right side panel over the current page |
 | New reservation | stack screen | modal dialog |
 | Edit forms (table, shift, key, closure) | bottom sheet | centred dialog |

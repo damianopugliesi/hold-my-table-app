@@ -51,6 +51,15 @@ None.
   sidebar respectively.
 - Lint, typecheck and tests green.
 
+### Open items carried from 01-06 review
+
+- Visual check on the web (`npm run web`, 375 px and 1280 px): tab bar and sidebar render
+  as designed, content centred max 600 px in compact.
+- Keyboard: Tab reaches every tab-bar and sidebar entry with a visible focus outline (browser
+  default `:focus-visible`), also on the active sidebar entry. If it is missing or hidden,
+  report it: a focus-ring token is an open decision for the user.
+- Onboarding icon is `checklist`, not in the design icon list (accepted deviation).
+
 ## Out of scope
 
 - Guards and redirects (chapter 02), screen content (chapters 02–05).

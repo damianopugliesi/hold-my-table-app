@@ -269,6 +269,8 @@ export const sizes = {
   appMark: 40,
   progressBarHeight: 8,
   calendarCellMinHeight: 56,
+  sidebarWidth: 240,
+  compactContentMaxWidth: 600,
 };
 
 export const radii = {

@@ -2,7 +2,7 @@
 
 - Chapter: 01-foundations
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: approved (2026-12-02)
+- Status: done (2026-12-02, reviewer approved)
 - Sources: `docs/architecture.md` (Route tree), chapter plan (phase 1 chapters 02–05)
 
 ## Goal

@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { apiClient } from "./apiClient";
 import type { LoginValues } from "./loginSchema";
 import { safeNext } from "./nextParam";
+import { fieldErrors, parseRetryAfter, problemCode } from "./rateLimit";
 import type { TokenResponse } from "./SessionProvider";
 import { useSession } from "./useSession";
 
@@ -24,37 +25,6 @@ function loginError(failure: LoginFailure): LoginError {
 
 export function isLoginError(error: unknown): error is LoginError {
   return error instanceof Error && "failure" in error;
-}
-
-/** Wait used when a 429 carries no usable `Retry-After`. */
-const DEFAULT_RETRY_AFTER_SECONDS = 30;
-
-function parseRetryAfter(response: Response): number {
-  const raw = response.headers.get("Retry-After")?.trim() ?? "";
-  return /^\d+$/.test(raw) ? Number(raw) : DEFAULT_RETRY_AFTER_SECONDS;
-}
-
-function problemCode(error: unknown): string | null {
-  if (typeof error !== "object" || error === null) return null;
-  const { code } = error as { code?: unknown };
-  return typeof code === "string" ? code : null;
-}
-
-/** `errors[]` of a VALIDATION_ERROR problem. openapi-fetch has already consumed the body. */
-function fieldErrors(error: unknown): { field: string; message: string }[] {
-  const list =
-    typeof error === "object" && error !== null
-      ? (error as { errors?: unknown }).errors
-      : null;
-  if (!Array.isArray(list)) return [];
-  const out: { field: string; message: string }[] = [];
-  for (const item of list) {
-    if (typeof item !== "object" || item === null) continue;
-    const { field, message } = item as { field?: unknown; message?: unknown };
-    if (typeof field === "string" && typeof message === "string")
-      out.push({ field, message });
-  }
-  return out;
 }
 
 async function postLogin(values: LoginValues): Promise<TokenResponse> {

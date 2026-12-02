@@ -1,0 +1,5701 @@
+# HoldMyTable — complete OpenAPI 3.1 description of the backend (public + manager API).
+# Public part: copied from the springdoc snapshot src/test/resources/openapi/public-v1.json.
+# Manager part: written by hand from the controllers and DTOs in src/main/java/it/reservations/**.
+# Keep in sync with the code: regenerate the public part when the snapshot changes.
+openapi: 3.1.0
+info:
+  description: |-
+    Complete REST API of the HoldMyTable backend: the **public API** (`/api/v1/public/**`, booking widget, hosted page and third-party integrations) and the **manager API** (`/api/v1/manager/**`, mobile and web app).
+
+    The public part is taken verbatim from the springdoc snapshot (`src/test/resources/openapi/public-v1.json`, verified by `PublicOpenApiSnapshotIT`); the manager part is written from the controllers and DTOs, which springdoc does not publish.
+
+    # Public API
+    Public REST API of HoldMyTable: show a restaurant, list the days and times a guest can book, create a reservation and let the guest view, change or cancel it with the link they received.
+
+    ### Authentication
+    Send the API key of the restaurant account in the `X-Api-Key` header. There are three kinds:
+    * `pk_...` publishable key: for browsers. Only works from the origins you allow on the key.
+    * `pf_...` platform key: used by the hosted booking page only, from its own origin; it opens every published restaurant (unknown or unpublished slug: `404 NOT_FOUND`).
+    * `sk_...` secret key: for servers. Never ship it in a web page or a mobile app.
+
+    Browser keys (`pk_`, `pf_`) must also send a captcha token in `X-Captcha-Token` when booking.
+
+    A key only works for the restaurants of its own account: any other restaurant answers `403 KEY_TENANT_MISMATCH`. The manage-reservation endpoints (`/reservations/manage/{token}`) take no key: the unguessable token in the path is the credential.
+
+    ### Errors
+    Every error is an `application/problem+json` document (RFC 9457) with the stable, language-independent property `code`, a `traceId` to quote to support and, for validation errors, the list `errors` (`field`, `message`). `title` and `detail` follow `Accept-Language` (`it` or `en`, default `it`). Branch on `code`, never on the text. Unknown or foreign resources are always `404`, never `403`.
+
+    ### Idempotency
+    `POST /restaurants/{slug}/reservations` accepts an `Idempotency-Key` header (8 to 128 characters). Repeating the request with the same key and body within 24 hours returns the first response instead of booking twice; the same key with a different body is `422 IDEMPOTENCY_KEY_REUSED`.
+
+    ### Rate limits
+    Requests are limited per key and client IP (60 per minute for `pk_` and `pf_`, 600 for `sk_`; unauthenticated or rejected requests count per IP). Every response carries `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`; when the limit is exceeded the answer is `429 RATE_LIMITED` with `Retry-After` (seconds).
+
+    ### Formats
+    JSON in camelCase, dates as `YYYY-MM-DD`, timestamps as ISO-8601 with offset. Amounts are integer cents with an ISO 4217 currency code.
+
+    # Manager API
+    ### Authentication
+    `POST /api/v1/manager/auth/login` returns a JWT access token (send it as `Authorization: Bearer <jwt>`) and a single-use refresh token, rotated by `POST /api/v1/manager/auth/refresh`. Mobile clients keep the refresh token and send it in the JSON body; web clients send `X-Client: web` and receive it as an `HttpOnly; Secure; SameSite=Strict` cookie `refresh_token` scoped to `/api/v1/manager` (it is read by `/auth/**` and by `POST /me/password`; every response that sets or clears it also expires any copy left at the former path `/api/v1/manager/auth`). Re-presenting a rotated refresh token revokes the whole family (`401 TOKEN_REUSED`). `/api/v1/manager/auth/**` needs no credentials and is rate limited per IP and per e-mail (`429 RATE_LIMITED` + `Retry-After`).
+
+    The tenant comes only from the signed token, never from the request. Roles: `OWNER` (everything), `MANAGER` and `STAFF` (read everything, operate reservations). Writes on restaurant settings, API keys, layout and schedule require `OWNER` (`403 FORBIDDEN` otherwise). Resources of another tenant are always `404 NOT_FOUND`.
+
+    ### Errors
+    Same RFC 9457 format as the public API (`Problem` schema): `type`, `title`, `status`, `detail`, `code`, `traceId`, optional `errors[{field, message}]`.
+
+    ### Optimistic locking
+    `PUT`/`PATCH` bodies carry the `version` read from the resource; a stale one is `409 CONCURRENT_MODIFICATION`.
+
+    ### Pagination
+    Collections that can grow unbounded use keyset (cursor) pagination: `?cursor=&limit=` (default 50, max 100) and a body `{ "items": [...], "nextCursor": "..." | null }`. Pass `nextCursor` back as `cursor` until it is `null`. Currently only `GET /api/v1/manager/reservations` is paginated; the other manager collections are small, per-restaurant and returned whole.
+
+    ### Lifecycle actions
+    State changes are actions: `POST /api/v1/manager/reservations/{id}/{action}`.
+  summary: Public booking API and manager API of HoldMyTable
+  title: HoldMyTable API
+  version: 1.0.0
+servers:
+- url: http://localhost:8080
+  description: Local (`spring-boot:run -Dspring-boot.run.profiles=local`)
+security:
+- ApiKey: []
+tags:
+- description: Days and times a guest can book
+  name: Availability
+- description: Book a table or counter seats
+  name: Reservations
+- description: 'View, change or cancel a reservation with the magic-link token. No API key: the token is the credential. Limited
+    per client IP.'
+  name: Manage reservation
+- description: Public information of a restaurant
+  name: Restaurant
+- name: Manager auth
+  description: Registration, e-mail verification, password reset and sessions (JWT + rotating refresh token). No credentials
+    required; strict per-IP and per-subject rate limits.
+- name: Profile
+  description: The signed-in user.
+- name: API keys
+  description: Publishable and secret keys of the restaurant account (OWNER only).
+- name: Manager restaurant
+  description: Profile, booking settings, translations, logo, onboarding and publishing of the signed-in tenant.
+- name: Layout
+  description: Areas, tables, counter and table combinations.
+- name: Schedule
+  description: Shifts (ROLLING/FIXED, optionally area-scoped) and closures.
+- name: Manager reservations
+  description: Dashboard, calendar, list/search, create, edit and lifecycle actions.
+paths:
+  /api/v1/manager/api-keys:
+    get:
+      tags:
+      - API keys
+      operationId: listApiKeys
+      summary: List the API keys of the restaurant (OWNER)
+      description: Not paginated. The secret value is never returned here.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiKeyList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+    post:
+      tags:
+      - API keys
+      operationId: createApiKey
+      summary: Create a publishable or secret key (OWNER)
+      description: 'The full `key` is returned once (`Cache-Control: no-store`); only its SHA-256 is stored.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateApiKeyRequest'
+      responses:
+        '201':
+          description: Created
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedApiKeyResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+  /api/v1/manager/api-keys/{id}:
+    delete:
+      tags:
+      - API keys
+      operationId: revokeApiKey
+      summary: Revoke a key (OWNER)
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Revoked
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+  /api/v1/manager/api-keys/{id}/rotate:
+    post:
+      tags:
+      - API keys
+      operationId: rotateApiKey
+      summary: Rotate a key (OWNER)
+      description: Issues a new key with the same settings; the old one keeps working until `previousKeyExpiresAt`.
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '201':
+          description: Rotated
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RotatedApiKeyResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+  /api/v1/manager/areas:
+    get:
+      tags:
+      - Layout
+      operationId: listAreas
+      summary: List areas
+      description: Not paginated (bounded per restaurant).
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AreaResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+    post:
+      tags:
+      - Layout
+      operationId: createArea
+      summary: Create an area (OWNER)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAreaRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AreaResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+  /api/v1/manager/areas/{id}:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    get:
+      tags:
+      - Layout
+      operationId: getArea
+      summary: Get an area
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AreaResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+    patch:
+      tags:
+      - Layout
+      operationId: patchArea
+      summary: Partially update an area (OWNER, optimistic locking)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchAreaRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AreaResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ConcurrentModification'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+    delete:
+      tags:
+      - Layout
+      operationId: deleteArea
+      summary: Delete an area (OWNER)
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The area still has tables or shifts (`AREA_IN_USE`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+  /api/v1/manager/auth/login:
+    post:
+      tags:
+      - Manager auth
+      operationId: login
+      summary: Sign in with e-mail and password
+      description: 'Returns a short-lived access token (JWT) and a refresh token. With `X-Client: web` the refresh token is
+        set as an `HttpOnly; Secure; SameSite=Strict` cookie (`refresh_token`, path `/api/v1/manager`) and is omitted
+        from the body. Responses carry `Cache-Control: no-store`.'
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/XClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Tokens'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          description: Wrong e-mail or password (`INVALID_CREDENTIALS`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          $ref: '#/components/responses/AuthRateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/manager/auth/logout:
+    post:
+      tags:
+      - Manager auth
+      operationId: logout
+      summary: Revoke the current session
+      description: Optionally unregisters `pushToken`. Web clients get the refresh cookie cleared.
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/XClient'
+      - $ref: '#/components/parameters/RefreshCookie'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+      responses:
+        '204':
+          description: Signed out
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/AuthRateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/manager/auth/logout-all:
+    post:
+      tags:
+      - Manager auth
+      operationId: logoutAll
+      summary: Revoke every session of the user
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/XClient'
+      - $ref: '#/components/parameters/RefreshCookie'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '204':
+          description: All sessions revoked
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/AuthRateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/manager/auth/password-reset:
+    post:
+      tags:
+      - Manager auth
+      operationId: requestPasswordReset
+      summary: Request a password-reset link
+      description: Always `202` (no account enumeration).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailRequest'
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/AuthRateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/manager/auth/password-reset/confirm:
+    post:
+      tags:
+      - Manager auth
+      operationId: confirmPasswordReset
+      summary: Set a new password with the reset token
+      description: Revokes every session of the user.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirmRequest'
+      responses:
+        '204':
+          description: Password changed
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '410':
+          $ref: '#/components/responses/LinkExpired'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/manager/auth/refresh:
+    post:
+      tags:
+      - Manager auth
+      operationId: refreshSession
+      summary: Rotate the refresh token and get a new access token
+      description: 'Mobile clients send `refreshToken` in the body; web clients (`X-Client: web`) send the `refresh_token`
+        cookie and an empty body. Each refresh token is single-use: presenting an already rotated token revokes the whole
+        token family (`401 TOKEN_REUSED`).'
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/XClient'
+      - $ref: '#/components/parameters/RefreshCookie'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Tokens'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          description: Missing/unknown (`UNAUTHORIZED`), reused (`TOKEN_REUSED`) or expired (`TOKEN_EXPIRED`) refresh token.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          $ref: '#/components/responses/AuthRateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/manager/auth/register:
+    post:
+      tags:
+      - Manager auth
+      operationId: register
+      summary: Register an owner account and its restaurant
+      description: Always answers `201` with a localized message, whether or not the e-mail is already registered (no account
+        enumeration). A verification e-mail is sent.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/AuthRateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/manager/auth/verify-email:
+    post:
+      tags:
+      - Manager auth
+      operationId: verifyEmail
+      summary: Confirm the e-mail address with the one-time token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyEmailRequest'
+      responses:
+        '204':
+          description: E-mail verified
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '410':
+          $ref: '#/components/responses/LinkExpired'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/manager/auth/verify-email/resend:
+    post:
+      tags:
+      - Manager auth
+      operationId: resendVerificationEmail
+      summary: Send the verification e-mail again
+      description: Always `202` (no account enumeration).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailRequest'
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/AuthRateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/manager/calendar:
+    get:
+      tags:
+      - Manager reservations
+      operationId: getCalendar
+      summary: Reservations, covers and fill ratio per day of a month
+      parameters:
+      - name: month
+        in: query
+        required: true
+        description: Month as `YYYY-MM`. Missing or malformed → `400 VALIDATION_ERROR` (field `month`).
+        schema:
+          type: string
+          pattern: ^\d{4}-\d{2}$
+          example: 2026-12
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+  /api/v1/manager/closures:
+    get:
+      tags:
+      - Schedule
+      operationId: listClosures
+      summary: List closures
+      description: Not paginated.
+      parameters:
+      - name: from
+        in: query
+        required: false
+        description: Only closures ending on or after this date (default today, restaurant-local).
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClosureResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+    post:
+      tags:
+      - Schedule
+      operationId: createClosure
+      summary: Create a closure (OWNER)
+      description: '`affectedReservations` lists the codes of the existing reservations that fall in the closure; they are
+        not cancelled automatically and do not block the closure.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateClosureRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClosureResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+  /api/v1/manager/closures/{id}:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    get:
+      tags:
+      - Schedule
+      operationId: getClosure
+      summary: Get a closure
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClosureResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+    patch:
+      tags:
+      - Schedule
+      operationId: patchClosure
+      summary: Partially update a closure (OWNER, optimistic locking)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchClosureRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClosureResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ConcurrentModification'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+    delete:
+      tags:
+      - Schedule
+      operationId: deleteClosure
+      summary: Delete a closure (OWNER)
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+  /api/v1/manager/dashboard/today:
+    get:
+      tags:
+      - Manager reservations
+      operationId: getTodayDashboard
+      summary: Today's reservations grouped by shift
+      description: '"Today" is the restaurant-local date (`timezone`). Not paginated.'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+  /api/v1/manager/me:
+    get:
+      tags:
+      - Profile
+      operationId: getMe
+      summary: Get the signed-in user and their memberships
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+    put:
+      tags:
+      - Profile
+      operationId: updateMe
+      summary: Update name and language of the signed-in user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+  /api/v1/manager/me/password:
+    post:
+      tags:
+      - Profile
+      operationId: changePassword
+      summary: Change the password
+      description: 'Revokes every other session; the session identified by `refreshToken` (mobile) or the `refresh_token`
+        cookie (web, `X-Client: web`) is kept. A wrong `currentPassword` is a `400 VALIDATION_ERROR` on field `currentPassword`.'
+      parameters:
+      - $ref: '#/components/parameters/XClient'
+      - $ref: '#/components/parameters/RefreshCookie'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '204':
+          description: Password changed
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+  /api/v1/manager/reservations:
+    get:
+      tags:
+      - Manager reservations
+      operationId: listManagerReservations
+      summary: List and search reservations (cursor-paginated)
+      description: 'Keyset pagination: pass the `nextCursor` of the previous page as `cursor`; `nextCursor` is `null` on the
+        last page. The cursor is opaque and only valid with the same filters.'
+      parameters:
+      - name: from
+        in: query
+        required: false
+        description: First restaurant-local day (inclusive).
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        description: Last restaurant-local day (inclusive).
+        schema:
+          type: string
+          format: date
+      - name: status
+        in: query
+        required: false
+        description: Keep only these statuses (repeat the parameter or comma-separate, case-insensitive). Empty = all.
+        style: form
+        explode: true
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReservationStatus'
+      - name: q
+        in: query
+        required: false
+        description: Case-insensitive substring of reservation code, guest name, e-mail or phone.
+        schema:
+          type: string
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+    post:
+      tags:
+      - Manager reservations
+      operationId: createManagerReservation
+      summary: Create a reservation by phone or as walk-in
+      description: 'Source is `MANAGER`, status `CONFIRMED` (or `SEATED` for a walk-in). Tables are assigned automatically
+        unless `tableIds` is given; `force` (and every walk-in) skips the business rules (slot, party size, booking window)
+        but never the database constraints: a taken table is still `409 SLOT_TAKEN`.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManagerCreateReservationRequest'
+      responses:
+        '201':
+          description: Created
+          headers:
+            Location:
+              description: URL of the new reservation.
+              schema:
+                type: string
+                example: /api/v1/manager/reservations/0b6f5a1e-3f43-4f7a-9a25-0e6c2f1c9d11
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationItem'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`SLOT_TAKEN`'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: '`SLOT_NOT_BOOKABLE`, `PARTY_SIZE_NOT_ALLOWED`, `OUTSIDE_BOOKING_WINDOW`.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+  /api/v1/manager/reservations/{id}:
+    patch:
+      tags:
+      - Manager reservations
+      operationId: updateManagerReservation
+      summary: Move, resize or re-assign a reservation (optimistic locking)
+      description: Only `PENDING`, `CONFIRMED` and `SEATED` reservations can be edited.
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManagerUpdateReservationRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationItem'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`CONCURRENT_MODIFICATION`, `INVALID_STATE_TRANSITION` or `SLOT_TAKEN`.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: '`SLOT_NOT_BOOKABLE`, `PARTY_SIZE_NOT_ALLOWED`.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+  /api/v1/manager/reservations/{id}/{action}:
+    post:
+      tags:
+      - Manager reservations
+      operationId: applyReservationAction
+      summary: Apply a lifecycle action
+      description: |
+        | action | from | to |
+        |---|---|---|
+        | `confirm` | PENDING | CONFIRMED |
+        | `reject` | PENDING | REJECTED |
+        | `seat` | CONFIRMED, NO_SHOW | SEATED |
+        | `unseat` | SEATED | CONFIRMED |
+        | `complete` | SEATED | COMPLETED |
+        | `no-show` | CONFIRMED | NO_SHOW |
+        | `cancel` | PENDING, CONFIRMED | CANCELLED_BY_RESTAURANT |
+
+        `confirm`, `reject` and `cancel` e-mail the guest unless `notifyGuest` is `false`.
+        An unknown action is `404 NOT_FOUND`.
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      - name: action
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - confirm
+          - reject
+          - seat
+          - unseat
+          - complete
+          - no-show
+          - cancel
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservationActionRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationItem'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`INVALID_STATE_TRANSITION`'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+  /api/v1/manager/restaurant:
+    get:
+      tags:
+      - Manager restaurant
+      operationId: getRestaurantProfile
+      summary: Get the restaurant profile
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManagerRestaurantResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+    put:
+      tags:
+      - Manager restaurant
+      operationId: updateRestaurantProfile
+      summary: Replace the restaurant profile (OWNER, optimistic locking)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateRestaurantRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManagerRestaurantResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Stale `version` (`CONCURRENT_MODIFICATION`) or slug already used (`SLUG_TAKEN`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+  /api/v1/manager/restaurant/booking-settings:
+    get:
+      tags:
+      - Manager restaurant
+      operationId: getBookingSettings
+      summary: Get the booking settings
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingSettingsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+    put:
+      tags:
+      - Manager restaurant
+      operationId: updateBookingSettings
+      summary: Replace the booking settings (OWNER, optimistic locking)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBookingSettingsRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingSettingsResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ConcurrentModification'
+        '422':
+          description: '`PAYMENTS_NOT_ENABLED` (card guarantee without a connected payment account) or `NO_SHOW_FEE_NOT_ALLOWED`
+            (DB fee rule).'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+  /api/v1/manager/restaurant/logo:
+    post:
+      tags:
+      - Manager restaurant
+      operationId: uploadRestaurantLogo
+      summary: Upload the restaurant logo (OWNER)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Image file. Missing, empty, oversized, unsupported or corrupt → `400 INVALID_FILE`.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoResponse'
+        '400':
+          description: '`INVALID_FILE`'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+  /api/v1/manager/restaurant/onboarding:
+    get:
+      tags:
+      - Manager restaurant
+      operationId: getOnboardingChecklist
+      summary: Get the onboarding checklist
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnboardingResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+  /api/v1/manager/restaurant/publish:
+    post:
+      tags:
+      - Manager restaurant
+      operationId: publishRestaurant
+      summary: Publish the restaurant (OWNER)
+      description: Idempotent. Fails with `422 ONBOARDING_INCOMPLETE` (property `missingSteps`) when a step is not done.
+      responses:
+        '200':
+          description: Published
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnboardingResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          description: '`ONBOARDING_INCOMPLETE`'
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Problem'
+                - type: object
+                  properties:
+                    missingSteps:
+                      type: array
+                      items:
+                        type: string
+                        enum:
+                        - profile
+                        - emailVerified
+                        - hasTable
+                        - hasShift
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+  /api/v1/manager/restaurant/translations/{locale}:
+    parameters:
+    - name: locale
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Locale'
+    get:
+      tags:
+      - Manager restaurant
+      operationId: getRestaurantTranslation
+      summary: Get the restaurant texts in one language
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TranslationResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+    put:
+      tags:
+      - Manager restaurant
+      operationId: updateRestaurantTranslation
+      summary: Replace the restaurant texts in one language (OWNER)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTranslationRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TranslationResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+  /api/v1/manager/shifts:
+    get:
+      tags:
+      - Schedule
+      operationId: listShifts
+      summary: List shifts
+      description: Not paginated (bounded per restaurant).
+      parameters:
+      - name: dayOfWeek
+        in: query
+        required: false
+        description: ISO day of week, 1 = Monday … 7 = Sunday.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 7
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ShiftResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+    post:
+      tags:
+      - Schedule
+      operationId: createShift
+      summary: Create a shift (OWNER)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateShiftRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShiftResponse'
+        '400':
+          description: '`VALIDATION_ERROR` or `SEATINGS_OVERLAP`.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`SHIFT_OVERLAP`'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+  /api/v1/manager/shifts/{id}:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    get:
+      tags:
+      - Schedule
+      operationId: getShift
+      summary: Get a shift
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShiftResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+    patch:
+      tags:
+      - Schedule
+      operationId: patchShift
+      summary: Partially update a shift (OWNER, optimistic locking)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchShiftRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShiftResponse'
+        '400':
+          description: '`VALIDATION_ERROR` or `SEATINGS_OVERLAP`.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`CONCURRENT_MODIFICATION` or `SHIFT_OVERLAP`.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+    delete:
+      tags:
+      - Schedule
+      operationId: deleteShift
+      summary: Delete a shift (OWNER)
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+  /api/v1/manager/table-combinations:
+    get:
+      tags:
+      - Layout
+      operationId: listTableCombinations
+      summary: List table combinations
+      description: Not paginated (bounded per restaurant).
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CombinationResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+    post:
+      tags:
+      - Layout
+      operationId: createTableCombination
+      summary: Create a table combination (OWNER)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCombinationRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CombinationResponse'
+        '400':
+          description: '`VALIDATION_ERROR`, `COMBINATION_CROSS_AREA` or `COUNTER_NOT_COMBINABLE`.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+  /api/v1/manager/table-combinations/{id}:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    get:
+      tags:
+      - Layout
+      operationId: getTableCombination
+      summary: Get a table combination
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CombinationResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+    patch:
+      tags:
+      - Layout
+      operationId: patchTableCombination
+      summary: Partially update a table combination (OWNER, optimistic locking)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchCombinationRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CombinationResponse'
+        '400':
+          description: '`VALIDATION_ERROR`, `COMBINATION_CROSS_AREA` or `COUNTER_NOT_COMBINABLE`.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ConcurrentModification'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+    delete:
+      tags:
+      - Layout
+      operationId: deleteTableCombination
+      summary: Delete a table combination (OWNER)
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+  /api/v1/manager/tables:
+    get:
+      tags:
+      - Layout
+      operationId: listTables
+      summary: List tables and counters
+      description: Not paginated (bounded per restaurant).
+      parameters:
+      - name: areaId
+        in: query
+        required: false
+        description: Only the tables of this area.
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TableResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+    post:
+      tags:
+      - Layout
+      operationId: createTable
+      summary: Create a table or counter (OWNER)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTableRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TableResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+  /api/v1/manager/tables/{id}:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    get:
+      tags:
+      - Layout
+      operationId: getTable
+      summary: Get a table
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TableResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+    patch:
+      tags:
+      - Layout
+      operationId: patchTable
+      summary: Partially update a table (OWNER, optimistic locking)
+      parameters:
+      - name: force
+        in: query
+        required: false
+        description: Apply the change even when it affects future reservations.
+        schema:
+          type: boolean
+          default: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchTableRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TableResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Stale `version` (`CONCURRENT_MODIFICATION`) or future reservations affected without `force` (`TABLE_HAS_FUTURE_RESERVATIONS`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+    delete:
+      tags:
+      - Layout
+      operationId: deleteTable
+      summary: Delete a table (OWNER)
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`TABLE_HAS_FUTURE_RESERVATIONS`'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+      - BearerAuth: []
+  /api/v1/public/reservations/manage/{token}:
+    get:
+      description: 'Details and status of the reservation, and whether the guest can still change (`canModify`) or cancel
+        (`canCancel`) it: both are false after `changeDeadline` (`cancel_cutoff_min` before the start) and for a reservation
+        that is past, cancelled or otherwise closed. An unknown token is `404`. Limited per client IP (`429 RATE_LIMITED`).'
+      operationId: getManagedReservation
+      parameters:
+      - description: 'Manage token: the last segment of the guest link `/r/{token}` received in the confirmation'
+        example: 3q2-7wEXAMPLEtokenEXAMPLEtokenEXAMPLE12
+        in: path
+        name: token
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              examples:
+                Confirmed:
+                  description: Confirmed
+                  value:
+                    area:
+                      id: 00000000-0000-4000-8000-0000000000b1
+                      kind: INDOOR
+                      name: Sala
+                    canCancel: true
+                    canModify: true
+                    changeDeadline: '2026-12-01T17:00:00Z'
+                    code: K7M2QX
+                    endAt: '2026-12-01T20:30:00Z'
+                    guestName: Mario Rossi
+                    holdExpiresAt: null
+                    id: 6f1c2a7e-8a7d-4c1e-9f62-2f4a3b1c9d10
+                    localEndAt: '2026-12-01T21:30:00+01:00'
+                    localStartAt: '2026-12-01T20:00:00+01:00'
+                    locale: it
+                    notes: Una persona celiaca
+                    partySize: 2
+                    restaurant:
+                      addressLine: Via Roma 1
+                      cancelCutoffMin: 120
+                      city: Milano
+                      email: info@sushi-ko.example
+                      logoUrl: https://cdn.example.com/logos/sushi-ko.webp
+                      name: Sushi Kō
+                      phone: '+390212345678'
+                      postalCode: '20121'
+                      slug: sushi-ko
+                      timezone: Europe/Rome
+                    startAt: '2026-12-01T19:00:00Z'
+                    status: CONFIRMED
+                    timezone: Europe/Rome
+              schema:
+                $ref: '#/components/schemas/ManagedReservationResponse'
+          description: The reservation
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '404':
+          content:
+            application/problem+json:
+              example:
+                code: NOT_FOUND
+                detail: The requested resource does not exist.
+                status: 404
+                title: Resource not found
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`NOT_FOUND`: unknown token'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '429':
+          content:
+            application/problem+json:
+              examples:
+                RATE_LIMITED:
+                  summary: Too many requests
+                  value:
+                    code: RATE_LIMITED
+                    detail: Too many requests. Please try again later.
+                    status: 429
+                    title: Too many requests
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`RATE_LIMITED`: too many requests; wait `Retry-After` seconds'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+            Retry-After:
+              $ref: '#/components/headers/Retry-After'
+        '500':
+          content:
+            application/problem+json:
+              examples:
+                INTERNAL_ERROR:
+                  summary: Internal error
+                  value:
+                    code: INTERNAL_ERROR
+                    detail: Something went wrong. Please try again later.
+                    status: 500
+                    title: Internal error
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`INTERNAL_ERROR`: unexpected failure; quote the `traceId` to support'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+      security: []
+      summary: View a reservation by its manage token
+      tags:
+      - Manage reservation
+    patch:
+      description: 'Before the cutoff the guest can send a new `startAt` (one of the availability slots) and/or `partySize`.
+        Availability is checked again atomically: if there is room the reservation is moved (possibly to other tables), otherwise
+        `409 SLOT_TAKEN` and the original is untouched. When the restaurant confirms by hand the reservation goes back to
+        `PENDING`. After the cutoff: `422 MODIFICATION_WINDOW_CLOSED` with the restaurant phone in `restaurantPhone`. Other
+        errors: `VALIDATION_ERROR` (400), `NOT_FOUND` (404), `INVALID_STATE_TRANSITION` and `CONCURRENT_MODIFICATION` (409),
+        `PARTY_SIZE_NOT_ALLOWED`, `OUTSIDE_BOOKING_WINDOW`, `SLOT_NOT_BOOKABLE` (422).'
+      operationId: modifyManagedReservation
+      parameters:
+      - description: 'Manage token: the last segment of the guest link `/r/{token}` received in the confirmation'
+        example: 3q2-7wEXAMPLEtokenEXAMPLEtokenEXAMPLE12
+        in: path
+        name: token
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModifyReservationRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              examples:
+                Moved to 21:00:
+                  description: Moved to 21:00
+                  value:
+                    area:
+                      id: 00000000-0000-4000-8000-0000000000b1
+                      kind: INDOOR
+                      name: Sala
+                    canCancel: true
+                    canModify: true
+                    changeDeadline: '2026-12-01T17:00:00Z'
+                    code: K7M2QX
+                    endAt: '2026-12-01T20:30:00Z'
+                    guestName: Mario Rossi
+                    holdExpiresAt: null
+                    id: 6f1c2a7e-8a7d-4c1e-9f62-2f4a3b1c9d10
+                    localEndAt: '2026-12-01T21:30:00+01:00'
+                    localStartAt: '2026-12-01T20:00:00+01:00'
+                    locale: it
+                    notes: Una persona celiaca
+                    partySize: 2
+                    restaurant:
+                      addressLine: Via Roma 1
+                      cancelCutoffMin: 120
+                      city: Milano
+                      email: info@sushi-ko.example
+                      logoUrl: https://cdn.example.com/logos/sushi-ko.webp
+                      name: Sushi Kō
+                      phone: '+390212345678'
+                      postalCode: '20121'
+                      slug: sushi-ko
+                      timezone: Europe/Rome
+                    startAt: '2026-12-01T19:00:00Z'
+                    status: CONFIRMED
+                    timezone: Europe/Rome
+              schema:
+                $ref: '#/components/schemas/ManagedReservationResponse'
+          description: The reservation after the change
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '400':
+          content:
+            application/problem+json:
+              example:
+                code: VALIDATION_ERROR
+                errors:
+                - field: changeRequested
+                  message: startAt or partySize is required
+                status: 400
+                title: Invalid request
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`VALIDATION_ERROR`: malformed body, neither `startAt` nor `partySize`, or an out-of-range `partySize`'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '404':
+          content:
+            application/problem+json:
+              example:
+                code: NOT_FOUND
+                detail: The requested resource does not exist.
+                status: 404
+                title: Resource not found
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`NOT_FOUND`: unknown token'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '409':
+          content:
+            application/problem+json:
+              examples:
+                CONCURRENT_MODIFICATION:
+                  description: CONCURRENT_MODIFICATION
+                  value:
+                    code: CONCURRENT_MODIFICATION
+                    status: 409
+                    title: Concurrent modification
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+                INVALID_STATE_TRANSITION:
+                  description: INVALID_STATE_TRANSITION
+                  value:
+                    code: INVALID_STATE_TRANSITION
+                    status: 409
+                    title: Invalid state transition
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+                SLOT_TAKEN:
+                  description: SLOT_TAKEN
+                  value:
+                    code: SLOT_TAKEN
+                    status: 409
+                    title: Time slot no longer available
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`SLOT_TAKEN`: no room at the new time (the reservation is unchanged); `INVALID_STATE_TRANSITION`:
+            the reservation can no longer be changed; `CONCURRENT_MODIFICATION`: it was changed meanwhile, retry'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '422':
+          content:
+            application/problem+json:
+              examples:
+                MODIFICATION_WINDOW_CLOSED:
+                  description: MODIFICATION_WINDOW_CLOSED
+                  value:
+                    code: MODIFICATION_WINDOW_CLOSED
+                    detail: This reservation can no longer be changed online. Please call the restaurant on +390212345678.
+                    restaurantPhone: '+390212345678'
+                    status: 422
+                    title: Changes no longer possible
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+                OUTSIDE_BOOKING_WINDOW:
+                  description: OUTSIDE_BOOKING_WINDOW
+                  value:
+                    bookingWindowDays: 60
+                    code: OUTSIDE_BOOKING_WINDOW
+                    lastBookableDate: '2027-01-17'
+                    status: 422
+                    title: Outside the booking window
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+                PARTY_SIZE_NOT_ALLOWED:
+                  description: PARTY_SIZE_NOT_ALLOWED
+                  value:
+                    code: PARTY_SIZE_NOT_ALLOWED
+                    maxPartySize: 10
+                    minPartySize: 1
+                    status: 422
+                    title: Party size not allowed
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+                SLOT_NOT_BOOKABLE:
+                  description: SLOT_NOT_BOOKABLE
+                  value:
+                    code: SLOT_NOT_BOOKABLE
+                    status: 422
+                    title: Time not bookable
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`MODIFICATION_WINDOW_CLOSED` (with `restaurantPhone`), `PARTY_SIZE_NOT_ALLOWED`, `OUTSIDE_BOOKING_WINDOW`
+            or `SLOT_NOT_BOOKABLE`'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '429':
+          content:
+            application/problem+json:
+              examples:
+                RATE_LIMITED:
+                  summary: Too many requests
+                  value:
+                    code: RATE_LIMITED
+                    detail: Too many requests. Please try again later.
+                    status: 429
+                    title: Too many requests
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`RATE_LIMITED`: too many requests; wait `Retry-After` seconds'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+            Retry-After:
+              $ref: '#/components/headers/Retry-After'
+        '500':
+          content:
+            application/problem+json:
+              examples:
+                INTERNAL_ERROR:
+                  summary: Internal error
+                  value:
+                    code: INTERNAL_ERROR
+                    detail: Something went wrong. Please try again later.
+                    status: 500
+                    title: Internal error
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`INTERNAL_ERROR`: unexpected failure; quote the `traceId` to support'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+      security: []
+      summary: Change time or party size
+      tags:
+      - Manage reservation
+  /api/v1/public/reservations/manage/{token}/cancel:
+    post:
+      description: 'Before the cutoff the status becomes `CANCELLED_BY_GUEST`, the tables are released and the guest and the
+        restaurant are notified. Idempotent: an already cancelled reservation answers `200` again, with no new e-mail. After
+        the cutoff: `422 CANCELLATION_WINDOW_CLOSED` with the restaurant phone in `restaurantPhone`. A reservation that cannot
+        be cancelled (seated, completed, ...) is `409 INVALID_STATE_TRANSITION`.'
+      operationId: cancelManagedReservation
+      parameters:
+      - description: 'Manage token: the last segment of the guest link `/r/{token}` received in the confirmation'
+        example: 3q2-7wEXAMPLEtokenEXAMPLEtokenEXAMPLE12
+        in: path
+        name: token
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              examples:
+                Cancelled:
+                  description: Cancelled
+                  value:
+                    area:
+                      id: 00000000-0000-4000-8000-0000000000b1
+                      kind: INDOOR
+                      name: Sala
+                    canCancel: false
+                    canModify: false
+                    changeDeadline: '2026-12-01T17:00:00Z'
+                    code: K7M2QX
+                    endAt: '2026-12-01T20:30:00Z'
+                    guestName: Mario Rossi
+                    holdExpiresAt: null
+                    id: 6f1c2a7e-8a7d-4c1e-9f62-2f4a3b1c9d10
+                    localEndAt: '2026-12-01T21:30:00+01:00'
+                    localStartAt: '2026-12-01T20:00:00+01:00'
+                    locale: it
+                    notes: Una persona celiaca
+                    partySize: 2
+                    restaurant:
+                      addressLine: Via Roma 1
+                      cancelCutoffMin: 120
+                      city: Milano
+                      email: info@sushi-ko.example
+                      logoUrl: https://cdn.example.com/logos/sushi-ko.webp
+                      name: Sushi Kō
+                      phone: '+390212345678'
+                      postalCode: '20121'
+                      slug: sushi-ko
+                      timezone: Europe/Rome
+                    startAt: '2026-12-01T19:00:00Z'
+                    status: CANCELLED_BY_GUEST
+                    timezone: Europe/Rome
+              schema:
+                $ref: '#/components/schemas/ManagedReservationResponse'
+          description: The cancelled reservation
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '404':
+          content:
+            application/problem+json:
+              example:
+                code: NOT_FOUND
+                detail: The requested resource does not exist.
+                status: 404
+                title: Resource not found
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`NOT_FOUND`: unknown token'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '409':
+          content:
+            application/problem+json:
+              example:
+                code: INVALID_STATE_TRANSITION
+                status: 409
+                title: Invalid state transition
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`INVALID_STATE_TRANSITION`: the reservation cannot be cancelled (seated, completed, ...)'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '422':
+          content:
+            application/problem+json:
+              example:
+                code: CANCELLATION_WINDOW_CLOSED
+                restaurantPhone: '+390212345678'
+                status: 422
+                title: Cancellation no longer possible
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`CANCELLATION_WINDOW_CLOSED` (with `restaurantPhone`)'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '429':
+          content:
+            application/problem+json:
+              examples:
+                RATE_LIMITED:
+                  summary: Too many requests
+                  value:
+                    code: RATE_LIMITED
+                    detail: Too many requests. Please try again later.
+                    status: 429
+                    title: Too many requests
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`RATE_LIMITED`: too many requests; wait `Retry-After` seconds'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+            Retry-After:
+              $ref: '#/components/headers/Retry-After'
+        '500':
+          content:
+            application/problem+json:
+              examples:
+                INTERNAL_ERROR:
+                  summary: Internal error
+                  value:
+                    code: INTERNAL_ERROR
+                    detail: Something went wrong. Please try again later.
+                    status: 500
+                    title: Internal error
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`INTERNAL_ERROR`: unexpected failure; quote the `traceId` to support'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+      security: []
+      summary: Cancel the reservation
+      tags:
+      - Manage reservation
+  /api/v1/public/restaurants/{slug}:
+    get:
+      description: |-
+        Returns what a guest needs before booking. 404 `NOT_FOUND` when the restaurant does not exist, was deleted or is not published. Errors (RFC 9457 problem, `code` is stable): `MISSING_API_KEY` / `INVALID_API_KEY` (401),
+        `ORIGIN_NOT_ALLOWED` / `KEY_TENANT_MISMATCH` (403), `RATE_LIMITED` (429).
+      operationId: getRestaurant
+      parameters:
+      - description: '`it` (default) or `en`: language of the texts'
+        example: en
+        in: header
+        name: Accept-Language
+        schema:
+          enum:
+          - it
+          - en
+          type: string
+      - description: URL slug of the restaurant
+        example: sushi-ko
+        in: path
+        name: slug
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              examples:
+                Sushi Kō:
+                  description: Sushi Kō
+                  value:
+                    address:
+                      city: Milano
+                      countryCode: IT
+                      line: Via Roma 1
+                      postalCode: '20121'
+                    bookableAreas:
+                    - id: 00000000-0000-4000-8000-0000000000b3
+                      kind: COUNTER
+                      name: Bancone
+                    - id: 00000000-0000-4000-8000-0000000000b1
+                      kind: INDOOR
+                      name: Sala
+                    bookingPolicyText: Tolleranza di 15 minuti. Per 6 o più persone è richiesta una carta a garanzia.
+                    bookingWindowDays: 60
+                    cancelCutoffMin: 120
+                    confirmationMode: AUTO
+                    contentLocale: it
+                    defaultLocale: it
+                    description: Omakase al bancone e cucina giapponese in sala.
+                    guarantee:
+                      currency: EUR
+                      minPartySize: 6
+                      noShowFeePerPersonCents: 2500
+                      required: true
+                    logoUrl: https://cdn.example.com/logos/sushi-ko.webp
+                    maxPartySize: 10
+                    minPartySize: 1
+                    name: Sushi Kō
+                    phone: '+390212345678'
+                    privacyPolicyUrl: https://holdmytable.it/privacy
+                    slug: sushi-ko
+                    supportedLocales:
+                    - it
+                    - en
+                    timezone: Europe/Rome
+              schema:
+                $ref: '#/components/schemas/RestaurantResponse'
+          description: The restaurant
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '401':
+          content:
+            application/problem+json:
+              examples:
+                INVALID_API_KEY:
+                  summary: Invalid API key
+                  value:
+                    code: INVALID_API_KEY
+                    detail: The API key is unknown, revoked or expired.
+                    status: 401
+                    title: Invalid API key
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+                MISSING_API_KEY:
+                  summary: API key missing
+                  value:
+                    code: MISSING_API_KEY
+                    detail: Send your API key in the X-Api-Key header.
+                    status: 401
+                    title: API key missing
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`MISSING_API_KEY`: no `X-Api-Key` header; `INVALID_API_KEY`: unknown, revoked or expired key'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '403':
+          content:
+            application/problem+json:
+              examples:
+                KEY_TENANT_MISMATCH:
+                  summary: Restaurant not allowed
+                  value:
+                    code: KEY_TENANT_MISMATCH
+                    detail: This key cannot access this restaurant.
+                    status: 403
+                    title: Restaurant not allowed
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+                ORIGIN_NOT_ALLOWED:
+                  summary: Origin not allowed
+                  value:
+                    code: ORIGIN_NOT_ALLOWED
+                    detail: This key cannot be used from this origin.
+                    status: 403
+                    title: Origin not allowed
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`ORIGIN_NOT_ALLOWED`: a browser key used from an origin it does not allow; `KEY_TENANT_MISMATCH`:
+            the restaurant belongs to another account'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '404':
+          content:
+            application/problem+json:
+              example:
+                code: NOT_FOUND
+                status: 404
+                title: Not found
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`NOT_FOUND`: unknown, deleted or unpublished restaurant'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '429':
+          content:
+            application/problem+json:
+              examples:
+                RATE_LIMITED:
+                  summary: Too many requests
+                  value:
+                    code: RATE_LIMITED
+                    detail: Too many requests. Please try again later.
+                    status: 429
+                    title: Too many requests
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`RATE_LIMITED`: too many requests; wait `Retry-After` seconds'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+            Retry-After:
+              $ref: '#/components/headers/Retry-After'
+        '500':
+          content:
+            application/problem+json:
+              examples:
+                INTERNAL_ERROR:
+                  summary: Internal error
+                  value:
+                    code: INTERNAL_ERROR
+                    detail: Something went wrong. Please try again later.
+                    status: 500
+                    title: Internal error
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`INTERNAL_ERROR`: unexpected failure; quote the `traceId` to support'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+      summary: Public information of a restaurant
+      tags:
+      - Restaurant
+  /api/v1/public/restaurants/{slug}/availability:
+    get:
+      description: |-
+        Slots of the service date for the party, each with the areas that have room. A slot is absent when it is too close to now (`min_advance_min`), overlaps existing reservations, would exceed the shift's covers limit, or belongs to a closed shift. Slots after midnight of a shift that crosses it belong to the date the shift starts on. `PENDING` and `AWAITING_CARD` reservations that have not expired hold their tables. Without `preferredArea` the counter is never offered; `preferredArea=COUNTER` considers only counter seats. When shifts overlap in time the same start can appear once per shift. Errors (RFC 9457 problem, `code` is stable): `MISSING_API_KEY` / `INVALID_API_KEY` (401),
+        `ORIGIN_NOT_ALLOWED` / `KEY_TENANT_MISMATCH` (403), `RATE_LIMITED` (429).
+      operationId: getAvailability
+      parameters:
+      - description: URL slug of the restaurant
+        example: sushi-ko
+        in: path
+        name: slug
+        required: true
+        schema:
+          type: string
+      - description: Restaurant-local service date
+        example: '2026-12-01'
+        in: query
+        name: date
+        required: true
+        schema:
+          format: date
+          type: string
+      - description: Number of guests
+        example: 2
+        in: query
+        name: partySize
+        required: true
+        schema:
+          format: int32
+          minimum: 1
+          type: integer
+      - description: '`INDOOR`, `OUTDOOR` or `COUNTER`'
+        example: COUNTER
+        in: query
+        name: preferredArea
+        required: false
+        schema:
+          type:
+          - string
+          - 'null'
+      responses:
+        '200':
+          content:
+            application/json:
+              examples:
+                Tuesday dinner:
+                  description: Tuesday dinner
+                  value:
+                    date: '2026-12-01'
+                    partySize: 2
+                    slots:
+                    - areas:
+                      - id: 00000000-0000-4000-8000-0000000000b1
+                        kind: INDOOR
+                        name: Sala
+                      durationMin: 90
+                      endAt: '2026-12-01T20:30:00+01:00'
+                      startAt: '2026-12-01T19:00:00+01:00'
+                      time: '19:00'
+                    - areas:
+                      - id: 00000000-0000-4000-8000-0000000000b1
+                        kind: INDOOR
+                        name: Sala
+                      durationMin: 90
+                      endAt: '2026-12-01T20:45:00+01:00'
+                      startAt: '2026-12-01T19:15:00+01:00'
+                      time: '19:15'
+                    timezone: Europe/Rome
+              schema:
+                $ref: '#/components/schemas/SlotsResponse'
+          description: Bookable slots; empty when none
+          headers:
+            Cache-Control:
+              description: '`max-age=15, private`'
+              schema:
+                example: max-age=15, private
+                type: object
+              style: simple
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '400':
+          content:
+            application/problem+json:
+              example:
+                code: VALIDATION_ERROR
+                errors:
+                - field: to
+                  message: the range must not exceed 62 days
+                status: 400
+                title: Validation error
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`VALIDATION_ERROR`: missing or malformed `date`, `partySize` or `preferredArea`'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '401':
+          content:
+            application/problem+json:
+              examples:
+                INVALID_API_KEY:
+                  summary: Invalid API key
+                  value:
+                    code: INVALID_API_KEY
+                    detail: The API key is unknown, revoked or expired.
+                    status: 401
+                    title: Invalid API key
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+                MISSING_API_KEY:
+                  summary: API key missing
+                  value:
+                    code: MISSING_API_KEY
+                    detail: Send your API key in the X-Api-Key header.
+                    status: 401
+                    title: API key missing
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`MISSING_API_KEY`: no `X-Api-Key` header; `INVALID_API_KEY`: unknown, revoked or expired key'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '403':
+          content:
+            application/problem+json:
+              examples:
+                KEY_TENANT_MISMATCH:
+                  summary: Restaurant not allowed
+                  value:
+                    code: KEY_TENANT_MISMATCH
+                    detail: This key cannot access this restaurant.
+                    status: 403
+                    title: Restaurant not allowed
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+                ORIGIN_NOT_ALLOWED:
+                  summary: Origin not allowed
+                  value:
+                    code: ORIGIN_NOT_ALLOWED
+                    detail: This key cannot be used from this origin.
+                    status: 403
+                    title: Origin not allowed
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`ORIGIN_NOT_ALLOWED`: a browser key used from an origin it does not allow; `KEY_TENANT_MISMATCH`:
+            the restaurant belongs to another account'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '404':
+          content:
+            application/problem+json:
+              example:
+                code: NOT_FOUND
+                status: 404
+                title: Not found
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`NOT_FOUND`: unknown, deleted or unpublished restaurant'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '422':
+          content:
+            application/problem+json:
+              examples:
+                OUTSIDE_BOOKING_WINDOW:
+                  description: OUTSIDE_BOOKING_WINDOW
+                  value:
+                    bookingWindowDays: 60
+                    code: OUTSIDE_BOOKING_WINDOW
+                    lastBookableDate: '2027-01-17'
+                    status: 422
+                    title: Outside the booking window
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+                PARTY_SIZE_NOT_ALLOWED:
+                  description: PARTY_SIZE_NOT_ALLOWED
+                  value:
+                    code: PARTY_SIZE_NOT_ALLOWED
+                    maxPartySize: 10
+                    minPartySize: 1
+                    status: 422
+                    title: Party size not allowed
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`PARTY_SIZE_NOT_ALLOWED` (with `minPartySize`, `maxPartySize`) or `OUTSIDE_BOOKING_WINDOW` (with `bookingWindowDays`,
+            `lastBookableDate`)'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '429':
+          content:
+            application/problem+json:
+              examples:
+                RATE_LIMITED:
+                  summary: Too many requests
+                  value:
+                    code: RATE_LIMITED
+                    detail: Too many requests. Please try again later.
+                    status: 429
+                    title: Too many requests
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`RATE_LIMITED`: too many requests; wait `Retry-After` seconds'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+            Retry-After:
+              $ref: '#/components/headers/Retry-After'
+        '500':
+          content:
+            application/problem+json:
+              examples:
+                INTERNAL_ERROR:
+                  summary: Internal error
+                  value:
+                    code: INTERNAL_ERROR
+                    detail: Something went wrong. Please try again later.
+                    status: 500
+                    title: Internal error
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`INTERNAL_ERROR`: unexpected failure; quote the `traceId` to support'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+      summary: Bookable times of a day
+      tags:
+      - Availability
+  /api/v1/public/restaurants/{slug}/availability/days:
+    get:
+      description: |-
+        For each date from `from` to `to` (62 days at most, both included) whether something can be booked for the party. Reasons: `CLOSED` (no shift that weekday or a closure), `FULL` (no slot has room, or none is left in the future), `OUT_OF_WINDOW` (past, or beyond `bookingWindowDays`). Out-of-window dates are reported, not rejected. Errors (RFC 9457 problem, `code` is stable): `MISSING_API_KEY` / `INVALID_API_KEY` (401),
+        `ORIGIN_NOT_ALLOWED` / `KEY_TENANT_MISMATCH` (403), `RATE_LIMITED` (429).
+      operationId: getAvailabilityDays
+      parameters:
+      - description: URL slug of the restaurant
+        example: sushi-ko
+        in: path
+        name: slug
+        required: true
+        schema:
+          type: string
+      - description: First date
+        example: '2026-12-01'
+        in: query
+        name: from
+        required: true
+        schema:
+          format: date
+          type: string
+      - description: Last date, at most 62 days from `from` included
+        example: '2026-12-31'
+        in: query
+        name: to
+        required: true
+        schema:
+          format: date
+          type: string
+      - description: Number of guests
+        example: 2
+        in: query
+        name: partySize
+        required: true
+        schema:
+          format: int32
+          minimum: 1
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              examples:
+                Christmas closure:
+                  description: Christmas closure
+                  value:
+                    days:
+                    - available: true
+                      date: '2026-12-23'
+                    - available: false
+                      date: '2026-12-24'
+                      reason: CLOSED
+                    - available: false
+                      date: '2026-12-25'
+                      reason: CLOSED
+                    - available: false
+                      date: '2026-12-26'
+                      reason: CLOSED
+                    - available: false
+                      date: '2027-03-01'
+                      reason: OUT_OF_WINDOW
+                    from: '2026-12-23'
+                    partySize: 2
+                    timezone: Europe/Rome
+                    to: '2026-12-27'
+              schema:
+                $ref: '#/components/schemas/DaysResponse'
+          description: One entry per date
+          headers:
+            Cache-Control:
+              description: '`max-age=15, private`'
+              schema:
+                example: max-age=15, private
+                type: object
+              style: simple
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '400':
+          content:
+            application/problem+json:
+              example:
+                code: VALIDATION_ERROR
+                errors:
+                - field: to
+                  message: the range must not exceed 62 days
+                status: 400
+                title: Validation error
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`VALIDATION_ERROR`: missing or malformed parameter, `to` before `from`, or a range over 62 days'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '401':
+          content:
+            application/problem+json:
+              examples:
+                INVALID_API_KEY:
+                  summary: Invalid API key
+                  value:
+                    code: INVALID_API_KEY
+                    detail: The API key is unknown, revoked or expired.
+                    status: 401
+                    title: Invalid API key
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+                MISSING_API_KEY:
+                  summary: API key missing
+                  value:
+                    code: MISSING_API_KEY
+                    detail: Send your API key in the X-Api-Key header.
+                    status: 401
+                    title: API key missing
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`MISSING_API_KEY`: no `X-Api-Key` header; `INVALID_API_KEY`: unknown, revoked or expired key'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '403':
+          content:
+            application/problem+json:
+              examples:
+                KEY_TENANT_MISMATCH:
+                  summary: Restaurant not allowed
+                  value:
+                    code: KEY_TENANT_MISMATCH
+                    detail: This key cannot access this restaurant.
+                    status: 403
+                    title: Restaurant not allowed
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+                ORIGIN_NOT_ALLOWED:
+                  summary: Origin not allowed
+                  value:
+                    code: ORIGIN_NOT_ALLOWED
+                    detail: This key cannot be used from this origin.
+                    status: 403
+                    title: Origin not allowed
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`ORIGIN_NOT_ALLOWED`: a browser key used from an origin it does not allow; `KEY_TENANT_MISMATCH`:
+            the restaurant belongs to another account'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '404':
+          content:
+            application/problem+json:
+              example:
+                code: NOT_FOUND
+                status: 404
+                title: Not found
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`NOT_FOUND`: unknown, deleted or unpublished restaurant'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '422':
+          content:
+            application/problem+json:
+              example:
+                code: PARTY_SIZE_NOT_ALLOWED
+                maxPartySize: 10
+                minPartySize: 1
+                status: 422
+                title: Party size not allowed
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`PARTY_SIZE_NOT_ALLOWED` (with `minPartySize`, `maxPartySize`)'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '429':
+          content:
+            application/problem+json:
+              examples:
+                RATE_LIMITED:
+                  summary: Too many requests
+                  value:
+                    code: RATE_LIMITED
+                    detail: Too many requests. Please try again later.
+                    status: 429
+                    title: Too many requests
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`RATE_LIMITED`: too many requests; wait `Retry-After` seconds'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+            Retry-After:
+              $ref: '#/components/headers/Retry-After'
+        '500':
+          content:
+            application/problem+json:
+              examples:
+                INTERNAL_ERROR:
+                  summary: Internal error
+                  value:
+                    code: INTERNAL_ERROR
+                    detail: Something went wrong. Please try again later.
+                    status: 500
+                    title: Internal error
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`INTERNAL_ERROR`: unexpected failure; quote the `traceId` to support'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+      summary: Calendar of available days
+      tags:
+      - Availability
+  /api/v1/public/restaurants/{slug}/reservations:
+    post:
+      description: |-
+        Books `startAt` (one of the slots of the availability API) for the party. The best table is assigned automatically: a single table with the fewest empty seats, else a combination of tables; the counter only with `preferredArea=COUNTER`. With `preferredArea` the reservation is placed in that kind of area or not at all. The status is `CONFIRMED`, or `PENDING` when the restaurant confirms by hand (`holdExpiresAt` tells when the request lapses). Browser keys (`pk_`) must send a captcha token in `X-Captcha-Token`. Send an `Idempotency-Key` to retry safely: a replay returns the same reservation (without `manageUrl`, which is returned once and sent by e-mail). The guest language is `locale`, else `Accept-Language`, else the restaurant default. Errors (RFC 9457 problem, `code` is stable): `MISSING_API_KEY` / `INVALID_API_KEY` (401),
+        `ORIGIN_NOT_ALLOWED` / `KEY_TENANT_MISMATCH` (403), `RATE_LIMITED` (429).
+      operationId: createReservation
+      parameters:
+      - description: URL slug of the restaurant
+        example: sushi-ko
+        in: path
+        name: slug
+        required: true
+        schema:
+          type: string
+      - description: 'Makes the request safe to retry: the same key with the same body within 24 hours returns the first response
+          (without `manageUrl`) instead of booking again; the same key with a different body is `IDEMPOTENCY_KEY_REUSED`.
+          8 to 128 characters; a random UUID per booking attempt is a good choice.'
+        example: b3a1c2d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d
+        in: header
+        name: Idempotency-Key
+        required: false
+        schema:
+          maxLength: 128
+          minLength: 8
+          type: string
+      - description: Captcha token solved by the guest; required with browser keys (`pk_`, `pf_`), not needed with secret
+          keys (`sk_`)
+        example: 0.AbCdEfGhIjKlMnOpQrStUvWxYz
+        in: header
+        name: X-Captcha-Token
+        required: false
+        schema:
+          type:
+          - string
+          - 'null'
+      - description: '`it` or `en`, used when the body has no `locale`'
+        example: en
+        in: header
+        name: Accept-Language
+        required: false
+        schema:
+          enum:
+          - it
+          - en
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReservationRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              examples:
+                Confirmed:
+                  description: Confirmed
+                  value:
+                    area:
+                      id: 00000000-0000-4000-8000-0000000000b1
+                      kind: INDOOR
+                      name: Sala
+                    code: K7M2QX
+                    endAt: '2026-12-01T20:30:00Z'
+                    holdExpiresAt: null
+                    id: 6f1c2a7e-8a7d-4c1e-9f62-2f4a3b1c9d10
+                    localEndAt: '2026-12-01T21:30:00+01:00'
+                    localStartAt: '2026-12-01T20:00:00+01:00'
+                    manageUrl: https://book.holdmytable.app/r/3q2-7wEXAMPLEtokenEXAMPLEtokenEXAMPLE12
+                    partySize: 2
+                    startAt: '2026-12-01T19:00:00Z'
+                    status: CONFIRMED
+                    timezone: Europe/Rome
+              schema:
+                $ref: '#/components/schemas/ReservationCreatedResponse'
+          description: Created
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '400':
+          content:
+            application/problem+json:
+              examples:
+                CAPTCHA_FAILED:
+                  description: CAPTCHA_FAILED
+                  value:
+                    code: CAPTCHA_FAILED
+                    status: 400
+                    title: Captcha failed
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+                VALIDATION_ERROR:
+                  description: VALIDATION_ERROR
+                  value:
+                    code: VALIDATION_ERROR
+                    errors:
+                    - field: guest.phone
+                      message: must be a phone number in E.164 format
+                    status: 400
+                    title: Validation error
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`VALIDATION_ERROR` (malformed body, invalid e-mail or E.164 phone, `privacyAccepted` not true, bad
+            `Idempotency-Key` length) or `CAPTCHA_FAILED`'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '401':
+          content:
+            application/problem+json:
+              examples:
+                INVALID_API_KEY:
+                  summary: Invalid API key
+                  value:
+                    code: INVALID_API_KEY
+                    detail: The API key is unknown, revoked or expired.
+                    status: 401
+                    title: Invalid API key
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+                MISSING_API_KEY:
+                  summary: API key missing
+                  value:
+                    code: MISSING_API_KEY
+                    detail: Send your API key in the X-Api-Key header.
+                    status: 401
+                    title: API key missing
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`MISSING_API_KEY`: no `X-Api-Key` header; `INVALID_API_KEY`: unknown, revoked or expired key'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '403':
+          content:
+            application/problem+json:
+              examples:
+                KEY_TENANT_MISMATCH:
+                  summary: Restaurant not allowed
+                  value:
+                    code: KEY_TENANT_MISMATCH
+                    detail: This key cannot access this restaurant.
+                    status: 403
+                    title: Restaurant not allowed
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+                ORIGIN_NOT_ALLOWED:
+                  summary: Origin not allowed
+                  value:
+                    code: ORIGIN_NOT_ALLOWED
+                    detail: This key cannot be used from this origin.
+                    status: 403
+                    title: Origin not allowed
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`ORIGIN_NOT_ALLOWED`: a browser key used from an origin it does not allow; `KEY_TENANT_MISMATCH`:
+            the restaurant belongs to another account'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '404':
+          content:
+            application/problem+json:
+              example:
+                code: NOT_FOUND
+                status: 404
+                title: Not found
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`NOT_FOUND`: unknown, deleted or unpublished restaurant'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '409':
+          content:
+            application/problem+json:
+              examples:
+                CONFLICT:
+                  description: CONFLICT
+                  value:
+                    code: CONFLICT
+                    status: 409
+                    title: Conflict
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+                SLOT_TAKEN:
+                  description: SLOT_TAKEN
+                  value:
+                    code: SLOT_TAKEN
+                    status: 409
+                    title: Time slot no longer available
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`SLOT_TAKEN`: no table or counter seats left at that time (in the preferred area, if any); `CONFLICT`:
+            the same `Idempotency-Key` is still being processed'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '422':
+          content:
+            application/problem+json:
+              examples:
+                IDEMPOTENCY_KEY_REUSED:
+                  description: IDEMPOTENCY_KEY_REUSED
+                  value:
+                    code: IDEMPOTENCY_KEY_REUSED
+                    status: 422
+                    title: Idempotency key reused
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+                OUTSIDE_BOOKING_WINDOW:
+                  description: OUTSIDE_BOOKING_WINDOW
+                  value:
+                    bookingWindowDays: 60
+                    code: OUTSIDE_BOOKING_WINDOW
+                    lastBookableDate: '2027-01-17'
+                    status: 422
+                    title: Outside the booking window
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+                PARTY_SIZE_NOT_ALLOWED:
+                  description: PARTY_SIZE_NOT_ALLOWED
+                  value:
+                    code: PARTY_SIZE_NOT_ALLOWED
+                    maxPartySize: 10
+                    minPartySize: 1
+                    status: 422
+                    title: Party size not allowed
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+                SLOT_NOT_BOOKABLE:
+                  description: SLOT_NOT_BOOKABLE
+                  value:
+                    code: SLOT_NOT_BOOKABLE
+                    status: 422
+                    title: Time not bookable
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`PARTY_SIZE_NOT_ALLOWED`, `OUTSIDE_BOOKING_WINDOW`, `SLOT_NOT_BOOKABLE` (too close to now, closed,
+            or not a slot time) or `IDEMPOTENCY_KEY_REUSED` (same key, different body)'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+        '429':
+          content:
+            application/problem+json:
+              examples:
+                RATE_LIMITED:
+                  summary: Too many requests
+                  value:
+                    code: RATE_LIMITED
+                    detail: Too many requests. Please try again later.
+                    status: 429
+                    title: Too many requests
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`RATE_LIMITED`: too many requests; wait `Retry-After` seconds'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+            Retry-After:
+              $ref: '#/components/headers/Retry-After'
+        '500':
+          content:
+            application/problem+json:
+              examples:
+                INTERNAL_ERROR:
+                  summary: Internal error
+                  value:
+                    code: INTERNAL_ERROR
+                    detail: Something went wrong. Please try again later.
+                    status: 500
+                    title: Internal error
+                    traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+                    type: about:blank
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: '`INTERNAL_ERROR`: unexpected failure; quote the `traceId` to support'
+          headers:
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimit-Reset'
+      summary: Create a reservation
+      tags:
+      - Reservations
+components:
+  headers:
+    RateLimit-Limit:
+      description: Requests allowed in the current window for this key and client IP.
+      schema:
+        example: 60
+        type: integer
+    RateLimit-Remaining:
+      description: Requests left in the current window.
+      schema:
+        example: 59
+        type: integer
+    RateLimit-Reset:
+      description: Seconds until the window resets and the full quota is available again.
+      schema:
+        example: 60
+        type: integer
+    Retry-After:
+      description: 'On `429`: seconds to wait before retrying.'
+      schema:
+        example: 30
+        type: integer
+    NoStore:
+      description: Always `no-store`.
+      schema:
+        type: string
+        example: no-store
+  schemas:
+    AddressResponse:
+      description: Postal address of the restaurant
+      properties:
+        city:
+          description: City
+          example: Milano
+          type: string
+        countryCode:
+          description: ISO 3166-1 alpha-2 country code
+          example: IT
+          type: string
+        line:
+          description: Street and number
+          example: Via Roma 1
+          type: string
+        postalCode:
+          description: Postal code
+          example: '20121'
+          type: string
+      type: object
+    BookableArea:
+      description: An area of the restaurant bookable online
+      properties:
+        id:
+          description: 'Area id: pass it nowhere, it only tells areas apart'
+          example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+          format: uuid
+          type: string
+        kind:
+          description: 'Kind of area: the value to send as `preferredArea`'
+          enum:
+          - INDOOR
+          - OUTDOOR
+          - COUNTER
+          example: INDOOR
+          type: string
+        name:
+          description: Display name
+          example: Sala
+          type: string
+      type: object
+    CreateReservationRequest:
+      description: A reservation request
+      properties:
+        guest:
+          $ref: '#/components/schemas/GuestRequest'
+          description: Who is booking
+        locale:
+          description: Language of the guest communications; overrides Accept-Language
+          enum:
+          - it
+          - en
+          pattern: it|en
+          type: string
+        notes:
+          description: Notes for the restaurant
+          example: Una persona celiaca
+          maxLength: 1000
+          minLength: 0
+          type: string
+        partySize:
+          description: Number of guests, within the restaurant's party size range
+          example: 2
+          format: int32
+          maximum: 100
+          minimum: 1
+          type: integer
+        preferredArea:
+          description: Area kind; without it the counter is never assigned
+          enum:
+          - INDOOR
+          - OUTDOOR
+          - COUNTER
+          pattern: INDOOR|OUTDOOR|COUNTER
+          type: string
+        privacyAccepted:
+          description: 'Must be true: the guest accepted the privacy notice'
+          example: true
+          type: boolean
+        startAt:
+          description: Start, one of the slots of the availability API
+          example: '2026-12-01T20:00:00+01:00'
+          format: date-time
+          type: string
+      required:
+      - guest
+      - partySize
+      - privacyAccepted
+      - startAt
+      type: object
+    DayResponse:
+      description: Whether a date can be booked
+      properties:
+        available:
+          description: True when at least one slot can be booked
+          type: boolean
+        date:
+          description: The date, restaurant-local
+          example: '2026-12-01'
+          format: date
+          type: string
+        reason:
+          description: Why the day cannot be booked; absent when available
+          enum:
+          - CLOSED
+          - FULL
+          - OUT_OF_WINDOW
+          type: string
+      type: object
+    DaysResponse:
+      description: Calendar of the available days of a range
+      properties:
+        days:
+          description: One entry per date, in order
+          items:
+            $ref: '#/components/schemas/DayResponse'
+          type: array
+        from:
+          description: First date of the range
+          example: '2026-12-01'
+          format: date
+          type: string
+        partySize:
+          description: The party size asked for
+          example: 2
+          format: int32
+          type: integer
+        timezone:
+          description: IANA time zone of the restaurant
+          example: Europe/Rome
+          type: string
+        to:
+          description: Last date of the range
+          example: '2026-12-31'
+          format: date
+          type: string
+      type: object
+    GuaranteeResponse:
+      description: 'Card guarantee policy: when required, the guest leaves a card and may be charged a no-show fee'
+      properties:
+        currency:
+          description: ISO 4217 currency of the fee
+          example: EUR
+          type: string
+        minPartySize:
+          description: Smallest party that needs the guarantee
+          example: 6
+          format: int32
+          type: integer
+        noShowFeePerPersonCents:
+          description: Largest no-show fee per guest, in cents; null when no fee is set
+          example: 2500
+          format: int32
+          type: integer
+        required:
+          description: True when a card must be left to book (from minPartySize guests up)
+          type: boolean
+      type: object
+    GuestRequest:
+      description: The guest who books
+      properties:
+        email:
+          description: 'Contact e-mail: the confirmation and the manage link are sent here'
+          example: mario.rossi@example.com
+          format: email
+          maxLength: 254
+          minLength: 0
+          type: string
+        fullName:
+          description: Name the reservation is under
+          example: Mario Rossi
+          maxLength: 120
+          minLength: 0
+          type: string
+        phone:
+          description: Mobile number in E.164 form, optional
+          example: '+393331234567'
+          pattern: \+[1-9][0-9]{6,14}
+          type: string
+      required:
+      - email
+      - fullName
+      type: object
+    ManagedReservationResponse:
+      description: A reservation seen through its magic link
+      properties:
+        area:
+          $ref: '#/components/schemas/ReservationArea'
+          description: Where the party is seated; null when no table was ever assigned
+        canCancel:
+          description: True while the guest may cancel
+          type: boolean
+        canModify:
+          description: True while the guest may change time or party size
+          type: boolean
+        changeDeadline:
+          description: From this instant the guest can no longer change or cancel online
+          example: '2026-12-01T17:00:00Z'
+          format: date-time
+          type: string
+        code:
+          description: Six-character code the guest quotes to the restaurant
+          example: K7M2QX
+          type: string
+        endAt:
+          description: End of the stay, UTC
+          example: '2026-12-01T20:30:00Z'
+          format: date-time
+          type: string
+        guestName:
+          description: Name the reservation is under
+          example: Mario Rossi
+          type: string
+        holdExpiresAt:
+          description: 'For `PENDING`: when the request lapses if the restaurant does not answer'
+          format: date-time
+          type: string
+        id:
+          description: Reservation id
+          example: 6f1c2a7e-8a7d-4c1e-9f62-2f4a3b1c9d10
+          format: uuid
+          type: string
+        localEndAt:
+          description: End of the stay in the restaurant time zone
+          example: '2026-12-01T21:30:00+01:00'
+          format: date-time
+          type: string
+        localStartAt:
+          description: Start in the restaurant time zone
+          example: '2026-12-01T20:00:00+01:00'
+          format: date-time
+          type: string
+        locale:
+          description: 'The guest''s language: the page and the e-mails use it'
+          enum:
+          - it
+          - en
+          example: it
+          type: string
+        notes:
+          description: The guest's notes for the restaurant
+          example: Una persona celiaca
+          type: string
+        partySize:
+          description: Number of guests
+          example: 2
+          format: int32
+          type: integer
+        restaurant:
+          $ref: '#/components/schemas/RestaurantInfo'
+          description: The restaurant, to contact it when the deadline has passed
+        startAt:
+          description: Start, UTC
+          example: '2026-12-01T19:00:00Z'
+          format: date-time
+          type: string
+        status:
+          description: Current status, e.g. `CONFIRMED`, `PENDING`, `CANCELLED_BY_GUEST`
+          example: CONFIRMED
+          type: string
+        timezone:
+          description: IANA time zone of the restaurant
+          example: Europe/Rome
+          type: string
+      type: object
+    ModifyReservationRequest:
+      description: 'The change to apply: at least one of the two fields'
+      properties:
+        partySize:
+          description: New number of guests; omit to keep the current one
+          example: 4
+          format: int32
+          maximum: 100
+          minimum: 1
+          type: integer
+        startAt:
+          description: New start, one of the slots of the availability API
+          example: '2026-12-01T20:30:00+01:00'
+          format: date-time
+          type: string
+      type: object
+    Problem:
+      additionalProperties: true
+      description: 'Error document (RFC 9457 `application/problem+json`). Some codes add properties, e.g. `minPartySize` and
+        `maxPartySize` for `PARTY_SIZE_NOT_ALLOWED`, `bookingWindowDays` and `lastBookableDate` for `OUTSIDE_BOOKING_WINDOW`,
+        `restaurantPhone` for the `*_WINDOW_CLOSED` codes. Manager-only codes add properties too: `missingSteps` for `ONBOARDING_INCOMPLETE`.'
+      properties:
+        code:
+          description: 'Stable, language-independent error code: branch on this, never on `title` or `detail`.'
+          enum:
+          - VALIDATION_ERROR
+          - INVALID_FILE
+          - CAPTCHA_FAILED
+          - UNAUTHORIZED
+          - INVALID_CREDENTIALS
+          - TOKEN_REUSED
+          - TOKEN_EXPIRED
+          - MISSING_API_KEY
+          - INVALID_API_KEY
+          - FORBIDDEN
+          - ORIGIN_NOT_ALLOWED
+          - KEY_TENANT_MISMATCH
+          - NOT_FOUND
+          - METHOD_NOT_ALLOWED
+          - NOT_ACCEPTABLE
+          - UNSUPPORTED_MEDIA_TYPE
+          - CONFLICT
+          - SLOT_TAKEN
+          - INVALID_STATE_TRANSITION
+          - CONCURRENT_MODIFICATION
+          - SLUG_TAKEN
+          - AREA_IN_USE
+          - TABLE_HAS_FUTURE_RESERVATIONS
+          - COMBINATION_CROSS_AREA
+          - COUNTER_NOT_COMBINABLE
+          - SEATINGS_OVERLAP
+          - SHIFT_OVERLAP
+          - IDEMPOTENCY_KEY_REUSED
+          - PARTY_SIZE_NOT_ALLOWED
+          - SLOT_NOT_BOOKABLE
+          - OUTSIDE_BOOKING_WINDOW
+          - MODIFICATION_WINDOW_CLOSED
+          - CANCELLATION_WINDOW_CLOSED
+          - NO_SHOW_FEE_NOT_ALLOWED
+          - PAYMENTS_NOT_ENABLED
+          - ONBOARDING_INCOMPLETE
+          - RATE_LIMITED
+          - INTERNAL_ERROR
+          type: string
+        detail:
+          description: Explanation, in the language of `Accept-Language`.
+          example: The request is not valid.
+          type: string
+        errors:
+          description: Invalid fields; present for `VALIDATION_ERROR` only.
+          items:
+            description: One invalid field of the request.
+            properties:
+              field:
+                description: Path of the invalid field, e.g. `guest.phone`.
+                example: guest.phone
+                type: string
+              message:
+                description: Why the value is not valid.
+                example: must be a phone number in E.164 format
+                type: string
+            required:
+            - field
+            - message
+            type: object
+          type: array
+        status:
+          description: HTTP status of the response.
+          example: 422
+          type: integer
+        title:
+          description: Short summary, in the language of `Accept-Language`.
+          example: Invalid request
+          type: string
+        traceId:
+          description: 'Correlation id of the request: quote it to support.'
+          example: 4bf92f3577b34da6a3ce929d0e0e4736
+          type: string
+        type:
+          description: Problem type URI; always `about:blank`.
+          example: about:blank
+          type: string
+      required:
+      - code
+      - status
+      - title
+      - traceId
+      type: object
+    ReservationArea:
+      description: The area the party is seated in
+      properties:
+        id:
+          description: Area id
+          example: 00000000-0000-4000-8000-0000000000b1
+          format: uuid
+          type: string
+        kind:
+          description: Kind of area
+          enum:
+          - INDOOR
+          - OUTDOOR
+          - COUNTER
+          type: string
+        name:
+          description: Display name
+          example: Sala
+          type: string
+      type: object
+    ReservationCreatedResponse:
+      description: The reservation just created
+      properties:
+        area:
+          $ref: '#/components/schemas/ReservationArea'
+          description: Where the party is seated
+        code:
+          description: Six-character code the guest quotes to the restaurant
+          example: K7M2QX
+          type: string
+        endAt:
+          description: End of the stay, UTC
+          example: '2026-12-01T20:30:00Z'
+          format: date-time
+          type: string
+        holdExpiresAt:
+          description: 'Only for PENDING: expiry of the request'
+          format: date-time
+          type: string
+        id:
+          description: Reservation id
+          example: 6f1c2a7e-8a7d-4c1e-9f62-2f4a3b1c9d10
+          format: uuid
+          type: string
+        localEndAt:
+          description: End of the stay in the restaurant time zone
+          example: '2026-12-01T21:30:00+01:00'
+          format: date-time
+          type: string
+        localStartAt:
+          description: Start in the restaurant time zone
+          example: '2026-12-01T20:00:00+01:00'
+          format: date-time
+          type: string
+        manageUrl:
+          description: Magic link with the manage token; only in the first response, never in replays
+          example: https://book.holdmytable.app/r/3q2-7wEXAMPLE
+          type: string
+        partySize:
+          description: Number of guests
+          example: 2
+          format: int32
+          type: integer
+        startAt:
+          description: Start, UTC
+          example: '2026-12-01T19:00:00Z'
+          format: date-time
+          type: string
+        status:
+          description: '`CONFIRMED`, or `PENDING` when the restaurant confirms by hand'
+          enum:
+          - CONFIRMED
+          - PENDING
+          type: string
+        timezone:
+          description: IANA time zone of the restaurant
+          example: Europe/Rome
+          type: string
+      type: object
+    RestaurantInfo:
+      properties:
+        addressLine:
+          description: Street and number
+          example: Via Roma 1
+          type: string
+        cancelCutoffMin:
+          description: Up to how many minutes before the start the guest can change or cancel online
+          example: 120
+          format: int32
+          type: integer
+        city:
+          description: City
+          example: Milano
+          type: string
+        email:
+          description: Contact e-mail
+          example: info@sushi-ko.example
+          type: string
+        logoUrl:
+          description: Absolute URL of the logo
+          example: https://cdn.example.com/logos/sushi-ko.webp
+          type: string
+        name:
+          description: Display name
+          example: Sushi Ko
+          type: string
+        phone:
+          description: Phone in E.164 form, to call after the deadline
+          example: '+390212345678'
+          type: string
+        postalCode:
+          description: Postal code
+          example: '20121'
+          type: string
+        slug:
+          description: URL slug
+          example: sushi-ko
+          type: string
+        timezone:
+          description: IANA time zone of the restaurant
+          example: Europe/Rome
+          type: string
+      type: object
+    RestaurantResponse:
+      description: What a guest needs to know before booking
+      properties:
+        address:
+          $ref: '#/components/schemas/AddressResponse'
+          description: Where the restaurant is
+        bookableAreas:
+          description: Areas a guest can book; `COUNTER` is the shared omakase counter
+          items:
+            $ref: '#/components/schemas/BookableArea'
+          type: array
+        bookingPolicyText:
+          description: Booking rules and payment policy, in contentLocale
+          type: string
+        bookingWindowDays:
+          description: How many days ahead a guest can book
+          example: 60
+          format: int32
+          type: integer
+        cancelCutoffMin:
+          description: Up to how many minutes before the start the guest can still change or cancel online
+          example: 120
+          format: int32
+          type: integer
+        confirmationMode:
+          description: '`AUTO`: the reservation is confirmed at once; `MANUAL`: it is a request the restaurant confirms (status
+            `PENDING` until then)'
+          enum:
+          - AUTO
+          - MANUAL
+          example: AUTO
+          type: string
+        contentLocale:
+          description: 'Language of the texts: the one asked for, or the restaurant''s default when that has none'
+          example: it
+          type: string
+        defaultLocale:
+          description: Language of the restaurant's own texts
+          example: it
+          type: string
+        description:
+          description: Presentation text, in contentLocale
+          type: string
+        guarantee:
+          $ref: '#/components/schemas/GuaranteeResponse'
+          description: Card guarantee policy
+        logoUrl:
+          description: Absolute URL of the logo
+          example: https://cdn.example.com/logos/sushi-ko.webp
+          type: string
+        maxPartySize:
+          description: Largest party that can book online
+          example: 10
+          format: int32
+          type: integer
+        minPartySize:
+          description: Smallest party that can book online
+          example: 1
+          format: int32
+          type: integer
+        name:
+          description: Display name
+          example: Sushi Kō
+          type: string
+        phone:
+          description: Phone in E.164 form
+          example: '+390212345678'
+          type: string
+        privacyPolicyUrl:
+          description: Privacy notice the guest accepts when booking; null when none is configured
+          example: https://holdmytable.it/privacy
+          type: string
+        slug:
+          description: URL slug, the restaurant id used in every path
+          example: sushi-ko
+          type: string
+        supportedLocales:
+          description: Languages the restaurant supports for guest communications
+          items:
+            type: string
+          type: array
+        timezone:
+          description: 'IANA time zone: all times of the restaurant are local to it'
+          example: Europe/Rome
+          type: string
+      type: object
+    SlotResponse:
+      properties:
+        areas:
+          description: Areas with room at this time
+          items:
+            $ref: '#/components/schemas/BookableArea'
+          type: array
+        durationMin:
+          description: Length of the stay in minutes
+          example: 90
+          format: int32
+          type: integer
+        endAt:
+          description: End of the stay
+          example: '2026-12-01T20:30:00+01:00'
+          format: date-time
+          type: string
+        startAt:
+          description: Start, with the restaurant's UTC offset
+          example: '2026-12-01T19:00:00+01:00'
+          format: date-time
+          type: string
+        time:
+          description: Restaurant-local wall-clock time
+          example: '19:00'
+          type: string
+      type: object
+    SlotsResponse:
+      description: Bookable start times of one service date
+      properties:
+        date:
+          description: The service date asked for
+          example: '2026-12-01'
+          format: date
+          type: string
+        partySize:
+          description: The party size asked for
+          example: 2
+          format: int32
+          type: integer
+        slots:
+          description: Bookable start times, in order; empty when none
+          items:
+            $ref: '#/components/schemas/SlotResponse'
+          type: array
+        timezone:
+          description: IANA time zone of the restaurant
+          example: Europe/Rome
+          type: string
+      type: object
+    Locale:
+      type: string
+      enum:
+      - it
+      - en
+    Email:
+      type: string
+      maxLength: 254
+      pattern: ^[^@\s]+@[^@\s]+\.[^@\s]+$
+      example: chef@example.com
+    StrongPassword:
+      type: string
+      format: password
+      description: Validated by `@StrongPassword` (length and character-class rules); violations are `400 VALIDATION_ERROR`.
+    Version:
+      type: integer
+      minimum: 0
+      description: Optimistic-locking version read from the resource; stale → `409 CONCURRENT_MODIFICATION`.
+    MessageResponse:
+      type: object
+      required:
+      - message
+      properties:
+        message:
+          type: string
+          description: Localized confirmation text.
+    RegisterRequest:
+      type: object
+      required:
+      - email
+      - password
+      - fullName
+      - restaurantName
+      properties:
+        email:
+          $ref: '#/components/schemas/Email'
+        password:
+          $ref: '#/components/schemas/StrongPassword'
+        fullName:
+          type: string
+          maxLength: 120
+        restaurantName:
+          type: string
+          maxLength: 120
+        locale:
+          allOf:
+          - $ref: '#/components/schemas/Locale'
+          default: it
+    VerifyEmailRequest:
+      type: object
+      required:
+      - token
+      properties:
+        token:
+          type: string
+          maxLength: 128
+    EmailRequest:
+      type: object
+      required:
+      - email
+      properties:
+        email:
+          $ref: '#/components/schemas/Email'
+    PasswordResetConfirmRequest:
+      type: object
+      required:
+      - token
+      - newPassword
+      properties:
+        token:
+          type: string
+          maxLength: 128
+        newPassword:
+          $ref: '#/components/schemas/StrongPassword'
+    LoginRequest:
+      type: object
+      required:
+      - email
+      - password
+      properties:
+        email:
+          type: string
+          maxLength: 254
+        password:
+          type: string
+          format: password
+          maxLength: 128
+    RefreshRequest:
+      type: object
+      properties:
+        refreshToken:
+          type: string
+          maxLength: 128
+          description: Required for non-web clients.
+    LogoutRequest:
+      type: object
+      properties:
+        refreshToken:
+          type: string
+          maxLength: 128
+          description: Required for non-web clients.
+        pushToken:
+          type: string
+          maxLength: 512
+          description: Push token to unregister.
+    TokenResponse:
+      type: object
+      required:
+      - accessToken
+      - tokenType
+      - expiresIn
+      properties:
+        accessToken:
+          type: string
+          description: JWT access token.
+        tokenType:
+          type: string
+          enum:
+          - Bearer
+        expiresIn:
+          type: integer
+          format: int64
+          description: Access-token lifetime in seconds.
+        refreshToken:
+          type: string
+          description: Omitted for web clients (cookie instead).
+    MeResponse:
+      type: object
+      required:
+      - id
+      - email
+      - locale
+      - emailVerified
+      - memberships
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        fullName:
+          type:
+          - string
+          - 'null'
+        locale:
+          $ref: '#/components/schemas/Locale'
+        emailVerified:
+          type: boolean
+        memberships:
+          type: array
+          items:
+            type: object
+            required:
+            - restaurantId
+            - restaurantName
+            - restaurantSlug
+            - role
+            properties:
+              restaurantId:
+                type: string
+                format: uuid
+              restaurantName:
+                type: string
+              restaurantSlug:
+                type: string
+              role:
+                type: string
+                enum:
+                - OWNER
+                - MANAGER
+                - STAFF
+    UpdateProfileRequest:
+      type: object
+      required:
+      - fullName
+      - locale
+      properties:
+        fullName:
+          type: string
+          maxLength: 120
+        locale:
+          $ref: '#/components/schemas/Locale'
+    ChangePasswordRequest:
+      type: object
+      required:
+      - currentPassword
+      - newPassword
+      properties:
+        currentPassword:
+          type: string
+          format: password
+          maxLength: 128
+        newPassword:
+          $ref: '#/components/schemas/StrongPassword'
+        refreshToken:
+          type: string
+          maxLength: 128
+          description: Session to keep (non-web clients).
+    ApiKeyKind:
+      type: string
+      enum:
+      - PUBLISHABLE
+      - SECRET
+      - PLATFORM
+      description: '`PLATFORM` is the platform-wide hosted-page key and cannot be created here.'
+    CreateApiKeyRequest:
+      type: object
+      required:
+      - name
+      - kind
+      properties:
+        name:
+          type: string
+          maxLength: 80
+        kind:
+          type: string
+          enum:
+          - PUBLISHABLE
+          - SECRET
+        allowedOrigins:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            maxLength: 255
+            example: https://www.example.com
+          description: Browser origins allowed to use a publishable key.
+    ApiKeyView:
+      type: object
+      required:
+      - id
+      - name
+      - kind
+      - prefix
+      - allowedOrigins
+      - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        kind:
+          $ref: '#/components/schemas/ApiKeyKind'
+        prefix:
+          type: string
+          description: Non-secret visible prefix
+          e.g. `pk_live_ab12`.: null
+        allowedOrigins:
+          type: array
+          items:
+            type: string
+        lastUsedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        expiresAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+    ApiKeyList:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiKeyView'
+    CreatedApiKeyResponse:
+      type: object
+      required:
+      - id
+      - name
+      - kind
+      - prefix
+      - allowedOrigins
+      - createdAt
+      - key
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        kind:
+          $ref: '#/components/schemas/ApiKeyKind'
+        prefix:
+          type: string
+        allowedOrigins:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+        key:
+          type: string
+          description: Full secret value. Shown once.
+    RotatedApiKeyResponse:
+      allOf:
+      - $ref: '#/components/schemas/CreatedApiKeyResponse'
+      - type: object
+        required:
+        - previousKeyId
+        - previousKeyExpiresAt
+        properties:
+          previousKeyId:
+            type: string
+            format: uuid
+          previousKeyExpiresAt:
+            type: string
+            format: date-time
+    ManagerRestaurantResponse:
+      type: object
+      required:
+      - id
+      - slug
+      - name
+      - timezone
+      - countryCode
+      - defaultLocale
+      - supportedLocales
+      - published
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        logoUrl:
+          type:
+          - string
+          - 'null'
+          format: uri
+        timezone:
+          type: string
+          example: Europe/Rome
+        phone:
+          type:
+          - string
+          - 'null'
+        email:
+          type:
+          - string
+          - 'null'
+        addressLine:
+          type:
+          - string
+          - 'null'
+        city:
+          type:
+          - string
+          - 'null'
+        postalCode:
+          type:
+          - string
+          - 'null'
+        countryCode:
+          type: string
+          example: IT
+        defaultLocale:
+          $ref: '#/components/schemas/Locale'
+        supportedLocales:
+          type: array
+          items:
+            $ref: '#/components/schemas/Locale'
+        published:
+          type: boolean
+        publishedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        version:
+          type: integer
+    UpdateRestaurantRequest:
+      type: object
+      required:
+      - name
+      - slug
+      - timezone
+      - countryCode
+      - defaultLocale
+      - supportedLocales
+      - version
+      properties:
+        name:
+          type: string
+          maxLength: 120
+        slug:
+          type: string
+          minLength: 3
+          maxLength: 63
+          pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+        timezone:
+          type: string
+          maxLength: 64
+          description: IANA zone id.
+        phone:
+          type:
+          - string
+          - 'null'
+          pattern: ^\+[1-9][0-9]{6,14}$
+        email:
+          type:
+          - string
+          - 'null'
+          maxLength: 254
+        addressLine:
+          type:
+          - string
+          - 'null'
+          maxLength: 200
+        city:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        postalCode:
+          type:
+          - string
+          - 'null'
+          maxLength: 20
+        countryCode:
+          type: string
+          pattern: ^[A-Z]{2}$
+        defaultLocale:
+          $ref: '#/components/schemas/Locale'
+        supportedLocales:
+          type: array
+          minItems: 1
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/Locale'
+        version:
+          $ref: '#/components/schemas/Version'
+    BookingSettingsResponse:
+      type: object
+      required:
+      - confirmationMode
+      - defaultDurationMin
+      - minPartySize
+      - maxPartySize
+      - bookingWindowDays
+      - minAdvanceMin
+      - cancelCutoffMin
+      - pendingTtlMin
+      - reminderChannels
+      - reminderOffsetsMin
+      - paymentPolicy
+      - noShowFeeCurrency
+      - guaranteeMinPartySize
+      - cardHoldMin
+      - version
+      properties:
+        confirmationMode:
+          type: string
+          enum:
+          - AUTO
+          - MANUAL
+        defaultDurationMin:
+          type: integer
+        minPartySize:
+          type: integer
+        maxPartySize:
+          type: integer
+        bookingWindowDays:
+          type: integer
+        minAdvanceMin:
+          type: integer
+        cancelCutoffMin:
+          type: integer
+        pendingTtlMin:
+          type: integer
+        reminderChannels:
+          type: array
+          items:
+            type: string
+            enum:
+            - EMAIL
+            - SMS
+            - WHATSAPP
+        reminderOffsetsMin:
+          type: array
+          items:
+            type: integer
+        paymentPolicy:
+          type: string
+          enum:
+          - NONE
+          - CARD_GUARANTEE
+        noShowFeeCents:
+          type:
+          - integer
+          - 'null'
+        noShowFeeCurrency:
+          type: string
+          example: EUR
+        guaranteeMinPartySize:
+          type: integer
+        cardHoldMin:
+          type: integer
+        version:
+          type: integer
+    UpdateBookingSettingsRequest:
+      type: object
+      required:
+      - confirmationMode
+      - defaultDurationMin
+      - minPartySize
+      - maxPartySize
+      - bookingWindowDays
+      - minAdvanceMin
+      - cancelCutoffMin
+      - pendingTtlMin
+      - reminderChannels
+      - reminderOffsetsMin
+      - paymentPolicy
+      - noShowFeeCurrency
+      - guaranteeMinPartySize
+      - cardHoldMin
+      - version
+      properties:
+        confirmationMode:
+          type: string
+          enum:
+          - AUTO
+          - MANUAL
+        defaultDurationMin:
+          type: integer
+          minimum: 15
+          maximum: 720
+        minPartySize:
+          type: integer
+          minimum: 1
+          maximum: 100
+        maxPartySize:
+          type: integer
+          minimum: 1
+          maximum: 100
+        bookingWindowDays:
+          type: integer
+          minimum: 1
+          maximum: 365
+        minAdvanceMin:
+          type: integer
+          minimum: 0
+          maximum: 10080
+        cancelCutoffMin:
+          type: integer
+          minimum: 0
+          maximum: 10080
+        pendingTtlMin:
+          type: integer
+          minimum: 5
+          maximum: 2880
+        reminderChannels:
+          type: array
+          maxItems: 3
+          items:
+            type: string
+            enum:
+            - EMAIL
+            - SMS
+            - WHATSAPP
+        reminderOffsetsMin:
+          type: array
+          maxItems: 3
+          items:
+            type: integer
+            minimum: 60
+            maximum: 20160
+        paymentPolicy:
+          type: string
+          enum:
+          - NONE
+          - CARD_GUARANTEE
+        noShowFeeCents:
+          type:
+          - integer
+          - 'null'
+          minimum: 100
+          maximum: 100000
+        noShowFeeCurrency:
+          type: string
+          pattern: ^[A-Z]{3}$
+        guaranteeMinPartySize:
+          type: integer
+          minimum: 1
+          maximum: 100
+        cardHoldMin:
+          type: integer
+          minimum: 5
+          maximum: 60
+        version:
+          $ref: '#/components/schemas/Version'
+    LogoResponse:
+      type: object
+      required:
+      - logoUrl
+      properties:
+        logoUrl:
+          type: string
+          format: uri
+    TranslationResponse:
+      type: object
+      required:
+      - locale
+      properties:
+        locale:
+          $ref: '#/components/schemas/Locale'
+        description:
+          type:
+          - string
+          - 'null'
+        bookingPolicyText:
+          type:
+          - string
+          - 'null'
+    UpdateTranslationRequest:
+      type: object
+      properties:
+        description:
+          type:
+          - string
+          - 'null'
+          maxLength: 2000
+        bookingPolicyText:
+          type:
+          - string
+          - 'null'
+          maxLength: 4000
+    OnboardingResponse:
+      type: object
+      required:
+      - complete
+      - steps
+      - missingSteps
+      - published
+      properties:
+        complete:
+          type: boolean
+        steps:
+          type: object
+          required:
+          - profile
+          - emailVerified
+          - hasTable
+          - hasShift
+          properties:
+            profile:
+              type: boolean
+            emailVerified:
+              type: boolean
+            hasTable:
+              type: boolean
+            hasShift:
+              type: boolean
+        missingSteps:
+          type: array
+          items:
+            type: string
+        published:
+          type: boolean
+        publishedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    AreaKind:
+      type: string
+      enum:
+      - INDOOR
+      - OUTDOOR
+      - COUNTER
+    TableKind:
+      type: string
+      enum:
+      - TABLE
+      - COUNTER
+    AreaResponse:
+      type: object
+      required:
+      - id
+      - name
+      - kind
+      - bookableOnline
+      - sortOrder
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        kind:
+          $ref: '#/components/schemas/AreaKind'
+        bookableOnline:
+          type: boolean
+        sortOrder:
+          type: integer
+        version:
+          type: integer
+    CreateAreaRequest:
+      type: object
+      required:
+      - name
+      - kind
+      properties:
+        name:
+          type: string
+          maxLength: 60
+        kind:
+          $ref: '#/components/schemas/AreaKind'
+        bookableOnline:
+          type: boolean
+        sortOrder:
+          type: integer
+    PatchAreaRequest:
+      type: object
+      required:
+      - version
+      properties:
+        name:
+          type: string
+          maxLength: 60
+          pattern: .*\S.*
+        kind:
+          $ref: '#/components/schemas/AreaKind'
+        bookableOnline:
+          type: boolean
+        sortOrder:
+          type: integer
+        version:
+          $ref: '#/components/schemas/Version'
+    TableResponse:
+      type: object
+      required:
+      - id
+      - areaId
+      - label
+      - kind
+      - shared
+      - minSeats
+      - maxSeats
+      - active
+      - sortOrder
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        areaId:
+          type: string
+          format: uuid
+        label:
+          type: string
+        kind:
+          $ref: '#/components/schemas/TableKind'
+        shared:
+          type: boolean
+          description: True for counters (seats shared by several parties).
+        minSeats:
+          type: integer
+        maxSeats:
+          type: integer
+        maxPartySize:
+          type:
+          - integer
+          - 'null'
+        active:
+          type: boolean
+        sortOrder:
+          type: integer
+        version:
+          type: integer
+    CreateTableRequest:
+      type: object
+      required:
+      - areaId
+      - label
+      - kind
+      - maxSeats
+      properties:
+        areaId:
+          type: string
+          format: uuid
+        label:
+          type: string
+          maxLength: 20
+        kind:
+          $ref: '#/components/schemas/TableKind'
+        minSeats:
+          type: integer
+          minimum: 1
+        maxSeats:
+          type: integer
+          minimum: 1
+          maximum: 200
+        maxPartySize:
+          type: integer
+          minimum: 1
+        active:
+          type: boolean
+        sortOrder:
+          type: integer
+    PatchTableRequest:
+      type: object
+      required:
+      - version
+      properties:
+        label:
+          type: string
+          maxLength: 20
+          pattern: .*\S.*
+        minSeats:
+          type: integer
+          minimum: 1
+        maxSeats:
+          type: integer
+          minimum: 1
+          maximum: 200
+        maxPartySize:
+          type: integer
+          minimum: 1
+        active:
+          type: boolean
+        sortOrder:
+          type: integer
+        version:
+          $ref: '#/components/schemas/Version'
+    CombinationResponse:
+      type: object
+      required:
+      - id
+      - name
+      - minSeats
+      - maxSeats
+      - active
+      - available
+      - tableIds
+      - sortOrder
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        minSeats:
+          type: integer
+        maxSeats:
+          type: integer
+        active:
+          type: boolean
+        available:
+          type: boolean
+          description: True when the combination and all its member tables are active.
+        tableIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        sortOrder:
+          type: integer
+        version:
+          type: integer
+    CreateCombinationRequest:
+      type: object
+      required:
+      - name
+      - minSeats
+      - maxSeats
+      - tableIds
+      properties:
+        name:
+          type: string
+          maxLength: 40
+        minSeats:
+          type: integer
+          minimum: 1
+        maxSeats:
+          type: integer
+          minimum: 1
+          maximum: 200
+        tableIds:
+          type: array
+          minItems: 2
+          items:
+            type: string
+            format: uuid
+        active:
+          type: boolean
+        sortOrder:
+          type: integer
+    PatchCombinationRequest:
+      type: object
+      required:
+      - version
+      properties:
+        name:
+          type: string
+          maxLength: 40
+          pattern: .*\S.*
+        minSeats:
+          type: integer
+          minimum: 1
+        maxSeats:
+          type: integer
+          minimum: 1
+          maximum: 200
+        tableIds:
+          type: array
+          minItems: 2
+          items:
+            type: string
+            format: uuid
+        active:
+          type: boolean
+        sortOrder:
+          type: integer
+        version:
+          $ref: '#/components/schemas/Version'
+    LocalTime:
+      type: string
+      pattern: ^\d{2}:\d{2}(:\d{2})?$
+      example: '19:30'
+    SeatingMode:
+      type: string
+      enum:
+      - ROLLING
+      - FIXED
+    ShiftResponse:
+      type: object
+      required:
+      - id
+      - name
+      - dayOfWeek
+      - start
+      - lastSeating
+      - crossesMidnight
+      - seatingMode
+      - seatings
+      - active
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        areaId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: Null = all areas.
+        name:
+          type: string
+        dayOfWeek:
+          type: integer
+          minimum: 1
+          maximum: 7
+        start:
+          $ref: '#/components/schemas/LocalTime'
+        lastSeating:
+          $ref: '#/components/schemas/LocalTime'
+        crossesMidnight:
+          type: boolean
+        seatingMode:
+          $ref: '#/components/schemas/SeatingMode'
+        slotInterval:
+          type:
+          - integer
+          - 'null'
+          description: Minutes between ROLLING slots.
+        seatings:
+          type: array
+          items:
+            $ref: '#/components/schemas/LocalTime'
+          description: FIXED seating times.
+        durationMin:
+          type:
+          - integer
+          - 'null'
+        maxCovers:
+          type:
+          - integer
+          - 'null'
+        active:
+          type: boolean
+        version:
+          type: integer
+    CreateShiftRequest:
+      type: object
+      required:
+      - name
+      - dayOfWeek
+      - start
+      - lastSeating
+      - seatingMode
+      properties:
+        areaId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        name:
+          type: string
+          maxLength: 40
+        dayOfWeek:
+          type: integer
+          minimum: 1
+          maximum: 7
+        start:
+          $ref: '#/components/schemas/LocalTime'
+        lastSeating:
+          $ref: '#/components/schemas/LocalTime'
+        seatingMode:
+          $ref: '#/components/schemas/SeatingMode'
+        slotInterval:
+          type: integer
+          description: Required for ROLLING.
+        seatings:
+          type: array
+          items:
+            $ref: '#/components/schemas/LocalTime'
+          description: Required for FIXED.
+        durationMin:
+          type: integer
+          minimum: 15
+          maximum: 720
+        maxCovers:
+          type: integer
+          minimum: 1
+        active:
+          type: boolean
+    PatchShiftRequest:
+      type: object
+      required:
+      - version
+      properties:
+        name:
+          type: string
+          maxLength: 40
+          pattern: .*\S.*
+        dayOfWeek:
+          type: integer
+          minimum: 1
+          maximum: 7
+        start:
+          $ref: '#/components/schemas/LocalTime'
+        lastSeating:
+          $ref: '#/components/schemas/LocalTime'
+        seatingMode:
+          $ref: '#/components/schemas/SeatingMode'
+        slotInterval:
+          type: integer
+        seatings:
+          type: array
+          items:
+            $ref: '#/components/schemas/LocalTime'
+        durationMin:
+          type: integer
+          minimum: 15
+          maximum: 720
+        maxCovers:
+          type: integer
+          minimum: 1
+        active:
+          type: boolean
+        version:
+          $ref: '#/components/schemas/Version'
+    ClosureResponse:
+      type: object
+      required:
+      - id
+      - dateFrom
+      - dateTo
+      - affectedReservations
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        dateFrom:
+          type: string
+          format: date
+        dateTo:
+          type: string
+          format: date
+        shiftId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: Null = whole day.
+        reason:
+          type:
+          - string
+          - 'null'
+        affectedReservations:
+          type: array
+          items:
+            type: string
+          description: Codes of reservations inside the closure.
+        version:
+          type: integer
+    CreateClosureRequest:
+      type: object
+      required:
+      - dateFrom
+      - dateTo
+      properties:
+        dateFrom:
+          type: string
+          format: date
+        dateTo:
+          type: string
+          format: date
+        shiftId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        reason:
+          type:
+          - string
+          - 'null'
+          maxLength: 200
+    PatchClosureRequest:
+      type: object
+      required:
+      - version
+      properties:
+        dateFrom:
+          type: string
+          format: date
+        dateTo:
+          type: string
+          format: date
+        reason:
+          type:
+          - string
+          - 'null'
+          maxLength: 200
+        version:
+          $ref: '#/components/schemas/Version'
+    ReservationStatus:
+      type: string
+      enum:
+      - AWAITING_CARD
+      - PENDING
+      - CONFIRMED
+      - SEATED
+      - COMPLETED
+      - NO_SHOW
+      - REJECTED
+      - EXPIRED
+      - CANCELLED_BY_GUEST
+      - CANCELLED_BY_RESTAURANT
+    ReservationSource:
+      type: string
+      enum:
+      - WIDGET
+      - HOSTED_PAGE
+      - API
+      - MANAGER
+    ReservationItem:
+      type: object
+      required:
+      - id
+      - code
+      - status
+      - source
+      - partySize
+      - startAt
+      - endAt
+      - guest
+      - tables
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          pattern: ^[ABCDEFGHJKMNPQRSTVWXYZ23456789]{6}$
+          example: K7MPQ2
+        status:
+          $ref: '#/components/schemas/ReservationStatus'
+        source:
+          $ref: '#/components/schemas/ReservationSource'
+        partySize:
+          type: integer
+        startAt:
+          type: string
+          format: date-time
+        endAt:
+          type: string
+          format: date-time
+        guest:
+          type: object
+          required:
+          - fullName
+          properties:
+            fullName:
+              type: string
+            email:
+              type:
+              - string
+              - 'null'
+            phone:
+              type:
+              - string
+              - 'null'
+        tables:
+          type: array
+          items:
+            type: object
+            required:
+            - id
+            - label
+            properties:
+              id:
+                type: string
+                format: uuid
+              label:
+                type: string
+        guestNotes:
+          type:
+          - string
+          - 'null'
+        internalNotes:
+          type:
+          - string
+          - 'null'
+        version:
+          type: integer
+    ReservationPage:
+      type: object
+      required:
+      - items
+      description: One page of a cursor-paginated list.
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReservationItem'
+        nextCursor:
+          type:
+          - string
+          - 'null'
+          description: Cursor of the next page; null on the last page.
+    ManagerCreateReservationRequest:
+      type: object
+      required:
+      - partySize
+      - guest
+      description: The guest needs at least `fullName` or `phone`.
+      properties:
+        startAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Required unless `walkIn` (a walk-in starts now).
+        partySize:
+          type: integer
+          minimum: 1
+          maximum: 100
+        guest:
+          type: object
+          properties:
+            fullName:
+              type:
+              - string
+              - 'null'
+              maxLength: 120
+            email:
+              type:
+              - string
+              - 'null'
+              format: email
+              maxLength: 254
+            phone:
+              type:
+              - string
+              - 'null'
+              pattern: ^\+[1-9][0-9]{6,14}$
+        preferredArea:
+          type:
+          - string
+          - 'null'
+          enum:
+          - INDOOR
+          - OUTDOOR
+          - COUNTER
+          - null
+        tableIds:
+          type:
+          - array
+          - 'null'
+          maxItems: 20
+          items:
+            type: string
+            format: uuid
+        walkIn:
+          type: boolean
+          default: false
+        force:
+          type: boolean
+          default: false
+        guestNotes:
+          type:
+          - string
+          - 'null'
+          maxLength: 1000
+        internalNotes:
+          type:
+          - string
+          - 'null'
+          maxLength: 2000
+        locale:
+          type:
+          - string
+          - 'null'
+          enum:
+          - it
+          - en
+          - null
+    ManagerUpdateReservationRequest:
+      type: object
+      required:
+      - version
+      properties:
+        version:
+          $ref: '#/components/schemas/Version'
+        startAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        partySize:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          maximum: 100
+        tableIds:
+          type:
+          - array
+          - 'null'
+          minItems: 1
+          maxItems: 20
+          items:
+            type: string
+            format: uuid
+        guestNotes:
+          type:
+          - string
+          - 'null'
+          maxLength: 1000
+        internalNotes:
+          type:
+          - string
+          - 'null'
+          maxLength: 2000
+        force:
+          type: boolean
+          default: false
+    ReservationActionRequest:
+      type: object
+      properties:
+        reason:
+          type:
+          - string
+          - 'null'
+          maxLength: 500
+        notifyGuest:
+          type:
+          - boolean
+          - 'null'
+          description: Default true for actions that notify the guest.
+    DashboardResponse:
+      type: object
+      required:
+      - date
+      - timezone
+      - generatedAt
+      - shifts
+      properties:
+        date:
+          type: string
+          format: date
+        timezone:
+          type: string
+        generatedAt:
+          type: string
+          format: date-time
+        shifts:
+          type: array
+          items:
+            type: object
+            required:
+            - reservations
+            - covers
+            - pending
+            - seated
+            - items
+            properties:
+              shiftId:
+                type:
+                - string
+                - 'null'
+                format: uuid
+                description: Null groups reservations outside any shift.
+              name:
+                type:
+                - string
+                - 'null'
+              areaId:
+                type:
+                - string
+                - 'null'
+                format: uuid
+              start:
+                type:
+                - string
+                - 'null'
+              lastSeating:
+                type:
+                - string
+                - 'null'
+              reservations:
+                type: integer
+              covers:
+                type: integer
+              pending:
+                type: integer
+              seated:
+                type: integer
+              items:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReservationItem'
+    CalendarResponse:
+      type: object
+      required:
+      - month
+      - timezone
+      - days
+      properties:
+        month:
+          type: string
+          example: 2026-12
+        timezone:
+          type: string
+        days:
+          type: array
+          items:
+            type: object
+            required:
+            - date
+            - reservations
+            - covers
+            - capacity
+            properties:
+              date:
+                type: string
+                format: date
+              reservations:
+                type: integer
+              covers:
+                type: integer
+              capacity:
+                type: integer
+              fillRatio:
+                type:
+                - number
+                - 'null'
+                description: covers / capacity; null when capacity is 0.
+  securitySchemes:
+    ApiKey:
+      description: 'API key of the restaurant account: `pk_...` (browser, origin-restricted), `pf_...` (hosted booking page)
+        or `sk_...` (server, secret). Missing: `401 MISSING_API_KEY`; unknown, revoked or expired: `401 INVALID_API_KEY`;
+        wrong origin: `403 ORIGIN_NOT_ALLOWED`.'
+      in: header
+      name: X-Api-Key
+      type: apiKey
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: 'Access token from `POST /api/v1/manager/auth/login` or `/refresh`, sent as `Authorization: Bearer <jwt>`.
+        Issuer `hold-my-table`, audience `hold-my-table-manager`; the tenant and role come only from the signed claims (`tid`,
+        role), never from the request. Missing, invalid or expired: `401 UNAUTHORIZED` with `WWW-Authenticate: Bearer`. Role
+        `OWNER` is required where stated; other roles (`MANAGER`, `STAFF`) get `403 FORBIDDEN`.'
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque cursor from the `nextCursor` of the previous page. Invalid → `400 VALIDATION_ERROR` (field `cursor`).
+      schema:
+        type: string
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Page size, 1–100. Out of range → `400 VALIDATION_ERROR` (field `limit`).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 50
+    XClient:
+      name: X-Client
+      in: header
+      required: false
+      description: '`web` makes the refresh token travel in the `refresh_token` cookie instead of the JSON body.'
+      schema:
+        type: string
+        enum:
+        - web
+    RefreshCookie:
+      name: refresh_token
+      in: cookie
+      required: false
+      description: 'Refresh token of web clients (`X-Client: web`). HttpOnly, Secure, SameSite=Strict, path `/api/v1/manager`.'
+      schema:
+        type: string
+  responses:
+    ValidationError:
+      description: '`VALIDATION_ERROR`: malformed JSON or invalid fields (see `errors`).'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Richiesta non valida
+            status: 400
+            detail: La richiesta contiene campi non validi.
+            code: VALIDATION_ERROR
+            traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            errors:
+            - field: partySize
+              message: must be greater than or equal to 1
+    Unauthorized:
+      description: '`UNAUTHORIZED`: missing, invalid or expired credentials.'
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+            example: Bearer
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: '`FORBIDDEN`: the caller''s role is not `OWNER`.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: '`NOT_FOUND`: unknown resource, or one of another tenant.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: '`CONFLICT`'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ConcurrentModification:
+      description: '`CONCURRENT_MODIFICATION`: `version` is stale; reload and retry.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    UnsupportedMediaType:
+      description: '`UNSUPPORTED_MEDIA_TYPE`'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    LinkExpired:
+      description: '`TOKEN_EXPIRED` (HTTP 410): the one-time link is unknown, expired or already used.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    AuthRateLimited:
+      description: '`RATE_LIMITED`: too many attempts for this IP or e-mail.'
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/Retry-After'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    InternalError:
+      description: '`INTERNAL_ERROR`: quote `traceId` to support.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Tokens:
+      description: Signed in.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+        Set-Cookie:
+          description: 'Only with `X-Client: web` — `refresh_token=…; Path=/api/v1/manager; HttpOnly; Secure; SameSite=Strict`, plus `refresh_token=; Path=/api/v1/manager/auth; Max-Age=0` to expire the cookie of the former path.'
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TokenResponse'

@@ -1,9 +1,228 @@
 # Architecture
 
+Last update: 2026-12-02. Scope: v1, a responsive web app (`docs/spec.md`).
+Related: ADR 001 (session tokens on the web), `docs/design/tokens.md`, `docs/design/review.md`.
+
+## Overview
+
+- Expo + React Native + TypeScript (strict), rendered on the web with React Native Web.
+  The code stays platform-neutral so that native builds can be added later; the few
+  web-only pieces live in `*.web.ts` files with a `*.native.ts` counterpart.
+- Expo Router (file-based routes in `app/`), TanStack Query for server state, a client
+  generated from `docs/api-contract/openapi.yaml` into `src/api/`.
+- `app/` only composes screens; logic lives in `src/features/<name>/`.
+
+```
+app/                      routes (composition only)
+src/api/                  generated client only (never edited by hand)
+src/features/
+  auth/                   session, login, register, verify e-mail, password reset, account;
+                          configures the generated client (base URL, X-Client, credentials,
+                          access token, 401 handling)
+  onboarding/             checklist, publish
+  today/                  dashboard (Oggi)
+  reservations/           list, detail, actions, new / edit, walk-in
+  calendar/               month view, selected day
+  floor/                  areas, tables, counter, combinations (Sala)
+  settings/               restaurant, rules, hours and closures, widget and API keys
+src/components/           shared UI, no API calls
+src/theme/                tokens, theme provider, breakpoints
+src/i18n/                 it / en strings, formatters
+```
+
+The route `/layout` and the screen "Sala" map to the feature `floor`, to avoid a clash
+with Expo Router's `_layout` files.
+
 ## Navigation
+
+### Route tree
+
+```
+app/
+  _layout.tsx                 providers, font loading, session bootstrap, launch screen
+  (auth)/
+    _layout.tsx               redirects to / when a session exists
+    login.tsx                 /login
+    register.tsx              /register
+    verify-email.tsx          /verify-email?token=
+    password-reset.tsx        /password-reset?token=
+  (app)/
+    _layout.tsx               session guard + AppShell (tab bar or sidebar)
+    index.tsx                 /                       Oggi
+    onboarding.tsx            /onboarding
+    reservations/
+      index.tsx               /reservations           list
+      new.tsx                 /reservations/new
+      [code]/index.tsx        /reservations/K7M2QX    detail
+      [code]/edit.tsx         /reservations/K7M2QX/edit
+    calendar.tsx              /calendar?month=2026-12
+    layout.tsx                /layout                 Sala
+    settings/
+      index.tsx               /settings
+      restaurant.tsx, rules.tsx, hours.tsx, widget.tsx, account.tsx
+  +not-found.tsx
+```
+
+### Guards
+
+- **Session bootstrap** (root layout): on load the app runs the silent refresh of ADR 001
+  and shows the launch screen until it answers. 200 → signed in; 401 → signed out;
+  network error → signed in state unknown, offline screen with retry.
+- **`(app)` guard:** no session → redirect to `/login?next=<current path>`; after login the
+  user returns to `next`. `(auth)` routes redirect signed-in users to `/`.
+- **Onboarding:** after login, if `GET /restaurant/onboarding` says `published: false`, the user
+  lands on `/onboarding`. The other tabs stay reachable; the checklist is not a hard wall.
+
+### Responsive shell
+
+`AppShell` reads the breakpoint from `src/theme` (`compact` < 1024 px, `expanded` ≥ 1024 px):
+
+| | compact | expanded |
+|---|---|---|
+| Main navigation | bottom tab bar (5 tabs) | left sidebar 240 px with user and logout |
+| Reservation detail | stack screen presented as a sheet | right side panel over the current page |
+| New reservation | stack screen | modal dialog |
+| Edit forms (table, shift, key, closure) | bottom sheet | centred dialog |
+| "+" new reservation | FAB above the tab bar | button in the page header |
+
+Detail, new and edit are real routes in both layouts, so reload, back and shared links work;
+only their presentation changes.
+
+### Reservation detail URL
+
+The manager API has no `GET /reservations/{id}`. The detail route uses the reservation
+**code** (`/reservations/K7M2QX`): the screen reads the reservation from the query cache when
+it was opened from a list, and otherwise loads it with `GET /reservations?q=<code>` and keeps
+the item whose `code` matches exactly. Actions and edits use the item's `id` and `version`.
+
+### URL state
+
+Filters and selections that a user may want to keep on reload or share live in search
+params: Prenotazioni `from`, `to`, `status`, `q`; Calendario `month`, `day`; Oggi `shift`.
+
 ## Server state
+
+- All server data goes through TanStack Query and the generated client. No direct `fetch`.
+- One file of query hooks per feature (`src/features/<name>/api.ts` or similar), exporting
+  hooks such as `useTodayDashboard`, `useReservations`, `useReservationAction`.
+- **Query keys** (stable, hierarchical):
+
+  | Key | Endpoint |
+  |-----|----------|
+  | `['me']` | `GET /me` |
+  | `['restaurant']`, `['restaurant','onboarding']`, `['restaurant','booking-settings']`, `['restaurant','translations',locale]` | restaurant endpoints |
+  | `['dashboard','today']` | `GET /dashboard/today` |
+  | `['reservations','list',filters]` | `GET /reservations` (infinite query, `nextCursor`) |
+  | `['reservations','byCode',code]` | `GET /reservations?q=code` |
+  | `['calendar',month]` | `GET /calendar` |
+  | `['areas']`, `['tables']`, `['combinations']`, `['shifts']`, `['closures']`, `['api-keys']` | layout, schedule and key endpoints |
+
+- **Freshness:** dashboard refetches every 30 s while the page is visible, and on focus and
+  reconnect; the other queries refetch on focus. `generatedAt` is shown as "Aggiornato alle …".
+- **Mutations:** reservation actions update the affected item in the dashboard and list caches
+  optimistically and roll back on error; on success they invalidate `dashboard`,
+  `reservations` and `calendar`. Settings, layout and schedule mutations are not optimistic
+  and invalidate their own key.
+- **Optimistic locking:** every `PUT`/`PATCH` sends the `version` read with the resource.
+- **No persistence of the query cache** across reloads: it holds guests' personal data and
+  must not be written to browser storage. Offline after a reload therefore shows the offline
+  state without data.
+- Lookups needed by several screens (`areas`, `tables`, `shifts`) are long-lived
+  (`staleTime` 5 min) and used to show "T3 · Sala" from `tables[].id` → `areaId` → area name.
+
 ## Local state
+
+- Component state (`useState`, `useReducer`) by default; React context only for app-wide
+  values: session, theme, breakpoint, locale. No global store library.
+- Form state stays inside the form; drafts are kept in memory so that a forced re-login
+  restores them (ADR 001). Unsaved-changes guard on navigation and on browser close.
+- Browser storage (`localStorage`) only for non-personal UI preferences, e.g. a manual theme
+  override. Never tokens, never guest data.
+
 ## Auth and token storage
+
+Defined by ADR 001; summary:
+
+- Web: access token in memory only; refresh token in the API's `HttpOnly` cookie; every
+  manager request sends `X-Client: web` with `credentials: 'include'`.
+- Session lifetime: access token 15 min; refresh on every page load, before `expiresIn`
+  elapses, on tab focus after a pause, and on any `401 UNAUTHORIZED`. The 30-day session is
+  sliding, so regular users never see Login. Login only after `401` on refresh
+  (`TOKEN_EXPIRED`, `TOKEN_REUSED`, `UNAUTHORIZED`).
+- Refresh is single-flight in a tab and coordinated across tabs (Web Locks + BroadcastChannel).
+- Logout and logout-all clear the in-memory token, the query cache, and notify other tabs.
+- **Role:** from `GET /me` → `memberships[].role`. v1 supports one restaurant per session; with
+  several memberships the app uses the one matching the token's tenant. Non-OWNER users get
+  the read-only mode of design review B6. The server is the authority (`403`); the UI only
+  hides what would fail.
+- Native (later): `expo-secure-store` behind the same `tokenStorage` interface.
+
 ## Error handling
+
+All API errors are RFC 9457 `Problem` documents; the app branches on `code`, never on text.
+
+| Case | Handling |
+|------|----------|
+| Network error, offline | `OfflineBanner`, cached data read-only, mutating actions disabled |
+| `400 VALIDATION_ERROR` | `errors[].field` mapped to form fields; otherwise a form-level message |
+| `401` | handled by the auth layer (refresh, retry once, then Login with `next`) |
+| `403 FORBIDDEN` | read-only notice; refetch `/me` in case the role changed |
+| `404 NOT_FOUND` | not-found state in the screen (deleted or other tenant) |
+| `409 CONCURRENT_MODIFICATION` | "Modificata da un altro dispositivo", reload the resource, keep the user's input when possible |
+| `409 SLOT_TAKEN`, `INVALID_STATE_TRANSITION` | explain and refetch |
+| `422` business rules (`SLOT_NOT_BOOKABLE`, `PARTY_SIZE_NOT_ALLOWED`, `OUTSIDE_BOOKING_WINDOW`) | explain; offer "Forza le regole" (`force`) where the API allows it |
+| `429 RATE_LIMITED` | wait `Retry-After`, tell the user |
+| `5xx`, unknown | generic error with "Riprova" and the `traceId` to quote |
+| Render error | error boundary per route with "Ricarica" |
+
+- Every `code` has an i18n message; unknown codes fall back to the generic one.
+- Toasts for action results ("Prenotazione confermata"), inline states for screen data.
+- Never log personal data or tokens. Crash reporting is a devops decision (not in v1 scope).
+
 ## Theme
+
+- `src/theme` implements `docs/design/tokens.md`: light and dark palettes, typography,
+  spacing, sizes, radii, motion. Components read tokens through `useTheme()`; no hard-coded
+  colours or sizes.
+- Colour scheme follows the system (`prefers-color-scheme`), with an optional manual override
+  stored locally.
+- Breakpoints: `useBreakpoint()` returns `compact` (< 1024) or `expanded` (≥ 1024).
+- Fonts (Alata, Instrument Sans, Spline Sans Mono) are bundled and loaded with `expo-font`
+  before the first render (devops task `docs/tasks/devops-fonts-icons.md`).
+- Text scales with browser zoom and text size; touch targets ≥ 44 px; visible focus ring on
+  web; reduced motion respected.
+- Shared components (design review, section 6): `StatusChip`, `SegmentedControl`, `Chip`,
+  `ReservationRow`, `KpiTile`, `BottomSheet`/`Dialog`, `SettingsRow`, `RequestCard`,
+  `CounterCard`, and the state components `LoadingState`, `ErrorState`, `EmptyState`,
+  `OfflineBanner`, `ReadOnlyNotice`.
+
 ## Infrastructure
+
+| Environment | Web app | API | Notes |
+|-------------|---------|-----|-------|
+| Local | `http://localhost:5173` (Expo web dev server) | `http://localhost:8080` | only origin allowed by the backend `local` profile; port 8081 is the backend actuator; test in Chrome or Firefox |
+| Production | `https://holdmytable.devarchitect.it/` | same origin, `/api/` | user's VPS, reverse proxy (nginx or Caddy) in front of the static web build and the backend |
+
+- Build: static web export of the Expo app, served by the reverse proxy, with a fallback to
+  the app for every route (direct load and reload).
+- API base URL: `http://localhost:8080` locally, the page origin in production. It is not a
+  secret; how it is injected is a devops choice.
+- HTTPS only outside local; CSP on the web host (recommended by ADR 001).
+- Backend settings: `CORS_ALLOWED_ORIGINS` and `MANAGER_APP_BASE_URL` set to
+  `https://holdmytable.devarchitect.it`.
+- CI, deployment and monitoring belong to the devops agent
+  (`docs/tasks/devops-web-hosting.md`).
+
+## Libraries
+
+Decided in ADR 002 (2026-12-02):
+
+| Topic | Choice |
+|-------|--------|
+| API client (`npm run api:generate`) | `openapi-typescript` generates types into `src/api/`; requests through `openapi-fetch` (middleware for ADR 001); hooks with `openapi-react-query` / `queryOptions` inside each feature |
+| Server state | `@tanstack/react-query` |
+| i18n | `i18next` + `react-i18next`, typed keys; dates and numbers formatted with `Intl` |
+| Dates and time zones | `date-fns` + `@date-fns/tz` (`TZDate` in `restaurant.timezone`) |
+| Forms | `react-hook-form` + `zod` + `@hookform/resolvers`; schemas per feature, mirroring contract limits |
+| Unit and component tests | Jest + React Native Testing Library; MSW with typed handlers from `openapi-msw` |
+| End-to-end tests | Playwright (Chromium, Firefox, WebKit, phone device profiles) |

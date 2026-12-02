@@ -1,6 +1,8 @@
-# <app name>
+# Hold My Table Manager app
 
-React Native mobile app (Expo, TypeScript) for <one-line purpose>.
+React Native mobile app (Expo, TypeScript) for restaurant owners and staff to
+manage incoming table reservations: bookings overview, table layout setup and a
+reservations calendar, replacing manual and phone-based booking.
 It connects to an existing backend that is NOT part of this repository.
 
 ## Language
@@ -11,7 +13,7 @@ It connects to an existing backend that is NOT part of this repository.
 - Start: npx expo start
 - Lint: npm run lint | Typecheck: npm run typecheck | Test: npm test
 - Single test file: npm test -- <path>
-- End-to-end: maestro test .maestro/
+- End-to-end (web, ADR 002): npx playwright test
 - Regenerate the API client: npm run api:generate
 
 ## Structure
@@ -39,7 +41,8 @@ It connects to an existing backend that is NOT part of this repository.
 - UI strings only from src/i18n/, never hard-coded in components.
 - Accessibility: accessibilityLabel on interactive elements without text,
   touch targets of at least 44 pt.
-- Access tokens only in expo-secure-store. Never log personal data.
+- Session tokens (ADR 001): web = access token in memory only, refresh token in the
+  API HttpOnly cookie; native = expo-secure-store. Never log personal data or tokens.
 
 ## Tests
 - TDD: test-engineer writes the tests before the implementation.

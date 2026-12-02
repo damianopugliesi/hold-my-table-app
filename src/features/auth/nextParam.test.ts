@@ -14,8 +14,9 @@
  *    or without search, hash or trailing slash): sending a signed-in user there would loop.
  *  - `safeNext(value: string | string[] | null | undefined): string`
  *      * Accepts only a same-app relative path: a string starting with exactly one "/" and
- *        not followed by another "/" or a backslash, with no control characters or whitespace
- *        anywhere (browsers strip tab/newline, which turns "/\t/evil" into "//evil").
+ *        not followed by another "/" or a backslash, with no control characters anywhere and no
+ *        whitespace in the path (browsers strip tab/newline, which turns "/\t/evil" into
+ *        "//evil"). Search and hash may contain spaces.
  *        Percent-encoded slashes/backslashes right after the first "/" are rejected too.
  *      * Path, search and hash are kept untouched.
  *      * Everything else (missing, empty, array, absolute URL, other scheme, protocol-relative,
@@ -80,6 +81,13 @@ describe("safeNext", () => {
   ])("keeps the same-app path %s", (value) => {
     expect(safeNext(value)).toBe(value);
   });
+
+  it.each(["/calendar?q=a b", "/calendar#a b", "/calendar?q=a b#c d"])(
+    "keeps spaces in the search or hash: %s",
+    (value) => {
+      expect(safeNext(value)).toBe(value);
+    },
+  );
 
   it.each([
     ["undefined", undefined],

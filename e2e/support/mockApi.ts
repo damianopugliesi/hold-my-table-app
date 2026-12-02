@@ -27,6 +27,11 @@
  *    ("METHOD url"). The fixture in ./fixtures.ts fails the test if `unhandled` or
  *    `violations` is not empty, so an endpoint the app starts calling is never silently
  *    ignored.
+ *  - Any request to an origin that is neither the app (`APP_ORIGIN`) nor the API (`API_ORIGIN`)
+ *    is ABORTED and recorded in `externalRequests` ("METHOD url"): it protects the tests when
+ *    `EXPO_PUBLIC_API_BASE_URL` points to a real backend or the app loads something from the
+ *    internet. The fixture fails the test if `externalRequests` is not empty. The catch-all is
+ *    registered before the API route, so the API route (registered later) wins on its origin.
  *  - `refreshCalls` counts every POST to refresh in this test (per `installMockApi` call).
  *  - `refreshDelayMs` (default 150) delays each refresh answer so simultaneous reloads really
  *    overlap.
@@ -71,6 +76,8 @@ export type MockApi = {
   readonly issuedAccessTokens: readonly string[];
   /** "METHOD url" of requests to the API origin nobody handles. */
   readonly unhandled: readonly string[];
+  /** "METHOD url" of requests to any origin other than the app and the API: aborted. */
+  readonly externalRequests: readonly string[];
   /** Contract violations by the app (e.g. missing X-Client). */
   readonly violations: readonly string[];
   /** The refresh token the browser must currently hold, or null (for debugging). */
@@ -80,8 +87,11 @@ export type MockApi = {
    * longer than `refreshDelayMs`). Call it before reloading a page on purpose: a reload while a
    * refresh is in flight loses the rotated token on the client, which a real server would also
    * punish with TOKEN_REUSED, and that is not what these tests are about.
+   * Rejects with `Error("mockApi.idle() timed out after <timeoutMs> ms ...")` when the mock is
+   * still not idle after `timeoutMs` (default 10 000), so a stuck refresh fails the test
+   * with a clear message instead of hanging until the test timeout.
    */
-  idle(quietMs?: number): Promise<void>;
+  idle(quietMs?: number, timeoutMs?: number): Promise<void>;
 };
 
 const CORS_HEADERS: Record<string, string> = {
@@ -147,6 +157,7 @@ export async function installMockApi(
   const revoked = new Set<number>();
   const issuedAccessTokens: string[] = [];
   const unhandled: string[] = [];
+  const externalRequests: string[] = [];
   const violations: string[] = [];
   let refreshCalls = 0;
   let reusedAnswers = 0;
@@ -305,6 +316,16 @@ export async function installMockApi(
     await route.fulfill(problem(501, "MOCK_NOT_IMPLEMENTED"));
   }
 
+  // Catch-all first (later routes win): anything that is neither the app nor the API is aborted.
+  await context.route(
+    (url) => url.origin !== APP_ORIGIN && url.origin !== API_ORIGIN,
+    async (route) => {
+      const request = route.request();
+      externalRequests.push(`${request.method()} ${request.url()}`);
+      await route.abort("blockedbyclient");
+    },
+  );
+
   // Everything on the API origin, so nothing can reach a real backend on port 8080.
   await context.route(`${API_ORIGIN}/**`, handle);
 
@@ -334,12 +355,19 @@ export async function installMockApi(
     },
     issuedAccessTokens,
     unhandled,
+    externalRequests,
     violations,
     get currentRefreshToken() {
       return currentRefreshToken;
     },
-    async idle(quietMs = 600) {
+    async idle(quietMs = 600, timeoutMs = 10_000) {
+      const startedAt = Date.now();
       while (inFlight > 0 || Date.now() - lastRefreshActivity < quietMs) {
+        if (Date.now() - startedAt >= timeoutMs) {
+          throw new Error(
+            `mockApi.idle() timed out after ${timeoutMs} ms: ${inFlight} refresh(es) still in flight, last refresh activity ${Date.now() - lastRefreshActivity} ms ago (quietMs ${quietMs})`,
+          );
+        }
         await new Promise((resolve) => setTimeout(resolve, 50));
       }
     },

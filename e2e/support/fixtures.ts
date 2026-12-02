@@ -4,7 +4,7 @@
  *
  *  - `api` (automatic): installs the mock API (./mockApi) on the test's context before the test
  *    runs, and after it fails the test if the app called an endpoint the mock does not know
- *    (`api.unhandled`) or broke the contract (`api.violations`).
+ *    (`api.unhandled`), reached another origin (`api.externalRequests`) or broke the contract (`api.violations`).
  *  - `signedIn` (option, default true): the context starts with a valid refresh cookie, so the
  *    silent refresh at load succeeds. `test.use({ signedIn: false })` gives a signed-out user.
  */
@@ -28,6 +28,10 @@ export const test = base.extend<Fixtures>({
       expect(api.unhandled, "API requests the mock does not handle").toEqual(
         [],
       );
+      expect(
+        api.externalRequests,
+        "requests to origins other than the app and the API (aborted)",
+      ).toEqual([]);
       expect(api.violations, "API contract violations by the app").toEqual([]);
     },
     { auto: true },

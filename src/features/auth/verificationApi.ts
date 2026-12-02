@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { apiClient } from "./apiClient";
 import { fieldErrors, parseRetryAfter } from "./rateLimit";
@@ -6,10 +6,12 @@ import { fieldErrors, parseRetryAfter } from "./rateLimit";
 export type VerificationFailure =
   | { kind: "rateLimited"; retryAfterSeconds: number }
   | { kind: "validation"; errors: { field: string; message: string }[] }
+  | { kind: "expired" }
+  | { kind: "invalid" }
   | { kind: "offline" }
   | { kind: "generic" };
 
-/** Thrown by the register and resend mutations; the screen maps `failure` to a message. */
+/** Thrown by the register, resend and verify mutations; the screen maps `failure` to a message. */
 export type VerificationError = Error & { failure: VerificationFailure };
 
 // A factory, not a class: `instanceof` is unreliable for Error subclasses once transpiled.
@@ -73,6 +75,22 @@ async function postResend(body: { email: string }): Promise<void> {
   if (!result.response.ok) throw failureFrom(result);
 }
 
+async function postVerify(body: { token: string }): Promise<void> {
+  let result;
+  try {
+    result = await apiClient.POST("/api/v1/manager/auth/verify-email", {
+      body,
+    });
+  } catch {
+    throw verificationError({ kind: "offline" });
+  }
+  const { status, ok } = result.response;
+  if (ok) return;
+  if (status === 410) throw verificationError({ kind: "expired" });
+  if (status === 400) throw verificationError({ kind: "invalid" });
+  throw verificationError({ kind: "generic" });
+}
+
 /** `POST /auth/register`: resolves on 201. Never touches the session. */
 export function useRegister() {
   return useMutation<void, VerificationError, RegisterBody>({
@@ -84,5 +102,18 @@ export function useRegister() {
 export function useResendVerification() {
   return useMutation<void, VerificationError, { email: string }>({
     mutationFn: postResend,
+  });
+}
+
+/** Lets the verify screen read the last outcome again after the URL clean-up remounts it. */
+export const VERIFY_EMAIL_MUTATION_KEY = ["verify-email"] as const;
+
+/** `POST /auth/verify-email`: resolves on 204 and refreshes `['me']` (the flag changed). */
+export function useVerifyEmail() {
+  const queryClient = useQueryClient();
+  return useMutation<void, VerificationError, { token: string }>({
+    mutationKey: VERIFY_EMAIL_MUTATION_KEY,
+    mutationFn: postVerify,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["me"] }),
   });
 }

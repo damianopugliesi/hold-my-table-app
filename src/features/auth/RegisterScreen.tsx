@@ -111,7 +111,7 @@ export function RegisterScreen() {
             if (Object.keys(next).length === 0) setFormFailure("generic");
             setServerErrors(next);
           } else {
-            setFormFailure(failure.kind);
+            setFormFailure(failure.kind === "offline" ? "offline" : "generic");
           }
         },
       },

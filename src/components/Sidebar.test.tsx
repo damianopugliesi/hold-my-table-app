@@ -75,9 +75,7 @@ describe("Sidebar", () => {
   it("is 240 px wide", async () => {
     await renderSidebar({ pathname: "/" });
     expect(sizes.sidebarWidth).toBe(240);
-    const style = StyleSheet.flatten(
-      screen.getByTestId("sidebar").props.style,
-    );
+    const style = StyleSheet.flatten(screen.getByTestId("sidebar").props.style);
     expect(style.width).toBe(sizes.sidebarWidth);
   });
 

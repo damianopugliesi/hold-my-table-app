@@ -22,6 +22,12 @@
  *  - `POST /api/v1/manager/auth/login` with `{ email, password }`: the fixed credentials
  *    `MOCK_EMAIL` / `MOCK_PASSWORD` -> 200 like refresh (new family); anything else -> 401
  *    `INVALID_CREDENTIALS`.
+ *  - `POST /api/v1/manager/auth/register` (task 02-06): always 201 `{ message }`; the JSON body is
+ *    recorded in `registerBodies`. A password equal to `MOCK_WEAK_PASSWORD` is answered 400
+ *    `VALIDATION_ERROR` with `errors: [{ field: 'password', message: MOCK_WEAK_PASSWORD_MESSAGE }]`
+ *    and is not recorded as success.
+ *  - `POST /api/v1/manager/auth/verify-email/resend` (task 02-06): always 202 `{ message }`; the
+ *    JSON body is recorded in `resendBodies`.
  *  - `POST /api/v1/manager/auth/logout`: revokes the family, expires the cookie, 204.
  *  - Any other request to the API origin is answered 501 and recorded in `unhandled`
  *    ("METHOD url"). The fixture in ./fixtures.ts fails the test if `unhandled` or
@@ -43,6 +49,8 @@ export const APP_ORIGIN = "http://localhost:5173";
 export const API_PREFIX = "/api/v1/manager";
 export const MOCK_EMAIL = "manager@example.test";
 export const MOCK_PASSWORD = "correct horse battery staple";
+export const MOCK_WEAK_PASSWORD = "weak";
+export const MOCK_WEAK_PASSWORD_MESSAGE = "password is too weak";
 
 export type MockApiOptions = {
   /** Start with a valid refresh cookie in the context (a user who signed in earlier). */
@@ -74,6 +82,10 @@ export type MockApi = {
   readonly reusedAnswers: number;
   /** Every access token handed out, to prove none ends up in browser storage. */
   readonly issuedAccessTokens: readonly string[];
+  /** JSON bodies of every accepted POST /auth/register (201). */
+  readonly registerBodies: readonly Record<string, unknown>[];
+  /** JSON bodies of every POST /auth/verify-email/resend. */
+  readonly resendBodies: readonly Record<string, unknown>[];
   /** "METHOD url" of requests to the API origin nobody handles. */
   readonly unhandled: readonly string[];
   /** "METHOD url" of requests to any origin other than the app and the API: aborted. */
@@ -159,6 +171,8 @@ export async function installMockApi(
   const unhandled: string[] = [];
   const externalRequests: string[] = [];
   const violations: string[] = [];
+  const registerBodies: Record<string, unknown>[] = [];
+  const resendBodies: Record<string, unknown>[] = [];
   let refreshCalls = 0;
   let reusedAnswers = 0;
   let currentRefreshToken: string | null = null;
@@ -295,6 +309,50 @@ export async function installMockApi(
       return;
     }
 
+    if (method === "POST" && path === `${API_PREFIX}/auth/register`) {
+      const body = request.postDataJSON() as Record<string, unknown>;
+      if (body.password === MOCK_WEAK_PASSWORD) {
+        await route.fulfill({
+          status: 400,
+          headers: {
+            ...CORS_HEADERS,
+            "content-type": "application/problem+json",
+          },
+          body: JSON.stringify({
+            type: "about:blank",
+            title: "VALIDATION_ERROR",
+            status: 400,
+            code: "VALIDATION_ERROR",
+            traceId: "mock-validation",
+            errors: [
+              { field: "password", message: MOCK_WEAK_PASSWORD_MESSAGE },
+            ],
+          }),
+        });
+        return;
+      }
+      registerBodies.push(body);
+      await route.fulfill({
+        status: 201,
+        headers: { ...CORS_HEADERS, "content-type": "application/json" },
+        body: JSON.stringify({ message: "ok" }),
+      });
+      return;
+    }
+
+    if (
+      method === "POST" &&
+      path === `${API_PREFIX}/auth/verify-email/resend`
+    ) {
+      resendBodies.push(request.postDataJSON() as Record<string, unknown>);
+      await route.fulfill({
+        status: 202,
+        headers: { ...CORS_HEADERS, "content-type": "application/json" },
+        body: JSON.stringify({ message: "ok" }),
+      });
+      return;
+    }
+
     if (method === "POST" && path === `${API_PREFIX}/auth/logout`) {
       const presented = await presentedCookie(headers);
       const fam =
@@ -354,6 +412,8 @@ export async function installMockApi(
       return reusedAnswers;
     },
     issuedAccessTokens,
+    registerBodies,
+    resendBodies,
     unhandled,
     externalRequests,
     violations,

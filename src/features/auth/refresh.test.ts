@@ -11,6 +11,11 @@
  *    stores `accessToken` with `expiresIn` in `tokenStore`. It never clears the store itself:
  *    the middleware does, with the matching reason. Concurrent callers share one in-flight
  *    promise; once it settles, the next call starts a new request.
+ *  - `refreshClient`  the openapi-fetch client refresh.ts uses. It is NOT `apiClient` (that would
+ *    create the cycle apiClient -> authMiddleware -> refresh -> apiClient): its own
+ *    `createClient<paths>` without the auth middleware, same config (base URL from
+ *    `getApiBaseUrl()`, `X-Client: web`, `credentials: 'include'`, lazy fetch wrapper).
+ *    Tests attach a spy middleware to it to observe the request credentials.
  *  - `setRefreshLock(lock: ((run: () => Promise<RefreshResult>) => Promise<RefreshResult>) | null): void`
  *    hook point for task 02-02 (cross-tab lock). When set, `refreshSession` calls
  *    `lock(run)` once per in-flight refresh and returns whatever it resolves to; `null`
@@ -20,7 +25,12 @@ import { HttpResponse, http as mswHttp } from "msw";
 
 import { server } from "@/test/server";
 
-import { setRefreshLock, refreshSession, type RefreshResult } from "./refresh";
+import {
+  refreshClient,
+  setRefreshLock,
+  refreshSession,
+  type RefreshResult,
+} from "./refresh";
 import { tokenStore } from "./tokenStore";
 
 const REFRESH_URL = "http://localhost:8080/api/v1/manager/auth/refresh";
@@ -70,7 +80,6 @@ describe("refreshSession", () => {
       }),
     );
     // MSW cannot see the credentials mode: observe it on the client request instead.
-    const { apiClient } = await import("./apiClient");
     let credentials: RequestCredentials | undefined;
     const spy = {
       onRequest({ request }: { request: Request }) {
@@ -78,12 +87,12 @@ describe("refreshSession", () => {
           credentials = request.credentials;
       },
     };
-    apiClient.use(spy);
+    refreshClient.use(spy);
 
     try {
       await refreshSession();
     } finally {
-      apiClient.eject(spy);
+      refreshClient.eject(spy);
     }
 
     expect(seen?.method).toBe("POST");
@@ -207,12 +216,26 @@ describe("refreshSession", () => {
   });
 
   describe("refresh lock hook (task 02-02)", () => {
-    it("runs in the tab by default, without navigator.locks", async () => {
-      const nav = globalThis as unknown as { navigator?: { locks?: unknown } };
-      expect(nav.navigator?.locks).toBeUndefined();
+    it("runs in the tab by default, never calling navigator.locks.request", async () => {
+      // Node exposes a real navigator.locks: stub it with a spy and restore it afterwards.
+      const request = jest.fn();
+      const nav = globalThis.navigator as unknown as { locks?: unknown };
+      const had = Object.prototype.hasOwnProperty.call(nav, "locks");
+      const original = Object.getOwnPropertyDescriptor(nav, "locks");
+      Object.defineProperty(nav, "locks", {
+        value: { request },
+        configurable: true,
+      });
       server.use(mswHttp.post(REFRESH_URL, () => tokens("in-tab")));
 
-      await expect(refreshSession()).resolves.toEqual({ kind: "ok" });
+      try {
+        await expect(refreshSession()).resolves.toEqual({ kind: "ok" });
+      } finally {
+        if (had && original) Object.defineProperty(nav, "locks", original);
+        else delete nav.locks;
+      }
+
+      expect(request).not.toHaveBeenCalled();
       expect(tokenStore.get()).toBe("in-tab");
     });
 

@@ -2,7 +2,7 @@
 
 - Chapter: 01-foundations
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: approved (2026-12-02)
+- Status: done (2026-12-02, reviewer approved)
 - Sources: `docs/design/tokens.md`, `docs/architecture.md` (Theme), `docs/spec.md`
   (Layouts and breakpoints)
 

@@ -24,6 +24,12 @@ Wire the root layout with fonts, theme, i18n and TanStack Query providers, and c
 
 `app/_layout.tsx` currently is the 01-01 placeholder (`<Slot/>`): replace it entirely.
 
+Fonts (01-02 review): load each weight file under the family names used in
+`src/theme/tokens.ts` (`Alata_400Regular`, `InstrumentSans_400Regular`, `InstrumentSans_500Medium`,
+`InstrumentSans_600SemiBold`, `SplineSansMono_500Medium`, `SplineSansMono_600SemiBold`). Tokens
+also set `fontWeight`: check on web that `PlaceholderScreen` text is not synthetically
+double-bolded; if it is, report it (do not change `tokens.ts` in this task).
+
 ### Base URL rule (from 01-01, `docs/architecture.md` Infrastructure)
 
 `EXPO_PUBLIC_API_BASE_URL` if set → `http://localhost:8080` when `__DEV__` →

@@ -10,6 +10,9 @@ const NO_AUTH_PATHS = [
   `${BASE}/register`,
   `${BASE}/verify-email`,
   `${BASE}/refresh`,
+  // Contract: `security: []`. Logout is best effort and never triggers a refresh or a retry.
+  `${BASE}/logout`,
+  `${BASE}/logout-all`,
 ];
 
 function isAuthEndpoint(request: Request): boolean {

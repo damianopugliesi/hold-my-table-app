@@ -20,16 +20,29 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
+/**
+ * True after a local `logout` clear until this tab stores a token itself: a refresh finishing in
+ * another tab must not bring the session back here (the other tabs get `signed-out` anyway).
+ */
+let ignoreRemoteTokens = false;
+let applyingRemote = false;
+
 function handleMessage(data: unknown): void {
   if (!isRecord(data)) return;
   if (
     data.type === 'token' &&
+    !ignoreRemoteTokens &&
     typeof data.accessToken === 'string' &&
     data.accessToken !== '' &&
     typeof data.expiresIn === 'number' &&
     Number.isFinite(data.expiresIn)
   ) {
-    tokenStore.set(data.accessToken, data.expiresIn);
+    applyingRemote = true;
+    try {
+      tokenStore.set(data.accessToken, data.expiresIn);
+    } finally {
+      applyingRemote = false;
+    }
   } else if (data.type === 'signed-out') {
     tokenStore.clear('remote');
   }
@@ -38,6 +51,11 @@ function handleMessage(data: unknown): void {
 if (channel) {
   channel.addEventListener('message', (event: MessageEvent<unknown>) => handleMessage(event.data));
   tokenStore.subscribe(({ token, reason }) => {
+    if (token !== null) {
+      if (!applyingRemote) ignoreRemoteTokens = false; // a local sign-in re-enables token messages
+      return;
+    }
+    if (reason === 'logout') ignoreRemoteTokens = true;
     if (token !== null || reason === null || reason === 'remote') return;
     const message: { type: 'signed-out'; reason: ClearReason } = { type: 'signed-out', reason };
     channel.postMessage(message);
@@ -54,7 +72,14 @@ function broadcastToken(): void {
 
 export function withRefreshLock(run: () => Promise<RefreshResult>): Promise<RefreshResult> {
   const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
-  if (!channel || !locks) return run();
+  if (!channel) return run();
+  if (!locks) {
+    // No mutex, but other tabs still learn about the new token.
+    return run().then((result) => {
+      if (result.kind === 'ok') broadcastToken();
+      return result;
+    });
+  }
 
   const before = tokenStore.get();
   return locks.request(LOCK_NAME, async (): Promise<RefreshResult> => {

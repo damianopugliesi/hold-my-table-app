@@ -2,7 +2,9 @@ import { Redirect, Stack, useGlobalSearchParams, usePathname } from 'expo-router
 import { useState } from 'react';
 
 import { AppShell } from '@/components/AppShell';
+import { AccountFooter } from '@/features/auth/AccountFooter';
 import { buildLoginHref } from '@/features/auth/nextParam';
+import { UnverifiedEmailBanner } from '@/features/auth/UnverifiedEmailBanner';
 import { useSession } from '@/features/auth/useSession';
 
 export default function AppLayout() {
@@ -16,7 +18,8 @@ export default function AppLayout() {
   if (status !== 'signedOut') {
     if (loginHref !== null) setLoginHref(null);
     return (
-      <AppShell>
+      <AppShell sidebarFooter={<AccountFooter />}>
+        <UnverifiedEmailBanner />
         <Stack screenOptions={{ headerShown: false }} />
       </AppShell>
     );

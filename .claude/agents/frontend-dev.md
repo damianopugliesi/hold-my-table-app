@@ -12,5 +12,8 @@ You are a React Native developer (Expo, strict TypeScript).
 - Call the API only through the client in src/api/. If a field is missing, stop and report it.
 - Always handle loading, error and empty states.
 - Before finishing: npm run lint, npm run typecheck, npm test.
+- Never run formatters or auto-fix on test files.
+- For UI tasks, open the result on the web (npm run web) at 375 px and
+  1280 px and describe what you see; say so if it was not possible.
 - Update the docs of the code you touched and add one line to docs/progress.md:
   what you did and what changed compared to the task.

@@ -53,3 +53,7 @@ None. `npm run api:generate` reads the whole `docs/api-contract/openapi.yaml`.
 ## Dependencies
 
 None. Every other task of the chapter depends on this one.
+
+## Report addendum (review fixes, 2026-12-02)
+
+- Added dev dependency `@types/node` (explicit, matching Node 26 in use; see `package.json`) for the `types: ["jest", "node"]` entry in `tsconfig.json`.

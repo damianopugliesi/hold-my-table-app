@@ -223,6 +223,12 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   keeps Node's `fetch` because jest-expo replaces it with native stubs that MSW cannot
   intercept. `openapi-typescript` needs an npm `overrides` entry in `package.json` (it declares
   a peer dependency on TypeScript 5, Expo SDK 58 uses 6).
+  Drop the override once `openapi-typescript` declares TypeScript 6 support.
+- Warning: `src/test/environment.js` requires a private jest-expo path
+  (`jest-expo/src/preset/nativeEnvironment`); re-check it on every jest-expo upgrade. Its
+  `customExportConditions` (`node`) apply to all packages in Jest, not only MSW.
+- The Playwright `webServer` runs `npm run web` with `CI=1`, so Expo never waits for a prompt
+  or opens a browser.
 - Web build output is `single` (one `index.html`, client-side routing), which gives the SPA
   fallback required above; the export command and hosting are chapter 06.
 - Fonts and icons: bundled packages `@expo-google-fonts/{alata,instrument-sans,spline-sans-mono}`,

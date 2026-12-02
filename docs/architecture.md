@@ -206,7 +206,28 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
 - Build: static web export of the Expo app, served by the reverse proxy, with a fallback to
   the app for every route (direct load and reload).
 - API base URL: `http://localhost:8080` locally, the page origin in production. It is not a
-  secret; how it is injected is a devops choice.
+  secret and needs no `.env` file. Injection rule, implemented once in `src/features/auth`
+  (task 01-05): use `process.env.EXPO_PUBLIC_API_BASE_URL` if it is set (native builds and
+  special cases); otherwise `http://localhost:8080` when `__DEV__` is true (Expo dev server,
+  `npm run web`); otherwise `window.location.origin` (static web export, same origin as the
+  API behind the reverse proxy). No value is committed.
+- Project setup (task 01-01): Expo SDK 58, Expo Router, TypeScript `strict`, path alias `@/`
+  for `src/`. Scripts: `start`, `web` (dev server on port 5173, `expo start --web --port 5173`),
+  `lint` (ESLint with `eslint-config-expo`), `typecheck` (`tsc --noEmit`), `test` (Jest with the
+  `jest-expo` preset, React Native Testing Library, MSW), `api:generate`
+  (`openapi-typescript docs/api-contract/openapi.yaml -o src/api/schema.d.ts`).
+  Playwright (`npx playwright test`, tests in `e2e/`) starts the web dev server itself and runs
+  on Chromium, Firefox, WebKit and an iPhone and an Android profile.
+- Test setup: MSW runs in Jest through `src/test/` (`setup.ts`, `server.ts`, typed `http`
+  factory from `openapi-msw`); unhandled requests fail the test. `src/test/environment.js`
+  keeps Node's `fetch` because jest-expo replaces it with native stubs that MSW cannot
+  intercept. `openapi-typescript` needs an npm `overrides` entry in `package.json` (it declares
+  a peer dependency on TypeScript 5, Expo SDK 58 uses 6).
+- Web build output is `single` (one `index.html`, client-side routing), which gives the SPA
+  fallback required above; the export command and hosting are chapter 06.
+- Fonts and icons: bundled packages `@expo-google-fonts/{alata,instrument-sans,spline-sans-mono}`,
+  `expo-font` and `@expo/vector-icons` (`MaterialIcons`, all 48 icon names used by the design
+  exist); loading is done in the root layout (task 01-05).
 - HTTPS only outside local; CSP on the web host (recommended by ADR 001).
 - Backend settings: `CORS_ALLOWED_ORIGINS` and `MANAGER_APP_BASE_URL` set to
   `https://holdmytable.devarchitect.it`.

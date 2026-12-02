@@ -3,7 +3,7 @@
 - Owner: devops agent
 - Requested by: lead, 2026-12-02
 - Source: `docs/design/review.md` (m15), `docs/design/tokens.md` (Typography)
-- Status: open
+- Status: packages installed and coverage checked (2026-12-02); font loading belongs to task 01-05
 
 ## Context
 
@@ -48,6 +48,25 @@ Material Symbols package) before adding a new dependency. One icon set only.
 - Icon coverage report attached to this task.
 - Lint, typecheck and tests green.
 - New dependencies listed in the task report.
+
+## Icon coverage report (2026-12-02)
+
+Checked against the glyph map of `@expo/vector-icons` 15.1.1 (`MaterialIcons`), with `_`
+replaced by `-`: all 48 names of the list are present, none is missing (including
+`table-restaurant`, `countertops`, `nights-stay`, `how-to-reg`, `hourglass-top`). No substitute
+icon and no extra package are needed.
+
+Note for the design: `MaterialIcons` is the filled "Material Icons" family, not the
+"Material Symbols Outlined" variant used by the Stitch export; the glyph names match but some
+shapes are heavier. If the outlined look is required, that is a design decision (a dedicated
+package would be a new dependency, to be proposed first).
+
+## Installed (versions from `npx expo install`, SDK 58)
+
+`expo-font` ~58.0.12, `@expo-google-fonts/alata` ^0.4.1, `@expo-google-fonts/instrument-sans`
+^0.4.2, `@expo-google-fonts/spline-sans-mono` ^0.4.2, `@expo/vector-icons` ^15.0.2 (declared
+explicitly in `package.json`; resolved 15.1.1). Font loading code (and the launch loading
+state) is task 01-05, not done here.
 
 ## Related, not part of this task
 

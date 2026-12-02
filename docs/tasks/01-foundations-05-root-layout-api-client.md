@@ -2,7 +2,7 @@
 
 - Chapter: 01-foundations
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: approved (2026-12-02)
+- Status: done (2026-12-02, reviewer approved)
 - Sources: `docs/architecture.md` (Route tree, Server state, Auth and token storage,
   Infrastructure), `docs/adr/001-web-session-token-storage.md`, `docs/tasks/devops-fonts-icons.md`
 

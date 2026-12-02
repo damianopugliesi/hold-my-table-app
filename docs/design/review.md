@@ -233,12 +233,15 @@ tokens, no shadows. Deviations and duplicates:
 | B5 | Standard state patterns | approve the set in B5 | Accepted (recommendation), 2026-11-30 |
 | B6 | Non-OWNER roles | read-only mode | Accepted (recommendation), 2026-11-30 |
 | B7 | Settings navigation | list + stack | Accepted (recommendation), 2026-11-30 |
-| B8 | Tablet / desktop scope | phone-only v1 | Accepted (recommendation), 2026-11-30 |
+| B8 | Tablet / desktop scope | phone-only v1 | **Changed 2026-12-02:** v1 is a responsive web app (no store release); compact layout < 1024 px from the mobile files, expanded layout ≥ 1024 px from the desktop files. See `docs/spec.md`. |
 
 ### Consequences of the decisions
 
 - B1: follow-up ADR proposal for a manager availability endpoint (`GET /api/v1/manager/availability`).
 - B2: follow-up ADR proposal for `createdAt` and reservation history (feature 7, "storico delle azioni").
 - B3, B4: optional ADRs if the area filter, sorting or notification preferences are wanted later.
-- B8: phone-only v1, so M3 (day navigation) and M20 (restaurant switcher) are out of scope;
-  `docs/spec.md` must state it.
+- B8 (changed 2026-12-02): v1 is web-only and responsive, so the desktop files are in scope.
+  M3 (day navigation) and M20 (restaurant switcher) are resolved with their proposed
+  alternatives: both out of v1, as stated in `docs/spec.md`. Native conventions in M14
+  (FAB on iOS) and M12 (48 dp on Android) apply only to a later native build; on the web the
+  touch target is 44 px and the "+" stays a FAB below 1024 px, a header button above.

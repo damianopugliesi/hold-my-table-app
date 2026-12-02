@@ -1,0 +1,7 @@
+{
+  "index": { "title": "Settings" },
+  "restaurant": { "title": "Restaurant" },
+  "rules": { "title": "Booking rules" },
+  "hours": { "title": "Hours and closures" },
+  "account": { "title": "Account" }
+}

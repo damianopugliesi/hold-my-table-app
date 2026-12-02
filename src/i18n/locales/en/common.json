@@ -1,0 +1,22 @@
+{
+  "nav": {
+    "today": "Today",
+    "floor": "Floor",
+    "settings": "Settings",
+    "onboarding": "Onboarding"
+  },
+  "state": {
+    "loading": "Loading",
+    "error": "Something went wrong",
+    "retry": "Retry",
+    "traceId": "Error code",
+    "empty": "Nothing to show",
+    "offline": "You are offline. Some features are unavailable.",
+    "readOnly": "Only the owner can make changes"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "message": "The page you are looking for does not exist.",
+    "home": "Back to home"
+  }
+}

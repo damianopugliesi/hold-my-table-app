@@ -81,7 +81,11 @@ translates its title and renders `PlaceholderScreen`.
 
 - **Session bootstrap** (root layout): on load the app runs the silent refresh of ADR 001
   and shows the launch screen until it answers. 200 → signed in; 401 → signed out;
-  network error → signed in state unknown, offline screen with retry.
+  network error → signed in state unknown, offline screen with retry. `SessionProvider`
+  (`src/features/auth`) holds `status` (`checking`, `signedIn`, `signedOut`, `offline`) and
+  `signOutReason`, refreshes the token 60 s before it expires and, on web, when the tab becomes
+  visible or focused with an expired or about-to-expire token; any sign-out clears the
+  QueryClient cache. `SessionGate` shows the launch or offline screen and otherwise the routes.
 - **`(app)` guard:** no session → redirect to `/login?next=<current path>`; after login the
   user returns to `next`. `(auth)` routes redirect signed-in users to `/`.
 - **Onboarding:** after login, if `GET /restaurant/onboarding` says `published: false`, the user
@@ -222,8 +226,8 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
 - Fonts (Alata, Instrument Sans, Spline Sans Mono) are bundled and loaded with `expo-font`
   in `app/_layout.tsx`, one file per weight under the family names used in
   `src/theme/tokens.ts` (e.g. `InstrumentSans_600SemiBold`); until they load the root layout
-  renders an empty, token-styled launch view. A font loading error is not handled yet
-  (chapter 02).
+  renders `LaunchScreen` (token-styled, system fonts, app name from i18n). A font loading
+  error does not block the app: the layout continues with the fallback system fonts.
 - Text scales with browser zoom and text size; touch targets ≥ 44 px (`sizes.touchTarget`:
   44 on iOS and web, 48 on Android); visible focus ring on web (browser default
   `:focus-visible`, no token, ADR 004); reduced motion respected.

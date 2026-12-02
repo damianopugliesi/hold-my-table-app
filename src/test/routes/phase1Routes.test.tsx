@@ -18,7 +18,11 @@
 import { act, renderRouter, screen } from "expo-router/testing-library";
 import { Dimensions } from "react-native";
 
-import { mockRefreshSignedIn, sessionReady } from "@/test/sessionHandlers";
+import {
+  mockRefreshSignedIn,
+  mockRefreshSignedOut,
+  sessionReady,
+} from "@/test/sessionHandlers";
 
 jest.mock("expo-font", () => ({
   ...jest.requireActual("expo-font"),
@@ -62,6 +66,8 @@ describe("phase 1 routes", () => {
 
   describe.each([...authRoutes, ...appRoutes])("%s", (url, title) => {
     it(`shows "${title}"`, async () => {
+      // (auth) routes are for signed-out users (02-04 guard), (app) routes for signed-in ones.
+      if (authRoutes.some(([authUrl]) => authUrl === url)) mockRefreshSignedOut();
       await renderRouter("./app", { initialUrl: url });
       await sessionReady();
       expect(screen.getByRole("header", { name: title })).toBeTruthy();
@@ -69,6 +75,8 @@ describe("phase 1 routes", () => {
   });
 
   describe.each(authRoutes)("%s (auth)", (url) => {
+    beforeEach(() => mockRefreshSignedOut());
+
     it("renders without the shell", async () => {
       await renderRouter("./app", { initialUrl: url });
       await sessionReady();

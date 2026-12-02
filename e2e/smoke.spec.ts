@@ -1,9 +1,10 @@
 /**
  * Task 01-07 smoke tests (web, ADR 002). Assumes the (app) shell exposes testIDs "tab-bar" and
  * "sidebar" (RNW renders them as data-testid) and that `/` is the Oggi placeholder inside the
- * shell. Chapter 02 guards may redirect `/`; these tests then need a session fixture.
+ * shell. Chapter 02 guards redirect `/` for signed-out users: these tests run with the signed-in
+ * fixture (e2e/support/fixtures.ts, mocked API with a valid refresh cookie).
  */
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/fixtures";
 
 test.describe("compact (375 px)", () => {
   test.use({ viewport: { width: 375, height: 800 } });

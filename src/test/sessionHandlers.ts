@@ -19,6 +19,27 @@ export function mockRefreshSignedIn(): void {
   );
 }
 
+/** Answers the silent refresh with 401: the user is signed out, (auth) routes stay reachable. */
+export function mockRefreshSignedOut(): void {
+  server.use(
+    http.post("http://localhost:8080/api/v1/manager/auth/refresh", () =>
+      HttpResponse.json(
+        {
+          type: "about:blank",
+          title: "Unauthorized",
+          status: 401,
+          code: "UNAUTHORIZED",
+          traceId: "t-test",
+        },
+        {
+          status: 401,
+          headers: { "Content-Type": "application/problem+json" },
+        },
+      ),
+    ),
+  );
+}
+
 /** Resolves once the launch screen is gone, i.e. the session bootstrap has answered. */
 export async function sessionReady(): Promise<void> {
   await waitFor(() =>

@@ -2,7 +2,7 @@
 
 - Chapter: 02-access
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done (2026-12-02, reviewer approved after one rejection)
 - Sources: `docs/adr/001-web-session-token-storage.md` (point 8), `docs/architecture.md`
   (Responsive shell: sidebar footer slot), `docs/spec.md` (screen 13e)
 

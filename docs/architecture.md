@@ -287,8 +287,14 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
 - HTTPS only outside local; CSP on the web host (recommended by ADR 001).
 - Backend settings: `CORS_ALLOWED_ORIGINS` and `MANAGER_APP_BASE_URL` set to
   `https://holdmytable.devarchitect.it`.
-- CI, deployment and monitoring belong to the devops agent
-  (`docs/tasks/devops-web-hosting.md`).
+- CI (task 01-09): `.github/workflows/ci.yml` runs on pull requests to `main` and pushes to
+  `main` (superseded runs on the same ref are cancelled; `contents: read`, no secrets, Node 26
+  with npm cache). Job `checks`: `npm ci`, lint, typecheck, test, `npm audit --audit-level=high`,
+  then `npm run api:generate` and `git diff --exit-code src/api/` (committed types match the
+  contract). Job `e2e`: installs the Playwright browsers and runs `npx playwright test` on all
+  five projects; the HTML report is uploaded as an artifact on failure. Make both jobs required
+  checks in the GitHub branch protection of `main`.
+- Deployment and monitoring belong to the devops agent (`docs/tasks/devops-web-hosting.md`).
 
 ## Libraries
 

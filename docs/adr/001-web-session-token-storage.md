@@ -69,14 +69,27 @@ in the API's HttpOnly cookie (ADR 001). Never log personal data or tokens."
 
 ## Consequences
 
-- **Deployment constraint:** `SameSite=Strict` cookies are only sent between the same site,
-  so the web app must be served from the same registrable domain as the API
-  (e.g. `app.<domain>` and `api.<domain>`). The API must answer CORS with the exact app origin
-  and `Access-Control-Allow-Credentials: true`. To be confirmed with the backend team; it is a
-  backend configuration, not a contract change.
-- **Local development:** the API runs on `http://localhost:8080`; the Expo web dev server on
-  another localhost port is the same site. Chrome and Firefox accept `Secure` cookies on
-  `http://localhost`; Safari may not, so local web testing uses Chrome or Firefox (or HTTPS).
+- **Deployment constraint (confirmed by the backend team, 2026-12-02, from the code, not yet
+  tested in a browser):** `SameSite=Strict` cookies are only sent within the same site, so the
+  web app and the API must share the registrable domain (`app.<domain>` and `api.<domain>`).
+  Default hosting domains on the Public Suffix List (`*.vercel.app`, `*.netlify.app`,
+  `*.onrender.com`, `*.fly.dev`, …) count as different sites even when both apps use them:
+  custom domains are required. The cookie has no `Domain` attribute and stays bound to the API
+  host. No backend code change: the API answers CORS with the exact origin from
+  `CORS_ALLOWED_ORIGINS`, sends `Access-Control-Allow-Credentials: true` and accepts `X-Client`
+  (a `*` in the list stops the API from starting). Production settings on the backend:
+  `CORS_ALLOWED_ORIGINS=https://app.<domain>` (scheme, host, optional port, no trailing `/`)
+  and `MANAGER_APP_BASE_URL` for the links in e-mails.
+- `credentials: 'include'` is mandatory at least on login, refresh, logout, logout-all and
+  `POST /me/password`; without it the browser drops the `Set-Cookie` and never sends the
+  cookie back. Point 3 above already applies it to every manager request.
+- **Local development:** the backend `local` profile only allows the origin
+  `http://localhost:5173`, and port 8081 (Expo/Metro default) is taken by the backend actuator.
+  The Expo web dev server therefore runs on **port 5173**. Another origin needs
+  `APP_SECURITY_CORS_ALLOWED_ORIGINS` on the backend (`CORS_ALLOWED_ORIGINS` is ignored by the
+  `local` profile). `localhost:5173` and `localhost:8080` are the same site; Chrome and Firefox
+  accept `Secure` cookies on `http://localhost`, Safari may not, so local web testing uses
+  Chrome or Firefox (or HTTPS).
 - A reload costs one refresh request (typically well under a second) before the first screen
   renders; the user sees the launch screen, not the Login form.
 - **Open question for the backend:** the contract does not say whether the 30-day session is

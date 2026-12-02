@@ -6,3 +6,4 @@
 2026-12-02 | ADR 001 web session token storage | Proposed: access token in memory, refresh token in the API HttpOnly cookie, single-flight and cross-tab refresh | Amends the CLAUDE.md expo-secure-store rule once accepted
 2026-12-02 | Devops task: fonts and icons | Wrote docs/tasks/devops-fonts-icons.md (expo-font, 3 Google Fonts, MaterialIcons coverage check) | Not installed: no package.json yet and dependencies belong to devops
 2026-12-02 | Accept ADR 001 | Status accepted; CLAUDE.md token rule updated in the working tree (not committed, file has other pending edits) | — 
+2026-12-02 | Backend answer on web sessions | ADR 001 consequences updated (same site, custom domains, port 5173); wrote docs/tasks/devops-web-hosting.md | Sliding vs absolute 30-day session still open

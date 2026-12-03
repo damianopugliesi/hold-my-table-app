@@ -22,23 +22,12 @@
  *    `banner.errors.generic`. The button stays usable.
  *  - Sync double-press guard: two presses in the same tick send exactly one request.
  */
-import {
-  act,
-  fireEvent,
-  renderRouter,
-  screen,
-  within,
-} from "expo-router/testing-library";
+import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
 import { HttpResponse } from "msw";
 import { StyleSheet } from "react-native";
 
 import { i18n, setLanguage } from "@/i18n";
-import {
-  meBody,
-  mockMe,
-  mockRefreshSignedIn,
-  sessionReady,
-} from "@/test/sessionHandlers";
+import { meBody, mockMe, mockRefreshSignedIn, sessionReady } from "@/test/sessionHandlers";
 import { sizes } from "@/theme";
 import { isDisabled } from "@/test/a11y";
 import { settle } from "@/test/act";
@@ -58,15 +47,10 @@ jest.mock("expo-font", () => ({
 
 const ME_EMAIL = "Owner@Example.test";
 
-const translate = i18n.t as unknown as (
-  key: string,
-  options?: Record<string, unknown>,
-) => string;
-const t = (key: string, options?: Record<string, unknown>) =>
-  translate(`auth:${key}`, options);
+const translate = i18n.t as unknown as (key: string, options?: Record<string, unknown>) => string;
+const t = (key: string, options?: Record<string, unknown>) => translate(`auth:${key}`, options);
 
 const routes = { _layout: RootLayout, index: UnverifiedEmailBanner };
-
 
 async function openBanner() {
   mockRefreshSignedIn();
@@ -78,8 +62,7 @@ async function openUnverified() {
   await openBanner();
   await screen.findByTestId("unverified-email-banner");
 }
-const resendButton = () =>
-  screen.getByRole("button", { name: t("banner.resend") });
+const resendButton = () => screen.getByRole("button", { name: t("banner.resend") });
 const region = () => screen.getByTestId("unverified-banner-confirmation");
 
 beforeEach(() => tokenStore.clear("logout"));
@@ -103,24 +86,16 @@ describe("UnverifiedEmailBanner strings", () => {
   it.each(["it", "en"])("auth.json (%s) has every banner string", (lng) => {
     for (const key of keys) {
       expect(i18n.exists(key, { ns: "auth", lng })).toBe(true);
-      expect(
-        translate(`auth:${key}`, { lng, seconds: 5, email: "a@b.co" }).trim(),
-      ).not.toBe("");
+      expect(translate(`auth:${key}`, { lng, seconds: 5, email: "a@b.co" }).trim()).not.toBe("");
     }
-    expect(
-      translate("auth:banner.errors.rateLimited", { lng, seconds: 42 }),
-    ).toContain("42");
-    expect(translate("auth:banner.cooldown", { lng, seconds: 42 })).toContain(
-      "42",
-    );
+    expect(translate("auth:banner.errors.rateLimited", { lng, seconds: 42 })).toContain("42");
+    expect(translate("auth:banner.cooldown", { lng, seconds: 42 })).toContain("42");
   });
 
   it("it and en have the same banner keys", () => {
     const flat = (o: object, p = ""): string[] =>
       Object.entries(o).flatMap(([k, v]) =>
-        typeof v === "object" && v !== null
-          ? flat(v, `${p}${k}.`)
-          : [`${p}${k}`],
+        typeof v === "object" && v !== null ? flat(v, `${p}${k}.`) : [`${p}${k}`],
       );
     const pick = (o: object) => (o as { banner?: object }).banner ?? {};
     expect(flat(pick(enAuth)).length).toBeGreaterThan(0);
@@ -128,9 +103,7 @@ describe("UnverifiedEmailBanner strings", () => {
   });
 
   it("the title reads 'Verifica il tuo indirizzo e-mail' in Italian", () => {
-    expect(translate("auth:banner.title", { lng: "it" })).toBe(
-      "Verifica il tuo indirizzo e-mail",
-    );
+    expect(translate("auth:banner.title", { lng: "it" })).toBe("Verifica il tuo indirizzo e-mail");
   });
 });
 
@@ -198,9 +171,7 @@ describe("UnverifiedEmailBanner visibility", () => {
       string,
       number | undefined
     >;
-    expect(Math.max(s.height ?? 0, s.minHeight ?? 0)).toBeGreaterThanOrEqual(
-      sizes.touchTarget,
-    );
+    expect(Math.max(s.height ?? 0, s.minHeight ?? 0)).toBeGreaterThanOrEqual(sizes.touchTarget);
   });
 });
 
@@ -265,27 +236,17 @@ describe("UnverifiedEmailBanner resend", () => {
     expect(isDisabled(resendButton())).toBe(true);
 
     const cooldown = screen.getByTestId("unverified-banner-cooldown");
-    expect(
-      within(cooldown).getByText(t("banner.cooldown", { seconds: 20 })),
-    ).toBeTruthy();
-    expect(
-      within(alert).queryByTestId("unverified-banner-cooldown"),
-    ).toBeNull();
+    expect(within(cooldown).getByText(t("banner.cooldown", { seconds: 20 }))).toBeTruthy();
+    expect(within(alert).queryByTestId("unverified-banner-cooldown")).toBeNull();
     for (const prop of ["accessibilityRole", "role"]) {
       expect(cooldown.props[prop]).not.toBe("alert");
     }
-    expect(["none", undefined]).toContain(
-      cooldown.props.accessibilityLiveRegion,
-    );
+    expect(["none", undefined]).toContain(cooldown.props.accessibilityLiveRegion);
 
     await act(async () => {
       jest.advanceTimersByTime(5_000);
     });
-    expect(
-      within(screen.getByTestId("unverified-banner-error")).getByText(
-        alertText,
-      ),
-    ).toBeTruthy();
+    expect(within(screen.getByTestId("unverified-banner-error")).getByText(alertText)).toBeTruthy();
     expect(
       within(screen.getByTestId("unverified-banner-cooldown")).getByText(
         t("banner.cooldown", { seconds: 15 }),

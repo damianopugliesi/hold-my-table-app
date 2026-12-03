@@ -70,7 +70,9 @@ const invalidated = (client: QueryClient, key: string[]) =>
 describe("queries", () => {
   it("useAreas reads GET /areas under ['areas']", async () => {
     const api = mockSetupApi();
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+    });
     const Wrapper = ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     );
@@ -83,7 +85,9 @@ describe("queries", () => {
 
   it("useTables reads GET /tables under ['tables']", async () => {
     mockSetupApi();
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+    });
     const Wrapper = ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     );
@@ -95,7 +99,9 @@ describe("queries", () => {
 
   it("keeps the lists fresh for 5 minutes: a second mount does not refetch", async () => {
     const api = mockSetupApi();
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+    });
     const Wrapper = ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     );
@@ -109,7 +115,9 @@ describe("queries", () => {
   it("exposes a failed read as an error", async () => {
     mockSetupApi();
     intercept("get", SETUP_URLS.areas, () => problem(500, "INTERNAL_ERROR"));
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+    });
     const Wrapper = ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     );
@@ -215,7 +223,12 @@ describe("table mutations", () => {
     const { Wrapper } = setup();
     const { result } = await renderHook(() => usePatchTable(), { wrapper: Wrapper });
     await act(async () => {
-      await result.current.mutateAsync({ id: tableFixture.id, version: 1, active: false, force: true });
+      await result.current.mutateAsync({
+        id: tableFixture.id,
+        version: 1,
+        active: false,
+        force: true,
+      });
     });
     const [req] = api.requestsTo("PATCH", `/tables/${tableFixture.id}`);
     expect(req.query).toEqual({ force: "true" });

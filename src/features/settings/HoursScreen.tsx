@@ -50,7 +50,8 @@ export function HoursScreen() {
 
   const hasData = shifts.data !== undefined;
   const offline =
-    (shifts.fetchStatus === "paused" && !hasData) || (shifts.isError && isNetworkError(shifts.error));
+    (shifts.fetchStatus === "paused" && !hasData) ||
+    (shifts.isError && isNetworkError(shifts.error));
   const refetch = () => void shifts.refetch();
 
   const close = () => setDialog(null);
@@ -155,7 +156,9 @@ export function HoursScreen() {
     return (
       <View key={shift.id} testID={`hours-shift-${shift.id}`} style={styles.shift}>
         <View style={styles.shiftText}>
-          <Text style={styles.shiftName}>{area === undefined ? shift.name : `${shift.name} · ${area}`}</Text>
+          <Text style={styles.shiftName}>
+            {area === undefined ? shift.name : `${shift.name} · ${area}`}
+          </Text>
           <Text style={styles.shiftMeta}>{detail}</Text>
           {shift.crossesMidnight ? (
             <Text style={styles.shiftMeta}>{t("hours.shift.afterMidnight")}</Text>
@@ -183,7 +186,11 @@ export function HoursScreen() {
         <Text accessibilityRole="header" style={styles.dayName}>
           {tc(`weekdays.${day}` as "weekdays.1")}
         </Text>
-        {own.length === 0 ? <Text style={styles.closed}>{t("hours.closed")}</Text> : own.map(renderShift)}
+        {own.length === 0 ? (
+          <Text style={styles.closed}>{t("hours.closed")}</Text>
+        ) : (
+          own.map(renderShift)
+        )}
       </View>
     );
   };
@@ -213,7 +220,8 @@ export function HoursScreen() {
     );
   else body = <View style={{ gap: spacing.gutterMd }}>{DAYS.map(renderDay)}</View>;
 
-  const showForm = canEdit && dialog !== null && (dialog.id === undefined || dialogShift !== undefined);
+  const showForm =
+    canEdit && dialog !== null && (dialog.id === undefined || dialogShift !== undefined);
 
   return (
     <View testID="hours-screen" style={styles.root}>

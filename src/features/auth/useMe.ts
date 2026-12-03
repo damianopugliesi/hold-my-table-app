@@ -20,8 +20,7 @@ export function useMe() {
     staleTime: ME_STALE_TIME_MS,
     queryFn: async () => {
       const { data, error } = await apiClient.GET("/api/v1/manager/me");
-      if (data === undefined)
-        throw new Error(error === undefined ? "me failed" : "me rejected");
+      if (data === undefined) throw new Error(error === undefined ? "me failed" : "me rejected");
       return data;
     },
   });

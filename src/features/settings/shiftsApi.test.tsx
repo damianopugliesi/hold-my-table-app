@@ -135,16 +135,23 @@ describe("useCreateShifts", () => {
 
   it("reports a failed day, goes on with the others and still invalidates", async () => {
     const api = mockSetupApi();
-    intercept("post", SETUP_URLS.shifts, ({ n }) => (n === 2 ? problem(409, "SHIFT_OVERLAP") : undefined), {
-      record: true,
-    });
+    intercept(
+      "post",
+      SETUP_URLS.shifts,
+      ({ n }) => (n === 2 ? problem(409, "SHIFT_OVERLAP") : undefined),
+      {
+        record: true,
+      },
+    );
     const { client, Wrapper } = seeded();
     const { result } = await renderHook(() => useCreateShifts(), { wrapper: Wrapper });
     let outcome: Awaited<ReturnType<typeof result.current.mutateAsync>> = [];
     await act(async () => {
       outcome = await result.current.mutateAsync({ days: [2, 3, 4], ...fields });
     });
-    expect(api.requestsTo("POST", "/shifts").map((p) => (p.body as { dayOfWeek: number }).dayOfWeek)).toEqual([2, 3, 4]);
+    expect(
+      api.requestsTo("POST", "/shifts").map((p) => (p.body as { dayOfWeek: number }).dayOfWeek),
+    ).toEqual([2, 3, 4]);
     expect(outcome.map((o) => [o.day, o.status])).toEqual([
       [2, "created"],
       [3, "failed"],
@@ -177,7 +184,12 @@ describe("usePatchShift", () => {
     const { client, Wrapper } = seeded();
     const { result } = await renderHook(() => usePatchShift(), { wrapper: Wrapper });
     await act(async () => {
-      await result.current.mutateAsync({ id: shiftFixture.id, version: 1, name: "Cena tardi", dayOfWeek: 4 });
+      await result.current.mutateAsync({
+        id: shiftFixture.id,
+        version: 1,
+        name: "Cena tardi",
+        dayOfWeek: 4,
+      });
     });
     const [req] = api.requestsTo("PATCH", `/shifts/${shiftFixture.id}`);
     expect(req.body).toEqual({ name: "Cena tardi", dayOfWeek: 4, version: 1 });

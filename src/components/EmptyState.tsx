@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ReactNode } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { useTheme } from '@/theme';
+import { useTheme } from "@/theme";
 
 type Props = {
   title: string;
@@ -15,17 +15,17 @@ export function EmptyState({ title, message, icon, action }: Props) {
   const { colors, typography, spacing, sizes, radii } = useTheme();
 
   const styles = StyleSheet.create({
-    root: { alignItems: 'center', padding: spacing.pageMarginMobile, gap: spacing.gutterSm2 },
-    title: { ...typography.headlineSm, color: colors.onSurface, textAlign: 'center' },
-    message: { ...typography.bodyMd, color: colors.onSurfaceVariant, textAlign: 'center' },
+    root: { alignItems: "center", padding: spacing.pageMarginMobile, gap: spacing.gutterSm2 },
+    title: { ...typography.headlineSm, color: colors.onSurface, textAlign: "center" },
+    message: { ...typography.bodyMd, color: colors.onSurfaceVariant, textAlign: "center" },
     button: {
       minHeight: sizes.touchTarget,
       minWidth: sizes.touchTarget,
       paddingHorizontal: spacing.gutterLg,
       borderRadius: radii.default,
       backgroundColor: colors.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
+      alignItems: "center",
+      justifyContent: "center",
     },
     buttonText: { ...typography.labelLg, color: colors.onPrimary },
   });

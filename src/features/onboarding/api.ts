@@ -29,9 +29,7 @@ export function usePublish() {
   const queryClient = useQueryClient();
   return useMutation<Onboarding, Error>({
     mutationFn: async () => {
-      const { data, error, response } = await apiClient.POST(
-        "/api/v1/manager/restaurant/publish",
-      );
+      const { data, error, response } = await apiClient.POST("/api/v1/manager/restaurant/publish");
       if (data === undefined) throw new ApiProblemError(response.status, error);
       return data;
     },

@@ -66,20 +66,18 @@ export function SegmentedControl<T extends string>({
     refs.current[next.value]?.focus?.();
   };
 
-  const onKeyDown =
-    (index: number) =>
-    (event: { key: string; preventDefault?: () => void }) => {
-      if (disabled) return;
-      const step =
-        event.key === "ArrowRight" || event.key === "ArrowDown"
-          ? 1
-          : event.key === "ArrowLeft" || event.key === "ArrowUp"
-            ? -1
-            : 0;
-      if (step === 0) return;
-      event.preventDefault?.();
-      move(index, step);
-    };
+  const onKeyDown = (index: number) => (event: { key: string; preventDefault?: () => void }) => {
+    if (disabled) return;
+    const step =
+      event.key === "ArrowRight" || event.key === "ArrowDown"
+        ? 1
+        : event.key === "ArrowLeft" || event.key === "ArrowUp"
+          ? -1
+          : 0;
+    if (step === 0) return;
+    event.preventDefault?.();
+    move(index, step);
+  };
 
   return (
     <View
@@ -91,9 +89,7 @@ export function SegmentedControl<T extends string>({
       {options.map((option, index) => {
         const checked = option.value === value;
         const webProps: WebProps =
-          Platform.OS === "web"
-            ? { tabIndex: checked ? 0 : -1, onKeyDown: onKeyDown(index) }
-            : {};
+          Platform.OS === "web" ? { tabIndex: checked ? 0 : -1, onKeyDown: onKeyDown(index) } : {};
         return (
           <Pressable
             key={option.value}
@@ -110,9 +106,7 @@ export function SegmentedControl<T extends string>({
             style={[styles.option, checked && styles.selected]}
             {...(webProps as PressableProps)}
           >
-            <Text style={[styles.text, checked && styles.textSelected]}>
-              {option.label}
-            </Text>
+            <Text style={[styles.text, checked && styles.textSelected]}>{option.label}</Text>
           </Pressable>
         );
       })}

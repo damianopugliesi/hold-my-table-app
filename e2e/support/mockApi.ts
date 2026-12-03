@@ -166,11 +166,7 @@ function cookieValue(header: string | undefined, name: string): string | null {
   return null;
 }
 
-function refreshCookie(
-  value: string,
-  secure: boolean,
-  maxAge = 30 * 24 * 3600,
-): string {
+function refreshCookie(value: string, secure: boolean, maxAge = 30 * 24 * 3600): string {
   return `refresh_token=${value}; HttpOnly;${secure ? " Secure;" : ""} SameSite=Strict; Path=${API_PREFIX}; Max-Age=${maxAge}`;
 }
 
@@ -183,13 +179,9 @@ export async function installMockApi(
   const secure = options.secureCookie ?? true;
   const cookieFromJar = options.cookieFromJar ?? false;
 
-  async function presentedCookie(
-    headers: Record<string, string>,
-  ): Promise<string | null> {
+  async function presentedCookie(headers: Record<string, string>): Promise<string | null> {
     if (!cookieFromJar) return cookieValue(headers.cookie, "refresh_token");
-    const jar = await context.cookies(
-      `${API_ORIGIN}${API_PREFIX}/auth/refresh`,
-    );
+    const jar = await context.cookies(`${API_ORIGIN}${API_PREFIX}/auth/refresh`);
     return jar.find((c) => c.name === "refresh_token")?.value ?? null;
   }
 
@@ -220,9 +212,9 @@ export async function installMockApi(
       hasTable,
       hasShift,
     };
-    const missingSteps = (
-      Object.keys(steps) as (keyof typeof steps)[]
-    ).filter((key) => !steps[key]);
+    const missingSteps = (Object.keys(steps) as (keyof typeof steps)[]).filter(
+      (key) => !steps[key],
+    );
     return {
       complete: missingSteps.length === 0,
       steps,
@@ -283,10 +275,7 @@ export async function installMockApi(
     };
   }
 
-  async function answerRefresh(
-    route: Route,
-    headers: Record<string, string>,
-  ): Promise<void> {
+  async function answerRefresh(route: Route, headers: Record<string, string>): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, refreshDelayMs));
     const presented = await presentedCookie(headers);
     if (presented !== null && live.has(presented)) {
@@ -320,8 +309,7 @@ export async function installMockApi(
         headers: {
           ...CORS_HEADERS,
           "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
-          "access-control-allow-headers":
-            "content-type,authorization,x-client,idempotency-key",
+          "access-control-allow-headers": "content-type,authorization,x-client,idempotency-key",
           "access-control-max-age": "600",
         },
       });
@@ -381,9 +369,7 @@ export async function installMockApi(
             status: 400,
             code: "VALIDATION_ERROR",
             traceId: "mock-validation",
-            errors: [
-              { field: "password", message: MOCK_WEAK_PASSWORD_MESSAGE },
-            ],
+            errors: [{ field: "password", message: MOCK_WEAK_PASSWORD_MESSAGE }],
           }),
         });
         return;
@@ -397,10 +383,7 @@ export async function installMockApi(
       return;
     }
 
-    if (
-      method === "POST" &&
-      path === `${API_PREFIX}/auth/verify-email/resend`
-    ) {
+    if (method === "POST" && path === `${API_PREFIX}/auth/verify-email/resend`) {
       resendBodies.push(request.postDataJSON() as Record<string, unknown>);
       await route.fulfill({
         status: 202,
@@ -496,10 +479,7 @@ export async function installMockApi(
     if (method === "POST" && path === `${API_PREFIX}/auth/logout`) {
       logoutCalls += 1;
       const presented = await presentedCookie(headers);
-      const fam =
-        presented === null
-          ? undefined
-          : (live.get(presented) ?? used.get(presented));
+      const fam = presented === null ? undefined : (live.get(presented) ?? used.get(presented));
       if (fam !== undefined) revoked.add(fam);
       // Commit the removal before answering: Chromium applies a fulfilled Set-Cookie late.
       await context.clearCookies({ name: "refresh_token" });

@@ -42,14 +42,11 @@ export function mockRefreshSignedOut(): void {
 
 /** Resolves once the launch screen is gone, i.e. the session bootstrap has answered. */
 export async function sessionReady(): Promise<void> {
-  await waitFor(() =>
-    expect(screen.queryByLabelText(i18n.t("launch.label"))).toBeNull(),
-  );
+  await waitFor(() => expect(screen.queryByLabelText(i18n.t("launch.label"))).toBeNull());
 }
 
 export const ME_URL = "http://localhost:8080/api/v1/manager/me";
-export const ONBOARDING_URL =
-  "http://localhost:8080/api/v1/manager/restaurant/onboarding";
+export const ONBOARDING_URL = "http://localhost:8080/api/v1/manager/restaurant/onboarding";
 
 /** The `GET /me` body of a signed-in owner (see `mockMe`). */
 export function meBody(emailVerified = true, email = "owner@example.test") {
@@ -76,10 +73,7 @@ export function mockMe(
   resolver?: () => Response | Promise<Response>,
 ): void {
   server.use(
-    http.get(
-      ME_URL,
-      resolver ?? (() => HttpResponse.json(meBody(emailVerified, email))),
-    ),
+    http.get(ME_URL, resolver ?? (() => HttpResponse.json(meBody(emailVerified, email)))),
     http.get(ONBOARDING_URL, () =>
       HttpResponse.json({
         complete: true,

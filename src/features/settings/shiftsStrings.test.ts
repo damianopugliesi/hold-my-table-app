@@ -48,7 +48,14 @@ const KEYS = [
 describe.each(["it", "en"])("settings hours strings (%s)", (lng) => {
   it.each(KEYS)("has %s", (key) => {
     expect(i18n.exists(key, { lng, ns: "settings" })).toBe(true);
-    expect(String(i18n.t(`settings:${key}` as never, { lng, minutes: 1, time: "x", created: "a", failed: "b" } as never)).length).toBeGreaterThan(0);
+    expect(
+      String(
+        i18n.t(
+          `settings:${key}` as never,
+          { lng, minutes: 1, time: "x", created: "a", failed: "b" } as never,
+        ),
+      ).length,
+    ).toBeGreaterThan(0);
   });
 
   it("interpolates the parameters", () => {

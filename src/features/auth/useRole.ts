@@ -1,9 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery } from "@tanstack/react-query";
 
-import { apiClient } from './apiClient';
-import { useMe } from './useMe';
+import { apiClient } from "./apiClient";
+import { useMe } from "./useMe";
 
-export type Role = 'OWNER' | 'MANAGER' | 'STAFF';
+export type Role = "OWNER" | "MANAGER" | "STAFF";
 
 type RoleState = { role: Role | undefined; canEdit: boolean; isLoading: boolean };
 
@@ -18,12 +18,12 @@ export function useRole(): RoleState {
   const several = memberships.length > 1;
 
   const restaurant = useQuery({
-    queryKey: ['restaurant'],
+    queryKey: ["restaurant"],
     enabled: several,
     queryFn: async () => {
-      const { data, error } = await apiClient.GET('/api/v1/manager/restaurant');
+      const { data, error } = await apiClient.GET("/api/v1/manager/restaurant");
       if (data === undefined)
-        throw new Error(error === undefined ? 'restaurant failed' : 'restaurant rejected');
+        throw new Error(error === undefined ? "restaurant failed" : "restaurant rejected");
       return data;
     },
   });
@@ -37,5 +37,5 @@ export function useRole(): RoleState {
   const pending = (q: { isPending: boolean; failureCount: number }) =>
     q.isPending && q.failureCount === 0;
   const isLoading = pending(me) || (several && pending(restaurant));
-  return { role, canEdit: role === 'OWNER', isLoading };
+  return { role, canEdit: role === "OWNER", isLoading };
 }

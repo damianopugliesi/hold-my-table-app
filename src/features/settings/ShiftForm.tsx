@@ -3,24 +3,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import {
-  Pressable,
-  StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 
 import { FormSheet } from "@/components/FormSheet";
 import { Icon } from "@/components/Icon";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { SegmentedControl } from "@/components/SegmentedControl";
-import {
-  classifyFailure,
-  type Area,
-  type Failure,
-} from "@/features/floor/api";
+import { classifyFailure, type Area, type Failure } from "@/features/floor/api";
 import { ApiProblemError } from "@/features/setup/apiProblem";
 import { i18n } from "@/i18n";
 import { useTheme } from "@/theme";
@@ -41,10 +30,7 @@ import {
   type ShiftValues,
 } from "./shiftSchema";
 
-type FormFailure =
-  | Failure
-  | { kind: "shiftOverlap" }
-  | { kind: "seatingsOverlap" };
+type FormFailure = Failure | { kind: "shiftOverlap" } | { kind: "seatingsOverlap" };
 type FieldName = keyof ShiftFormValues;
 
 type Props = {
@@ -73,9 +59,7 @@ const SERVER_FIELDS: readonly FieldName[] = [
 /** Digits only, with the colon after the hour: a numeric keyboard has no `:` key. */
 function formatTime(raw: string): string {
   const digits = raw.replace(/\D/g, "").slice(0, 4);
-  return digits.length > 2
-    ? `${digits.slice(0, 2)}:${digits.slice(2)}`
-    : digits;
+  return digits.length > 2 ? `${digits.slice(0, 2)}:${digits.slice(2)}` : digits;
 }
 
 function classify(error: unknown): FormFailure {
@@ -222,11 +206,7 @@ function useStyles(pending: boolean, destructive = false) {
     },
     primaryText: {
       ...typography.labelLg,
-      color: pending
-        ? colors.outline
-        : destructive
-          ? colors.onError
-          : colors.onPrimary,
+      color: pending ? colors.outline : destructive ? colors.onError : colors.onPrimary,
     },
     message: { ...typography.bodyMd, color: colors.onSurface },
   });
@@ -237,14 +217,7 @@ function useStyles(pending: boolean, destructive = false) {
  * request per day; editing changes one shift (one day). The delete confirmation replaces the
  * content of the same sheet.
  */
-export function ShiftForm({
-  shift,
-  areas,
-  onClose,
-  onDone,
-  onGone,
-  onForbidden,
-}: Props) {
+export function ShiftForm({ shift, areas, onClose, onDone, onGone, onForbidden }: Props) {
   const { t } = useTranslation("settings", { i18n });
   const { t: tc } = useTranslation("common", { i18n });
   const { colors } = useTheme();
@@ -254,15 +227,11 @@ export function ShiftForm({
   const remove = useDeleteShift();
   const editing = shift !== undefined;
 
-  const {
-    control,
-    handleSubmit,
-    setError,
-    clearErrors,
-    setValue,
-    getValues,
-    formState,
-  } = useForm<ShiftFormValues, unknown, ShiftValues>({
+  const { control, handleSubmit, setError, clearErrors, setValue, getValues, formState } = useForm<
+    ShiftFormValues,
+    unknown,
+    ShiftValues
+  >({
     resolver: zodResolver(shiftSchema),
     defaultValues: initialValues(shift),
   });
@@ -338,9 +307,7 @@ export function ShiftForm({
   };
 
   /** Puts what belongs to a field on the field; returns the text left for the form alert. */
-  const applyFailure = async (
-    next: FormFailure,
-  ): Promise<string | undefined> => {
+  const applyFailure = async (next: FormFailure): Promise<string | undefined> => {
     if (next.kind === "forbidden") onForbidden();
     else if (next.kind === "notFound" && editing) onGone();
     else if (next.kind === "offline") setOffline(true);
@@ -353,9 +320,7 @@ export function ShiftForm({
         if (field === undefined) others.push(item);
         else setError(field, { message: item.message });
       }
-      return others.length === 0
-        ? undefined
-        : describe({ kind: "validation", errors: others });
+      return others.length === 0 ? undefined : describe({ kind: "validation", errors: others });
     } else {
       if (next.kind === "conflict") {
         // Wait for the fresh version so the next save does not fail again.
@@ -404,9 +369,7 @@ export function ShiftForm({
       } = parsed;
       const fields: CreateShiftFields = {
         ...rest,
-        ...(rest.seatingMode === "ROLLING"
-          ? { slotInterval }
-          : { seatings: times }),
+        ...(rest.seatingMode === "ROLLING" ? { slotInterval } : { seatings: times }),
         ...(durationMin === undefined ? {} : { durationMin }),
         ...(maxCovers === undefined ? {} : { maxCovers }),
       };
@@ -442,13 +405,11 @@ export function ShiftForm({
       }
       // Created days are done: only the failed ones stay selected.
       setValue("days", failedDays);
-      const groups: { key: string; days: number[]; failure: FormFailure }[] =
-        [];
+      const groups: { key: string; days: number[]; failure: FormFailure }[] = [];
       for (const reason of reasons) {
         const key = describe(reason.failure) ?? reason.failure.kind;
         const group = groups.find((item) => item.key === key);
-        if (group === undefined)
-          groups.push({ key, days: [reason.day], failure: reason.failure });
+        if (group === undefined) groups.push({ key, days: [reason.day], failure: reason.failure });
         else group.days.push(reason.day);
       }
       const sentence =
@@ -494,24 +455,15 @@ export function ShiftForm({
   const alert =
     summary === null && lines.length === 0 ? null : (
       <>
-        <View
-          testID="hours-form-error"
-          accessible
-          accessibilityRole="alert"
-          style={styles.alert}
-        >
-          {summary === null ? null : (
-            <Text style={styles.alertText}>{summary}</Text>
-          )}
+        <View testID="hours-form-error" accessible accessibilityRole="alert" style={styles.alert}>
+          {summary === null ? null : <Text style={styles.alertText}>{summary}</Text>}
           {lines.map((line) => (
             <Text key={line} style={styles.alertText}>
               {line}
             </Text>
           ))}
         </View>
-        {traceId === undefined ? null : (
-          <Text style={styles.alertTrace}>{traceId}</Text>
-        )}
+        {traceId === undefined ? null : <Text style={styles.alertTrace}>{traceId}</Text>}
       </>
     );
 
@@ -542,18 +494,14 @@ export function ShiftForm({
               onPress={() => void confirmDelete()}
               style={styles.primary}
             >
-              <Text style={styles.primaryText}>
-                {t("hours.delete.confirm")}
-              </Text>
+              <Text style={styles.primaryText}>{t("hours.delete.confirm")}</Text>
             </Pressable>
           </>
         }
       >
         <OfflineBanner offline={offline} />
         {alert}
-        <Text style={styles.message}>
-          {t("hours.delete.message", { name: shift.name })}
-        </Text>
+        <Text style={styles.message}>{t("hours.delete.message", { name: shift.name })}</Text>
       </FormSheet>
     );
   }
@@ -575,10 +523,7 @@ export function ShiftForm({
             <TextInput
               accessibilityLabel={t(`hours.form.${labelKey}`)}
               aria-invalid={error === undefined ? undefined : true}
-              style={[
-                styles.input,
-                error === undefined ? null : styles.inputInvalid,
-              ]}
+              style={[styles.input, error === undefined ? null : styles.inputInvalid]}
               value={bound.value}
               onChangeText={(text) => {
                 bound.onChange(options.time === true ? formatTime(text) : text);
@@ -593,9 +538,7 @@ export function ShiftForm({
             />
           )}
         />
-        {error === undefined ? null : (
-          <Text style={styles.fieldError}>{error}</Text>
-        )}
+        {error === undefined ? null : <Text style={styles.fieldError}>{error}</Text>}
       </View>
     );
   };
@@ -664,21 +607,14 @@ export function ShiftForm({
                 onPress={() => toggleDay(day)}
                 style={[styles.chip, checked ? styles.chipChecked : null]}
               >
-                <Text
-                  style={[
-                    styles.chipText,
-                    checked ? styles.chipTextChecked : null,
-                  ]}
-                >
+                <Text style={[styles.chipText, checked ? styles.chipTextChecked : null]}>
                   {tc(`weekdaysShort.${day}` as "weekdaysShort.1")}
                 </Text>
               </Pressable>
             );
           })}
         </View>
-        {daysError === undefined ? null : (
-          <Text style={styles.fieldError}>{daysError}</Text>
-        )}
+        {daysError === undefined ? null : <Text style={styles.fieldError}>{daysError}</Text>}
       </View>
 
       {textField("start", "start", { time: true })}
@@ -762,9 +698,7 @@ export function ShiftForm({
               onPress={addSeating}
               style={styles.secondary}
             >
-              <Text style={styles.secondaryText}>
-                {t("hours.form.addSeating")}
-              </Text>
+              <Text style={styles.secondaryText}>{t("hours.form.addSeating")}</Text>
             </Pressable>
           </View>
           {seatingsError === undefined ? null : (
@@ -784,36 +718,27 @@ export function ShiftForm({
       >
         <Text style={styles.label}>{t("hours.form.area")}</Text>
         <View style={styles.areaList}>
-          {[{ id: null, name: t("hours.form.allAreas") }, ...areas].map(
-            (option) => {
-              const checked = areaId === option.id;
-              return (
-                <Pressable
-                  key={option.id ?? "all"}
-                  accessibilityRole="radio"
-                  accessibilityLabel={option.name}
-                  accessibilityState={{ checked, disabled: editing }}
-                  // `PatchShiftRequest` has no `areaId`: a shift keeps its area once created.
-                  disabled={editing}
-                  onPress={() => setValue("areaId", option.id)}
-                  style={[
-                    styles.areaOption,
-                    checked ? styles.areaOptionChecked : null,
-                  ]}
-                >
-                  <Icon
-                    name={
-                      checked
-                        ? "radio_button_checked"
-                        : "radio_button_unchecked"
-                    }
-                    color={colors.onSurfaceVariant}
-                  />
-                  <Text style={styles.areaText}>{option.name}</Text>
-                </Pressable>
-              );
-            },
-          )}
+          {[{ id: null, name: t("hours.form.allAreas") }, ...areas].map((option) => {
+            const checked = areaId === option.id;
+            return (
+              <Pressable
+                key={option.id ?? "all"}
+                accessibilityRole="radio"
+                accessibilityLabel={option.name}
+                accessibilityState={{ checked, disabled: editing }}
+                // `PatchShiftRequest` has no `areaId`: a shift keeps its area once created.
+                disabled={editing}
+                onPress={() => setValue("areaId", option.id)}
+                style={[styles.areaOption, checked ? styles.areaOptionChecked : null]}
+              >
+                <Icon
+                  name={checked ? "radio_button_checked" : "radio_button_unchecked"}
+                  color={colors.onSurfaceVariant}
+                />
+                <Text style={styles.areaText}>{option.name}</Text>
+              </Pressable>
+            );
+          })}
         </View>
       </View>
 

@@ -46,9 +46,7 @@ export async function renderRoutesWithSession(
       return undefined;
     });
   }
-  jest
-    .spyOn(Appearance, "getColorScheme")
-    .mockReturnValue(options.scheme ?? "light");
+  jest.spyOn(Appearance, "getColorScheme").mockReturnValue(options.scheme ?? "light");
   const client = new QueryClient({
     defaultOptions: {
       queries: { retry: false, gcTime: Infinity },
@@ -68,10 +66,7 @@ export async function renderRoutesWithSession(
       </ThemeProvider>
     );
   }
-  const router = await renderRouter(
-    { _layout: TestRoot, ...routes },
-    { initialUrl },
-  );
+  const router = await renderRouter({ _layout: TestRoot, ...routes }, { initialUrl });
   await sessionReady();
   return { router, client, meCalls };
 }

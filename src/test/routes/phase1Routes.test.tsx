@@ -164,14 +164,12 @@ describe("phase 1 routes", () => {
     expect(screen.queryByTestId("tab-bar")).toBeNull();
   });
 
-  it.each([
-    "/reset-password",
-    "/reservations",
-    "/reservations/K7M2QX/edit",
-    "/settings/widget",
-  ])("shows not-found for %s", async (url) => {
-    await renderRouter("./app", { initialUrl: url });
-    await sessionReady();
-    expect(screen.getByText("Pagina non trovata")).toBeTruthy();
-  });
+  it.each(["/reset-password", "/reservations", "/reservations/K7M2QX/edit", "/settings/widget"])(
+    "shows not-found for %s",
+    async (url) => {
+      await renderRouter("./app", { initialUrl: url });
+      await sessionReady();
+      expect(screen.getByText("Pagina non trovata")).toBeTruthy();
+    },
+  );
 });

@@ -39,9 +39,7 @@ test.describe("unpublished restaurant", () => {
       await expect(page.getByTestId(`onboarding-step-${key}`)).toBeVisible();
     }
     await expect(
-      page
-        .getByTestId("sidebar")
-        .getByRole("link", { name: common.nav.onboarding }),
+      page.getByTestId("sidebar").getByRole("link", { name: common.nav.onboarding }),
     ).toBeVisible();
     expect(api.onboardingCalls).toBeGreaterThanOrEqual(1);
     expect(api.publishCalls).toBe(0);

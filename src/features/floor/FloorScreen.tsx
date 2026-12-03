@@ -82,8 +82,7 @@ export function FloorScreen() {
   const paused = [areas, tables].some(
     (query) => query.fetchStatus === "paused" && query.data === undefined,
   );
-  const offline =
-    paused || queryErrors.some((query) => isNetworkError(query.error));
+  const offline = paused || queryErrors.some((query) => isNetworkError(query.error));
   const hasData = areas.data !== undefined && tables.data !== undefined;
   const refetchAll = () => {
     void areas.refetch();
@@ -126,9 +125,17 @@ export function FloorScreen() {
   const choose = (target: MenuTarget, action: "edit" | "delete") => {
     // Keep `menu` set until the sheet closes: it tells where focus returns to.
     if (target.type === "area")
-      open(action === "edit" ? { type: "area-form", id: target.id } : { type: "area-delete", id: target.id });
+      open(
+        action === "edit"
+          ? { type: "area-form", id: target.id }
+          : { type: "area-delete", id: target.id },
+      );
     else
-      open(action === "edit" ? { type: "table-form", id: target.id } : { type: "table-delete", id: target.id });
+      open(
+        action === "edit"
+          ? { type: "table-form", id: target.id }
+          : { type: "table-delete", id: target.id },
+      );
   };
 
   const styles = StyleSheet.create({
@@ -189,7 +196,13 @@ export function FloorScreen() {
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: colors.outlineVariant,
     },
-    rowText: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.gutterSm },
+    rowText: {
+      flex: 1,
+      flexDirection: "row",
+      flexWrap: "wrap",
+      alignItems: "center",
+      gap: spacing.gutterSm,
+    },
     areaName: { ...typography.titleMd, color: colors.onSurface },
     meta: { ...typography.labelMd, color: colors.onSurfaceVariant },
     tableLabel: { ...typography.monoMd, color: colors.onSurface },
@@ -320,16 +333,16 @@ export function FloorScreen() {
           {canEdit ? renderMenu("area", area.id) : null}
         </View>
         {canEdit ? renderMenuItems("area", area.id) : null}
-        {own.length === 0 ? <Text style={styles.noTables}>{t("area.noTables")}</Text> : own.map(renderTable)}
+        {own.length === 0 ? (
+          <Text style={styles.noTables}>{t("area.noTables")}</Text>
+        ) : (
+          own.map(renderTable)
+        )}
       </View>
     );
   };
 
-  const button = (
-    label: string,
-    onPress: () => void,
-    variant: "primary" | "secondary",
-  ) => (
+  const button = (label: string, onPress: () => void, variant: "primary" | "secondary") => (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -354,7 +367,12 @@ export function FloorScreen() {
     body = <ErrorState onRetry={refetchAll} traceId={traceIdOf(failedQuery?.error)} />;
   else if (!hasData)
     body = (
-      <Pressable accessibilityRole="button" accessibilityLabel={tc("state.retry")} onPress={refetchAll} style={styles.retry}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={tc("state.retry")}
+        onPress={refetchAll}
+        style={styles.retry}
+      >
         <Text style={styles.retryText}>{tc("state.retry")}</Text>
       </Pressable>
     );
@@ -363,8 +381,12 @@ export function FloorScreen() {
       <EmptyState
         title={t("empty.title")}
         message={t("empty.message")}
-        icon={<Icon name="table_restaurant" size={sizes.iconMd * 2} color={colors.onSurfaceVariant} />}
-        action={canEdit ? { label: t("area.add"), onPress: () => open({ type: "area-form" }) } : undefined}
+        icon={
+          <Icon name="table_restaurant" size={sizes.iconMd * 2} color={colors.onSurfaceVariant} />
+        }
+        action={
+          canEdit ? { label: t("area.add"), onPress: () => open({ type: "area-form" }) } : undefined
+        }
       />
     );
   else body = <View style={{ gap: spacing.gutterMd }}>{sortedAreas.map(renderArea)}</View>;
@@ -405,13 +427,17 @@ export function FloorScreen() {
         {body}
       </ScrollView>
 
-      {canEdit && dialog?.type === "area-form" && (dialog.id === undefined || dialogArea !== undefined) ? (
+      {canEdit &&
+      dialog?.type === "area-form" &&
+      (dialog.id === undefined || dialogArea !== undefined) ? (
         <AreaForm area={dialogArea} {...callbacks} />
       ) : null}
       {canEdit && dialog?.type === "area-delete" && dialogArea !== undefined ? (
         <AreaDeleteConfirm area={dialogArea} {...callbacks} />
       ) : null}
-      {canEdit && dialog?.type === "table-form" && (dialog.id === undefined || dialogTable !== undefined) ? (
+      {canEdit &&
+      dialog?.type === "table-form" &&
+      (dialog.id === undefined || dialogTable !== undefined) ? (
         <TableForm areas={sortedAreas} table={dialogTable} {...callbacks} />
       ) : null}
       {canEdit && dialog?.type === "table-delete" && dialogTable !== undefined ? (

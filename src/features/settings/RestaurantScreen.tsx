@@ -20,10 +20,7 @@ type Field = (typeof FIELDS)[number];
 type Draft = Record<Field, string>;
 type FieldErrors = Partial<Record<Field, string>>;
 
-type Failure =
-  | { kind: "conflict" }
-  | { kind: "generic"; traceId?: string }
-  | { kind: "offline" };
+type Failure = { kind: "conflict" } | { kind: "generic"; traceId?: string } | { kind: "offline" };
 
 const isField = (value: string): value is Field => FIELDS.some((field) => field === value);
 
@@ -188,7 +185,8 @@ export function RestaurantScreen() {
       } else if (error.status === 400 && error.errors.length > 0) {
         const next: FieldErrors = {};
         for (const item of error.errors)
-          if (isField(item.field) && next[item.field] === undefined) next[item.field] = item.message;
+          if (isField(item.field) && next[item.field] === undefined)
+            next[item.field] = item.message;
         setFieldErrors(next);
         if (Object.keys(next).length === 0)
           setFailure({ kind: "generic", traceId: error.traceId ?? undefined });
@@ -204,7 +202,9 @@ export function RestaurantScreen() {
 
   let body;
   if (restaurant.isError && !readFailedOffline) {
-    body = <ErrorState onRetry={() => void restaurant.refetch()} traceId={traceIdOf(restaurant.error)} />;
+    body = (
+      <ErrorState onRetry={() => void restaurant.refetch()} traceId={traceIdOf(restaurant.error)} />
+    );
   } else if (readFailedOffline) {
     body = null;
   } else if (values === null || role.isLoading) {
@@ -215,7 +215,9 @@ export function RestaurantScreen() {
         {FIELDS.map((field) => (
           <View key={field} style={styles.field}>
             <Text style={styles.label}>{t(`restaurant.form.${field}`)}</Text>
-            <Text style={styles.value}>{values[field] === "" ? t("restaurant.emptyValue") : values[field]}</Text>
+            <Text style={styles.value}>
+              {values[field] === "" ? t("restaurant.emptyValue") : values[field]}
+            </Text>
           </View>
         ))}
       </View>
@@ -284,7 +286,9 @@ export function RestaurantScreen() {
         {failure === null || failure.kind === "offline" ? null : (
           <View testID="restaurant-form-error" accessibilityRole="alert" style={styles.alert}>
             <Text style={styles.alertText}>
-              {failure.kind === "conflict" ? tc("errors.CONCURRENT_MODIFICATION") : tc("errors.generic")}
+              {failure.kind === "conflict"
+                ? tc("errors.CONCURRENT_MODIFICATION")
+                : tc("errors.generic")}
             </Text>
             {failure.kind === "generic" && failure.traceId !== undefined ? (
               <Text style={styles.alertTrace}>{`${tc("state.traceId")}: ${failure.traceId}`}</Text>

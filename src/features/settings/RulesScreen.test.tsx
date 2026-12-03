@@ -50,12 +50,7 @@ import { isDisabled } from "@/test/a11y";
 import { settle } from "@/test/act";
 import { problem } from "@/test/problem";
 import { pageStub, renderRoutesWithSession } from "@/test/renderRoutes";
-import {
-  SETUP_URLS,
-  bookingSettingsFixture,
-  intercept,
-  mockSetupApi,
-} from "@/test/setupHandlers";
+import { SETUP_URLS, bookingSettingsFixture, intercept, mockSetupApi } from "@/test/setupHandlers";
 import { setWidth } from "@/test/viewport";
 
 import { RulesScreen } from "./RulesScreen";
@@ -77,7 +72,8 @@ const radio = (mode: Mode) =>
 const queryRadios = () => screen.queryAllByRole("radio");
 const saveButton = () => screen.getByRole("button", { name: t("settings:rules.actions.save") });
 const querySave = () => screen.queryByRole("button", { name: t("settings:rules.actions.save") });
-const queryCancel = () => screen.queryByRole("button", { name: t("settings:rules.actions.cancel") });
+const queryCancel = () =>
+  screen.queryByRole("button", { name: t("settings:rules.actions.cancel") });
 const checkedModes = () =>
   (["AUTO", "MANUAL"] as const).filter(
     (mode) => (radio(mode).props.accessibilityState as { checked?: boolean }).checked === true,
@@ -108,20 +104,23 @@ afterEach(async () => {
 });
 
 describe("RulesScreen content", () => {
-  it.each([375, 1280])("shows the section with the server mode selected at %i px", async (width) => {
-    await setWidth(width);
-    mockSetupApi();
-    await openLoaded();
-    expect(screen.getByTestId("rules-screen")).toBeOnTheScreen();
-    expect(screen.getByRole("header", { name: t("settings:rules.title") })).toBeOnTheScreen();
-    expect(screen.getByText(t("settings:rules.confirmation.title"))).toBeOnTheScreen();
-    const group = screen.getByTestId("rules-confirmation");
-    expect(group.props.accessibilityRole).toBe("radiogroup");
-    expect(group.props.accessibilityLabel).toBe(t("settings:rules.confirmation.label"));
-    expect(within(group).getAllByRole("radio")).toHaveLength(2);
-    expect(checkedModes()).toEqual(["AUTO"]);
-    expect(screen.queryByText(t("common:state.readOnly"))).toBeNull();
-  });
+  it.each([375, 1280])(
+    "shows the section with the server mode selected at %i px",
+    async (width) => {
+      await setWidth(width);
+      mockSetupApi();
+      await openLoaded();
+      expect(screen.getByTestId("rules-screen")).toBeOnTheScreen();
+      expect(screen.getByRole("header", { name: t("settings:rules.title") })).toBeOnTheScreen();
+      expect(screen.getByText(t("settings:rules.confirmation.title"))).toBeOnTheScreen();
+      const group = screen.getByTestId("rules-confirmation");
+      expect(group.props.accessibilityRole).toBe("radiogroup");
+      expect(group.props.accessibilityLabel).toBe(t("settings:rules.confirmation.label"));
+      expect(within(group).getAllByRole("radio")).toHaveLength(2);
+      expect(checkedModes()).toEqual(["AUTO"]);
+      expect(screen.queryByText(t("common:state.readOnly"))).toBeNull();
+    },
+  );
 
   it("selects MANUAL when the server says MANUAL", async () => {
     mockSetupApi({ bookingSettings: { ...bookingSettingsFixture, confirmationMode: "MANUAL" } });
@@ -246,7 +245,9 @@ describe("RulesScreen save", () => {
     expect(checkedModes()).toEqual(["MANUAL"]);
     expect(screen.getByText(t("settings:rules.unsaved"))).toBeOnTheScreen();
     expect(saveButton()).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: t("settings:rules.actions.cancel") })).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", { name: t("settings:rules.actions.cancel") }),
+    ).toBeOnTheScreen();
     await settle(20);
     expect(putsOf(api)).toHaveLength(0);
   });
@@ -362,7 +363,9 @@ describe("RulesScreen server errors", () => {
     );
     await waitFor(() => expect(checkedModes()).toEqual(["MANUAL"]));
     expect(querySave()).toBeNull();
-    expect(within(screen.getByTestId("rules-status")).queryByText(t("settings:rules.saved"))).toBeNull();
+    expect(
+      within(screen.getByTestId("rules-status")).queryByText(t("settings:rules.saved")),
+    ).toBeNull();
 
     await choose("AUTO");
     await fireEvent.press(saveButton());
@@ -389,27 +392,38 @@ describe("RulesScreen server errors", () => {
   });
 
   it.each([
-    ["422 payment code", () => problem(422, "PAYMENT_NOT_CONFIGURED", { traceId: "trace-rules-422" }), "trace-rules-422"],
-    ["500", () => problem(500, "INTERNAL_ERROR", { traceId: "trace-rules-500" }), "trace-rules-500"],
-  ])("%s: generic alert with the trace id, choice kept, can retry", async (_name, answer, traceId) => {
-    const api = mockSetupApi();
-    intercept("put", SETUP_URLS.bookingSettings, ({ n }) => (n === 1 ? answer() : undefined));
-    await openLoaded();
-    await choose("MANUAL");
-    await fireEvent.press(saveButton());
+    [
+      "422 payment code",
+      () => problem(422, "PAYMENT_NOT_CONFIGURED", { traceId: "trace-rules-422" }),
+      "trace-rules-422",
+    ],
+    [
+      "500",
+      () => problem(500, "INTERNAL_ERROR", { traceId: "trace-rules-500" }),
+      "trace-rules-500",
+    ],
+  ])(
+    "%s: generic alert with the trace id, choice kept, can retry",
+    async (_name, answer, traceId) => {
+      const api = mockSetupApi();
+      intercept("put", SETUP_URLS.bookingSettings, ({ n }) => (n === 1 ? answer() : undefined));
+      await openLoaded();
+      await choose("MANUAL");
+      await fireEvent.press(saveButton());
 
-    const alert = await screen.findByTestId("rules-form-error");
-    expect(roleOf(alert)).toBe("alert");
-    expect(within(alert).getByText(t("common:errors.generic"))).toBeOnTheScreen();
-    expect(alert).toHaveTextContent(traceId, { exact: false });
-    expect(checkedModes()).toEqual(["MANUAL"]);
-    expect(isDisabled(saveButton())).toBe(false);
+      const alert = await screen.findByTestId("rules-form-error");
+      expect(roleOf(alert)).toBe("alert");
+      expect(within(alert).getByText(t("common:errors.generic"))).toBeOnTheScreen();
+      expect(alert).toHaveTextContent(traceId, { exact: false });
+      expect(checkedModes()).toEqual(["MANUAL"]);
+      expect(isDisabled(saveButton())).toBe(false);
 
-    await fireEvent.press(saveButton());
-    await screen.findByText(t("settings:rules.saved"));
-    expect(screen.queryByTestId("rules-form-error")).toBeNull();
-    expect(putsOf(api)).toHaveLength(1);
-  });
+      await fireEvent.press(saveButton());
+      await screen.findByText(t("settings:rules.saved"));
+      expect(screen.queryByTestId("rules-form-error")).toBeNull();
+      expect(putsOf(api)).toHaveLength(1);
+    },
+  );
 
   it("network error on save: offline banner, choice kept", async () => {
     mockSetupApi();
@@ -420,28 +434,33 @@ describe("RulesScreen server errors", () => {
 
     expect(await screen.findByText(t("common:state.offline"))).toBeOnTheScreen();
     expect(checkedModes()).toEqual(["MANUAL"]);
-    expect(within(screen.getByTestId("rules-status")).queryByText(t("settings:rules.saved"))).toBeNull();
+    expect(
+      within(screen.getByTestId("rules-status")).queryByText(t("settings:rules.saved")),
+    ).toBeNull();
   });
 });
 
 describe("RulesScreen read-only", () => {
-  it.each(["MANAGER", "STAFF"] as const)("%s sees the mode as text, no radio, no save", async (role) => {
-    const api = mockSetupApi({
-      bookingSettings: { ...bookingSettingsFixture, confirmationMode: "MANUAL" },
-    });
-    await open({ roles: role });
-    expect(
-      await screen.findByText(t("settings:rules.confirmation.options.MANUAL")),
-    ).toBeOnTheScreen();
-    expect(screen.getByText(t("common:state.readOnly"))).toBeOnTheScreen();
-    expect(screen.queryByText(t("settings:rules.confirmation.options.AUTO"))).toBeNull();
-    expect(screen.queryByTestId("rules-confirmation")).toBeNull();
-    expect(queryRadios()).toHaveLength(0);
-    expect(querySave()).toBeNull();
-    expect(queryCancel()).toBeNull();
-    await settle(20);
-    expect(putsOf(api)).toHaveLength(0);
-  });
+  it.each(["MANAGER", "STAFF"] as const)(
+    "%s sees the mode as text, no radio, no save",
+    async (role) => {
+      const api = mockSetupApi({
+        bookingSettings: { ...bookingSettingsFixture, confirmationMode: "MANUAL" },
+      });
+      await open({ roles: role });
+      expect(
+        await screen.findByText(t("settings:rules.confirmation.options.MANUAL")),
+      ).toBeOnTheScreen();
+      expect(screen.getByText(t("common:state.readOnly"))).toBeOnTheScreen();
+      expect(screen.queryByText(t("settings:rules.confirmation.options.AUTO"))).toBeNull();
+      expect(screen.queryByTestId("rules-confirmation")).toBeNull();
+      expect(queryRadios()).toHaveLength(0);
+      expect(querySave()).toBeNull();
+      expect(queryCancel()).toBeNull();
+      await settle(20);
+      expect(putsOf(api)).toHaveLength(0);
+    },
+  );
 
   it("shows the automatic mode as text for a read-only user", async () => {
     mockSetupApi();

@@ -22,12 +22,7 @@
  * hook's own `router.replace`.
  */
 import { QueryClientProvider } from "@tanstack/react-query";
-import {
-  act,
-  fireEvent,
-  renderRouter,
-  screen,
-} from "expo-router/testing-library";
+import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
 import { Slot } from "expo-router";
 import { HttpResponse } from "msw";
 import { I18nextProvider } from "react-i18next";
@@ -188,9 +183,8 @@ describe("useLogout", () => {
   });
 
   it("does not log anything to the console", async () => {
-    const spies = (["log", "info", "warn", "error", "debug"] as const).map(
-      (method) =>
-        jest.spyOn(console, method).mockImplementation(() => undefined),
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((method) =>
+      jest.spyOn(console, method).mockImplementation(() => undefined),
     );
     mockLogout(() => problem(500, "INTERNAL_ERROR"));
     await openSignedIn();
@@ -205,9 +199,7 @@ describe("useLogout", () => {
     const calls = mockLogout();
     await openSignedIn();
 
-    await fireEvent.press(
-      screen.getByRole("button", { name: "probe-logout-twice" }),
-    );
+    await fireEvent.press(screen.getByRole("button", { name: "probe-logout-twice" }));
     await screen.findByText("Page login");
     await settle(50);
 

@@ -62,7 +62,8 @@ export function useCreateShifts() {
             body: { ...fields, dayOfWeek: day },
           });
           failIfRejected(result);
-          if (result.data === undefined) throw new ApiProblemError(result.response.status, undefined);
+          if (result.data === undefined)
+            throw new ApiProblemError(result.response.status, undefined);
           outcomes.push({ day, status: "created", shift: result.data });
         } catch (error) {
           outcomes.push({ day, status: "failed", error });

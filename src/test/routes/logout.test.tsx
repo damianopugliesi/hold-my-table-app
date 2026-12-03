@@ -52,10 +52,7 @@ const routes = {
 };
 
 const heightOf = (el: { props: { style?: unknown } }) => {
-  const s = StyleSheet.flatten(el.props.style as never) as Record<
-    string,
-    number | undefined
-  >;
+  const s = StyleSheet.flatten(el.props.style as never) as Record<string, number | undefined>;
   return Math.max(s?.height ?? 0, s?.minHeight ?? 0);
 };
 
@@ -158,9 +155,7 @@ describe("expanded layout (1280)", () => {
     const sidebar = screen.getByTestId("sidebar");
     await within(sidebar).findByText(EMAIL);
 
-    await fireEvent.press(
-      within(sidebar).getByRole("button", { name: "Esci" }),
-    );
+    await fireEvent.press(within(sidebar).getByRole("button", { name: "Esci" }));
 
     expect(await screen.findByText("Page login")).toBeTruthy();
     expect(screen).toHavePathname("/login");
@@ -234,14 +229,10 @@ describe.each([
 
     const banner = await screen.findByTestId("unverified-email-banner");
     expect(
-      within(screen.getByTestId("app-shell-content")).getByTestId(
-        "unverified-email-banner",
-      ),
+      within(screen.getByTestId("app-shell-content")).getByTestId("unverified-email-banner"),
     ).toBe(banner);
     expect(screen.getByText("Page oggi")).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: "Invia di nuovo l'e-mail" }),
-    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Invia di nuovo l'e-mail" })).toBeTruthy();
   });
 
   it("is absent for a verified user", async () => {

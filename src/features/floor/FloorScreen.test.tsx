@@ -104,11 +104,7 @@ describe("FloorScreen list", () => {
       sortOrder: 5,
     };
     mockSetupApi({
-      tables: [
-        tableFixture,
-        inactive,
-        { ...counterTableFixture, maxSeats: 10, maxPartySize: 4 },
-      ],
+      tables: [tableFixture, inactive, { ...counterTableFixture, maxSeats: 10, maxPartySize: 4 }],
     });
     await renderWithSession(<FloorScreen />);
     const area = await screen.findByTestId(`floor-area-${areaFixture.id}`);
@@ -121,11 +117,15 @@ describe("FloorScreen list", () => {
     expect(table).not.toHaveTextContent(t("floor:table.inactive"), { exact: false });
 
     expect(screen.getByTestId(`floor-table-${inactive.id}`)).toHaveTextContent(
-      t("floor:table.inactive"), { exact: false });
+      t("floor:table.inactive"),
+      { exact: false },
+    );
 
     const counter = screen.getByTestId(`floor-table-${counterTableFixture.id}`);
     expect(counter).toHaveTextContent(counterTableFixture.label, { exact: false });
-    expect(counter).toHaveTextContent(t("floor:table.counterSeats", { seats: 10 }), { exact: false });
+    expect(counter).toHaveTextContent(t("floor:table.counterSeats", { seats: 10 }), {
+      exact: false,
+    });
     expect(counter).toHaveTextContent(t("floor:table.maxPerParty", { max: 4 }), { exact: false });
   });
 
@@ -243,9 +243,7 @@ describe("FloorScreen read-only", () => {
     expect(screen.queryByRole("button", { name: t("floor:area.add") })).toBeNull();
     expect(screen.queryByRole("button", { name: t("floor:area.menu") })).toBeNull();
     release();
-    expect(
-      await screen.findByRole("button", { name: t("floor:area.add") }),
-    ).toBeOnTheScreen();
+    expect(await screen.findByRole("button", { name: t("floor:area.add") })).toBeOnTheScreen();
   });
 
   it("a 403 FORBIDDEN from a mutation shows the notice and refetches /me", async () => {
@@ -259,7 +257,9 @@ describe("FloorScreen read-only", () => {
     await fireEvent.press(within(area).getByRole("button", { name: t("floor:area.menu") }));
     await fireEvent.press(screen.getByRole("button", { name: t("floor:menu.delete") }));
     const sheet = await screen.findByTestId("form-sheet");
-    await fireEvent.press(within(sheet).getByRole("button", { name: t("floor:area.delete.confirm") }));
+    await fireEvent.press(
+      within(sheet).getByRole("button", { name: t("floor:area.delete.confirm") }),
+    );
 
     await waitFor(() => expect(screen.getByText(t("common:state.readOnly"))).toBeOnTheScreen());
     await waitFor(() => expect(meCalls.n).toBeGreaterThanOrEqual(2));

@@ -10,43 +10,43 @@
  *
  * Window size is simulated with Dimensions.set (which emits the 'change' event).
  */
-import { renderHook } from '@testing-library/react-native';
+import { renderHook } from "@testing-library/react-native";
 
-import { useBreakpoint } from './index';
-import { setWidth } from '@/test/viewport';
+import { useBreakpoint } from "./index";
+import { setWidth } from "@/test/viewport";
 
-describe('useBreakpoint', () => {
-  it('returns compact at 1023 px', async () => {
+describe("useBreakpoint", () => {
+  it("returns compact at 1023 px", async () => {
     await setWidth(1023);
     const { result } = await renderHook(() => useBreakpoint());
-    expect(result.current).toBe('compact');
+    expect(result.current).toBe("compact");
   });
 
-  it('returns expanded at 1024 px', async () => {
+  it("returns expanded at 1024 px", async () => {
     await setWidth(1024);
     const { result } = await renderHook(() => useBreakpoint());
-    expect(result.current).toBe('expanded');
+    expect(result.current).toBe("expanded");
   });
 
-  it('returns compact for a phone width and expanded for a wide desktop', async () => {
+  it("returns compact for a phone width and expanded for a wide desktop", async () => {
     await setWidth(390);
-    expect((await renderHook(() => useBreakpoint())).result.current).toBe('compact');
+    expect((await renderHook(() => useBreakpoint())).result.current).toBe("compact");
     await setWidth(1920);
-    expect((await renderHook(() => useBreakpoint())).result.current).toBe('expanded');
+    expect((await renderHook(() => useBreakpoint())).result.current).toBe("expanded");
   });
 
-  it('updates on window resize across the threshold, in both directions', async () => {
+  it("updates on window resize across the threshold, in both directions", async () => {
     await setWidth(800);
     const { result } = await renderHook(() => useBreakpoint());
-    expect(result.current).toBe('compact');
+    expect(result.current).toBe("compact");
 
     await setWidth(1024);
-    expect(result.current).toBe('expanded');
+    expect(result.current).toBe("expanded");
 
     await setWidth(1023);
-    expect(result.current).toBe('compact');
+    expect(result.current).toBe("compact");
 
     await setWidth(1400);
-    expect(result.current).toBe('expanded');
+    expect(result.current).toBe("expanded");
   });
 });

@@ -45,11 +45,7 @@ describe("Sidebar", () => {
   it("renders Oggi, Sala, Impostazioni as links in order", async () => {
     await renderSidebar({ pathname: "/" });
     const links = screen.getAllByRole("link");
-    expect(links.map((l) => l.props.accessibilityLabel)).toEqual([
-      "Oggi",
-      "Sala",
-      "Impostazioni",
-    ]);
+    expect(links.map((l) => l.props.accessibilityLabel)).toEqual(["Oggi", "Sala", "Impostazioni"]);
     expect(screen.queryByText("Prenotazioni")).toBeNull();
     expect(screen.queryByText("Calendario")).toBeNull();
   });
@@ -69,15 +65,9 @@ describe("Sidebar", () => {
 
   it("marks the active entry as selected, including on nested routes", async () => {
     await renderSidebar({ pathname: "/settings/rules" });
-    expect(
-      screen.getByRole("link", { name: "Impostazioni", selected: true }),
-    ).toBeTruthy();
-    expect(
-      screen.getByRole("link", { name: "Oggi", selected: false }),
-    ).toBeTruthy();
-    expect(
-      screen.getByRole("link", { name: "Sala", selected: false }),
-    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Impostazioni", selected: true })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Oggi", selected: false })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Sala", selected: false })).toBeTruthy();
   });
 
   it("calls onNavigate with the route of the pressed entry", async () => {
@@ -111,21 +101,17 @@ describe("Sidebar", () => {
   it("renders the Material Symbols glyph of each item (icons are hidden from assistive tech)", async () => {
     await renderSidebar({ pathname: "/" });
     for (const item of getNavItems()) {
-      const glyph = String.fromCodePoint(
-        (glyphMap as Record<string, number>)[item.icon],
-      );
-      expect(
-        screen.getAllByText(glyph, { includeHiddenElements: true }),
-      ).toHaveLength(1);
+      const glyph = String.fromCodePoint((glyphMap as Record<string, number>)[item.icon]);
+      expect(screen.getAllByText(glyph, { includeHiddenElements: true })).toHaveLength(1);
     }
   });
 
   it("gives every entry a touch target of at least sizes.touchTarget and keeps it focusable", async () => {
     await renderSidebar({ pathname: "/" });
     for (const link of screen.getAllByRole("link")) {
-      expect(
-        StyleSheet.flatten(link.props.style).minHeight,
-      ).toBeGreaterThanOrEqual(sizes.touchTarget);
+      expect(StyleSheet.flatten(link.props.style).minHeight).toBeGreaterThanOrEqual(
+        sizes.touchTarget,
+      );
       expect(link.props.focusable).not.toBe(false);
     }
   });

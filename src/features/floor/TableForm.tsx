@@ -54,7 +54,11 @@ const tableSchema = z
     if (!validInt(max, MAX_SEATS)) issue("maxSeats", "seatsRange");
     if (validInt(min, MAX_SEATS) && validInt(max, MAX_SEATS) && min > max)
       issue("minSeats", "minGreaterThanMax");
-    if (values.kind === "COUNTER" && values.maxPartySize !== "" && !validInt(toInt(values.maxPartySize)))
+    if (
+      values.kind === "COUNTER" &&
+      values.maxPartySize !== "" &&
+      !validInt(toInt(values.maxPartySize))
+    )
       issue("maxPartySize", "partyRange");
   });
 type TableValues = z.infer<typeof tableSchema>;
@@ -145,14 +149,7 @@ function useSheetStyles(pending: boolean, destructive = false) {
 }
 
 /** Create or edit a table or the shared counter in a `FormSheet` (spec 12). */
-export function TableForm({
-  areas,
-  table,
-  onClose,
-  onDone,
-  onGone,
-  onForbidden,
-}: Props) {
+export function TableForm({ areas, table, onClose, onDone, onGone, onForbidden }: Props) {
   const { t } = useTranslation("floor", { i18n });
   const { colors } = useTheme();
   const client = useQueryClient();
@@ -322,12 +319,12 @@ export function TableForm({
       <OfflineBanner offline={failure?.kind === "offline"} />
       {alertText === undefined ? null : (
         <>
-        <View testID="floor-form-error" accessibilityRole="alert" style={styles.alert}>
-          <Text style={styles.alertText}>{alertText}</Text>
-        </View>
-        {failure?.kind === "generic" && failure.traceId !== undefined ? (
-          <Text style={styles.alertTrace}>{failure.traceId}</Text>
-        ) : null}
+          <View testID="floor-form-error" accessibilityRole="alert" style={styles.alert}>
+            <Text style={styles.alertText}>{alertText}</Text>
+          </View>
+          {failure?.kind === "generic" && failure.traceId !== undefined ? (
+            <Text style={styles.alertTrace}>{failure.traceId}</Text>
+          ) : null}
         </>
       )}
       {failure?.kind === "futureReservations" && editing ? (
@@ -467,16 +464,16 @@ export function TableDeleteConfirm({
       <OfflineBanner offline={failure?.kind === "offline"} />
       {failure === null || failure.kind === "offline" ? null : (
         <>
-        <View testID="floor-form-error" accessibilityRole="alert" style={styles.alert}>
-          <Text style={styles.alertText}>
-            {failure.kind === "validation"
-              ? failure.errors.map((item) => item.message).join(" ")
-              : i18n.t(failureMessageKey(failure))}
-          </Text>
-        </View>
-        {failure.kind === "generic" && failure.traceId !== undefined ? (
-          <Text style={styles.alertTrace}>{failure.traceId}</Text>
-        ) : null}
+          <View testID="floor-form-error" accessibilityRole="alert" style={styles.alert}>
+            <Text style={styles.alertText}>
+              {failure.kind === "validation"
+                ? failure.errors.map((item) => item.message).join(" ")
+                : i18n.t(failureMessageKey(failure))}
+            </Text>
+          </View>
+          {failure.kind === "generic" && failure.traceId !== undefined ? (
+            <Text style={styles.alertTrace}>{failure.traceId}</Text>
+          ) : null}
         </>
       )}
       <Text style={styles.message}>{t("table.delete.message", { label: table.label })}</Text>

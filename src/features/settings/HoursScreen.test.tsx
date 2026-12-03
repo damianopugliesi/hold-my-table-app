@@ -106,7 +106,10 @@ beforeEach(async () => {
   await setWidth(375);
 });
 
-async function openWeek(shifts: Shift[] = week, roles: Parameters<typeof renderWithSession>[1] = {}) {
+async function openWeek(
+  shifts: Shift[] = week,
+  roles: Parameters<typeof renderWithSession>[1] = {},
+) {
   const api = mockSetupApi({ shifts });
   const view = await renderWithSession(<HoursScreen />, roles);
   return { api, ...view };
@@ -136,8 +139,14 @@ describe("HoursScreen week", () => {
   it("groups shifts by ISO dayOfWeek in start order", async () => {
     await openWeek();
     await screen.findByTestId(`hours-shift-${dinner.id}`);
-    expect(shiftIdsIn(day(2))).toEqual([`hours-shift-${lunchInactive.id}`, `hours-shift-${dinner.id}`]);
-    expect(shiftIdsIn(day(5))).toEqual([`hours-shift-${aperitivo.id}`, `hours-shift-${omakase.id}`]);
+    expect(shiftIdsIn(day(2))).toEqual([
+      `hours-shift-${lunchInactive.id}`,
+      `hours-shift-${dinner.id}`,
+    ]);
+    expect(shiftIdsIn(day(5))).toEqual([
+      `hours-shift-${aperitivo.id}`,
+      `hours-shift-${omakase.id}`,
+    ]);
     expect(shiftIdsIn(day(6))).toEqual([`hours-shift-${lateNight.id}`]);
     for (const n of [1, 3, 4, 7]) expect(shiftIdsIn(day(n))).toEqual([]);
   });
@@ -160,7 +169,9 @@ describe("HoursScreen week", () => {
     expect(el).toHaveTextContent("Cena", { exact: false });
     expect(el).toHaveTextContent("19:00", { exact: false });
     expect(el).toHaveTextContent("22:00", { exact: false });
-    expect(el).toHaveTextContent(t("settings:hours.shift.every", { minutes: 15 }), { exact: false });
+    expect(el).toHaveTextContent(t("settings:hours.shift.every", { minutes: 15 }), {
+      exact: false,
+    });
     expect(el).not.toHaveTextContent(t("settings:hours.shift.inactive"), { exact: false });
     expect(el).not.toHaveTextContent(t("settings:hours.shift.afterMidnight"), { exact: false });
   });
@@ -173,7 +184,9 @@ describe("HoursScreen week", () => {
     expect(el).toHaveTextContent("19:00", { exact: false });
     expect(el).toHaveTextContent("21:15", { exact: false });
     expect(el).toHaveTextContent(counterAreaFixture.name, { exact: false });
-    expect(el).not.toHaveTextContent(t("settings:hours.shift.every", { minutes: 15 }), { exact: false });
+    expect(el).not.toHaveTextContent(t("settings:hours.shift.every", { minutes: 15 }), {
+      exact: false,
+    });
   });
 
   it("shows the area name of a ROLLING shift limited to an area", async () => {
@@ -186,7 +199,9 @@ describe("HoursScreen week", () => {
   it("marks an inactive shift", async () => {
     await openWeek();
     await screen.findByTestId(`hours-shift-${lunchInactive.id}`);
-    expect(row(lunchInactive)).toHaveTextContent(t("settings:hours.shift.inactive"), { exact: false });
+    expect(row(lunchInactive)).toHaveTextContent(t("settings:hours.shift.inactive"), {
+      exact: false,
+    });
     expect(row(dinner)).not.toHaveTextContent(t("settings:hours.shift.inactive"), { exact: false });
   });
 
@@ -219,7 +234,9 @@ describe("HoursScreen states", () => {
     });
     await renderWithSession(<HoursScreen />);
     expect(screen.getByTestId("hours-screen")).toBeOnTheScreen();
-    expect(await screen.findByRole("progressbar", { name: t("common:state.loading") })).toBeOnTheScreen();
+    expect(
+      await screen.findByRole("progressbar", { name: t("common:state.loading") }),
+    ).toBeOnTheScreen();
     release();
     await screen.findByTestId(`hours-shift-${dinner.id}`);
     expect(screen.queryByRole("progressbar")).toBeNull();
@@ -276,7 +293,9 @@ describe("HoursScreen controls", () => {
     await screen.findByTestId(`hours-shift-${dinner.id}`);
     expect(screen.getByRole("button", { name: t("settings:hours.add") })).toBeOnTheScreen();
     for (const s of week) {
-      expect(within(row(s)).getByRole("button", { name: t("settings:hours.shift.edit") })).toBeOnTheScreen();
+      expect(
+        within(row(s)).getByRole("button", { name: t("settings:hours.shift.edit") }),
+      ).toBeOnTheScreen();
     }
     expect(screen.queryByText(t("common:state.readOnly"))).toBeNull();
   });
@@ -318,11 +337,17 @@ describe("HoursScreen controls", () => {
     expect(screen.queryByText(t("common:state.readOnly"))).toBeNull();
     expect(meCalls.n).toBe(1);
 
-    await fireEvent.press(within(row(dinner)).getByRole("button", { name: t("settings:hours.shift.edit") }));
-    const sheet = await screen.findByTestId("form-sheet");
-    await fireEvent.press(within(sheet).getByRole("button", { name: t("settings:hours.form.delete") }));
     await fireEvent.press(
-      await within(screen.getByTestId("form-sheet")).findByRole("button", { name: t("settings:hours.delete.confirm") }),
+      within(row(dinner)).getByRole("button", { name: t("settings:hours.shift.edit") }),
+    );
+    const sheet = await screen.findByTestId("form-sheet");
+    await fireEvent.press(
+      within(sheet).getByRole("button", { name: t("settings:hours.form.delete") }),
+    );
+    await fireEvent.press(
+      await within(screen.getByTestId("form-sheet")).findByRole("button", {
+        name: t("settings:hours.delete.confirm"),
+      }),
     );
 
     await waitFor(() => expect(screen.getByText(t("common:state.readOnly"))).toBeOnTheScreen());

@@ -31,9 +31,7 @@ const OPTIONS = [
 
 afterEach(() => jest.restoreAllMocks());
 
-async function renderControl(
-  props: Partial<React.ComponentProps<typeof SegmentedControl>> = {},
-) {
+async function renderControl(props: Partial<React.ComponentProps<typeof SegmentedControl>> = {}) {
   const onChange = jest.fn();
   const view = await renderWithTheme(
     <SegmentedControl
@@ -71,12 +69,7 @@ describe("SegmentedControl", () => {
   it("follows value on rerender", async () => {
     const { rerender, onChange } = await renderControl();
     await rerender(
-      <SegmentedControl
-        label="Group label"
-        options={OPTIONS}
-        value="MANUAL"
-        onChange={onChange}
-      />,
+      <SegmentedControl label="Group label" options={OPTIONS} value="MANUAL" onChange={onChange} />,
     );
     expect(screen.getByRole("radio", { name: "Second option", checked: true })).toBeOnTheScreen();
   });
@@ -112,7 +105,13 @@ describe("SegmentedControl", () => {
 
   it.each(["light", "dark"] as const)("renders in the %s scheme", async (scheme) => {
     await renderWithTheme(
-      <SegmentedControl label="Group label" testID="segmented-control" options={OPTIONS} value="AUTO" onChange={jest.fn()} />,
+      <SegmentedControl
+        label="Group label"
+        testID="segmented-control"
+        options={OPTIONS}
+        value="AUTO"
+        onChange={jest.fn()}
+      />,
       scheme,
     );
     expect(screen.getAllByRole("radio")).toHaveLength(2);

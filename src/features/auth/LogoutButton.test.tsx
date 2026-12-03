@@ -42,10 +42,7 @@ const routes = {
 
 const logoutButton = (name = "Esci") => screen.getByRole("button", { name });
 const heightOf = (el: { props: { style?: unknown } }) => {
-  const s = StyleSheet.flatten(el.props.style as never) as Record<
-    string,
-    number | undefined
-  >;
+  const s = StyleSheet.flatten(el.props.style as never) as Record<string, number | undefined>;
   return Math.max(s?.height ?? 0, s?.minHeight ?? 0);
 };
 
@@ -61,10 +58,8 @@ describe("LogoutButton strings", () => {
   });
 
   it("is 'Esci' in Italian and a non-empty, different string in English", () => {
-    const it = (itAuth as unknown as { logout: { button: string } }).logout
-      .button;
-    const en = (enAuth as unknown as { logout: { button: string } }).logout
-      .button;
+    const it = (itAuth as unknown as { logout: { button: string } }).logout.button;
+    const en = (enAuth as unknown as { logout: { button: string } }).logout.button;
     expect(it).toBe("Esci");
     expect(en.length).toBeGreaterThan(0);
     expect(en).not.toBe(it);
@@ -82,8 +77,7 @@ describe("LogoutButton", () => {
     await act(async () => {
       await setLanguage("en");
     });
-    const en = (enAuth as unknown as { logout: { button: string } }).logout
-      .button;
+    const en = (enAuth as unknown as { logout: { button: string } }).logout.button;
     expect(logoutButton(en)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Esci" })).toBeNull();
   });
@@ -126,8 +120,7 @@ describe("LogoutButton", () => {
 
     await fireEvent.press(logoutButton());
     await act(async () => {
-      for (let i = 0; i < 20; i += 1)
-        await new Promise((resolve) => setImmediate(resolve));
+      for (let i = 0; i < 20; i += 1) await new Promise((resolve) => setImmediate(resolve));
     });
 
     const state = logoutButton().props.accessibilityState as {

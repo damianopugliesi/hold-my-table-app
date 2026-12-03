@@ -25,11 +25,7 @@
  */
 import { i18n } from "@/i18n";
 
-import {
-  isRegisterMessageKey,
-  registerMessageKeys,
-  registerSchema,
-} from "./registerSchema";
+import { isRegisterMessageKey, registerMessageKeys, registerSchema } from "./registerSchema";
 
 const valid = {
   fullName: "Matteo Rossi",
@@ -126,9 +122,7 @@ describe("registerSchema", () => {
 
   it("rejects an e-mail longer than 254 characters with emailTooLong", () => {
     const found = issues({ ...valid, email: `${"a".repeat(250)}@b.co` });
-    expect(found.map((i) => i.message)).toContain(
-      "register.errors.emailTooLong",
-    );
+    expect(found.map((i) => i.message)).toContain("register.errors.emailTooLong");
     expect(found.every((i) => i.path === "email")).toBe(true);
   });
 

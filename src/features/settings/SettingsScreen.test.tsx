@@ -44,19 +44,22 @@ const open = (options: Parameters<typeof renderRoutesWithSession>[2] = {}) =>
   renderRoutesWithSession(routes, "/settings", options);
 
 describe("SettingsScreen", () => {
-  it.each([375, 1280])("lists the five sections as buttons with a name, at %i px", async (width) => {
-    await setWidth(width);
-    await open();
-    expect(screen.getByTestId("settings-screen")).toBeOnTheScreen();
-    expect(screen.getByRole("header", { name: t("settings:index.title") })).toBeOnTheScreen();
-    const buttons = screen.getAllByRole("button");
-    expect(buttons).toHaveLength(ROWS.length);
-    for (const [key] of ROWS) {
-      expect(
-        screen.getByRole("button", { name: t(`settings:index.rows.${key}`) }),
-      ).toBeOnTheScreen();
-    }
-  });
+  it.each([375, 1280])(
+    "lists the five sections as buttons with a name, at %i px",
+    async (width) => {
+      await setWidth(width);
+      await open();
+      expect(screen.getByTestId("settings-screen")).toBeOnTheScreen();
+      expect(screen.getByRole("header", { name: t("settings:index.title") })).toBeOnTheScreen();
+      const buttons = screen.getAllByRole("button");
+      expect(buttons).toHaveLength(ROWS.length);
+      for (const [key] of ROWS) {
+        expect(
+          screen.getByRole("button", { name: t(`settings:index.rows.${key}`) }),
+        ).toBeOnTheScreen();
+      }
+    },
+  );
 
   it("has no tab bar and no Widget or Notifiche section", async () => {
     await setWidth(375);

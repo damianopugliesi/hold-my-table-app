@@ -26,36 +26,36 @@
  * API hook or server data, so this does not break the "never mock hooks, mock the network"
  * rule. The mock is the only way to control "fonts not yet loaded" deterministically.
  */
-import { useQueryClient } from '@tanstack/react-query';
-import { Text } from 'react-native';
-import { fireEvent } from '@testing-library/react-native';
-import { renderRouter, screen } from 'expo-router/testing-library';
-import * as fs from 'fs';
-import { HttpResponse } from 'msw';
-import * as path from 'path';
-import { useTranslation } from 'react-i18next';
+import { useQueryClient } from "@tanstack/react-query";
+import { Text } from "react-native";
+import { fireEvent } from "@testing-library/react-native";
+import { renderRouter, screen } from "expo-router/testing-library";
+import * as fs from "fs";
+import { HttpResponse } from "msw";
+import * as path from "path";
+import { useTranslation } from "react-i18next";
 
-import { tokenStore } from '@/features/auth/tokenStore';
-import { useTheme } from '@/theme';
-import { mockRefresh, refreshCalls } from '@/test/authHandlers';
+import { tokenStore } from "@/features/auth/tokenStore";
+import { useTheme } from "@/theme";
+import { mockRefresh, refreshCalls } from "@/test/authHandlers";
 
-import RootLayout from '../../../app/_layout';
+import RootLayout from "../../../app/_layout";
 
 const mockUseFonts = jest.fn();
-jest.mock('expo-font', () => ({
-  ...jest.requireActual('expo-font'),
+jest.mock("expo-font", () => ({
+  ...jest.requireActual("expo-font"),
   useFonts: (...args: unknown[]) => mockUseFonts(...args),
 }));
 
 function Home() {
-  const { t } = useTranslation('common');
+  const { t } = useTranslation("common");
   const theme = useTheme();
   const client = useQueryClient();
   return (
     <>
-      <Text>{t('nav.today')}</Text>
+      <Text>{t("nav.today")}</Text>
       <Text>{`scheme:${theme.scheme}`}</Text>
-      <Text>{`queryClient:${client ? 'ok' : 'missing'}`}</Text>
+      <Text>{`queryClient:${client ? "ok" : "missing"}`}</Text>
     </>
   );
 }
@@ -70,78 +70,77 @@ const launchLabel =
   (
     JSON.parse(
       fs.readFileSync(
-        path.join(__dirname, '..', '..', 'i18n', 'locales', 'it', 'common.json'),
-        'utf8',
+        path.join(__dirname, "..", "..", "i18n", "locales", "it", "common.json"),
+        "utf8",
       ),
     ) as { launch?: { label?: string } }
-  ).launch?.label ?? '__missing launch.label__';
+  ).launch?.label ?? "__missing launch.label__";
 
-
-const ok = () => HttpResponse.json({ accessToken: 'a', tokenType: 'Bearer', expiresIn: 900 });
+const ok = () => HttpResponse.json({ accessToken: "a", tokenType: "Bearer", expiresIn: 900 });
 const unauthorized = () =>
   HttpResponse.json(
-    { type: 'about:blank', title: 'x', status: 401, code: 'TOKEN_EXPIRED', traceId: 't' },
-    { status: 401, headers: { 'Content-Type': 'application/problem+json' } },
+    { type: "about:blank", title: "x", status: 401, code: "TOKEN_EXPIRED", traceId: "t" },
+    { status: 401, headers: { "Content-Type": "application/problem+json" } },
   );
 
-describe('RootLayout', () => {
+describe("RootLayout", () => {
   beforeEach(() => {
     mockUseFonts.mockReset();
     refreshCalls.n = 0;
-    tokenStore.clear('logout');
+    tokenStore.clear("logout");
     mockRefresh(ok);
   });
-  afterEach(() => tokenStore.clear('logout'));
+  afterEach(() => tokenStore.clear("logout"));
 
-  it('requests every font family used by the theme tokens', async () => {
+  it("requests every font family used by the theme tokens", async () => {
     mockUseFonts.mockReturnValue([true, null]);
 
-    await renderRouter(routes, { initialUrl: '/' });
+    await renderRouter(routes, { initialUrl: "/" });
 
     const map = mockUseFonts.mock.calls[0][0] as Record<string, unknown>;
     expect(Object.keys(map)).toEqual(
       expect.arrayContaining([
-        'Alata_400Regular',
-        'InstrumentSans_400Regular',
-        'InstrumentSans_500Medium',
-        'InstrumentSans_600SemiBold',
-        'SplineSansMono_500Medium',
-        'SplineSansMono_600SemiBold',
+        "Alata_400Regular",
+        "InstrumentSans_400Regular",
+        "InstrumentSans_500Medium",
+        "InstrumentSans_600SemiBold",
+        "SplineSansMono_500Medium",
+        "SplineSansMono_600SemiBold",
       ]),
     );
   });
 
-  it('renders no route content until the fonts are loaded', async () => {
+  it("renders no route content until the fonts are loaded", async () => {
     mockUseFonts.mockReturnValue([false, null]);
 
-    await renderRouter(routes, { initialUrl: '/' });
+    await renderRouter(routes, { initialUrl: "/" });
 
-    expect(screen.queryByText('Oggi')).toBeNull();
+    expect(screen.queryByText("Oggi")).toBeNull();
     expect(screen.queryByText(/scheme:/)).toBeNull();
   });
 
-  it('renders the route with theme, i18n and query client once the fonts are loaded', async () => {
+  it("renders the route with theme, i18n and query client once the fonts are loaded", async () => {
     mockUseFonts.mockReturnValue([true, null]);
 
-    await renderRouter(routes, { initialUrl: '/' });
+    await renderRouter(routes, { initialUrl: "/" });
 
     // The route appears once the session bootstrap (refresh) has answered.
-    expect(await screen.findByText('Oggi')).toBeTruthy();
+    expect(await screen.findByText("Oggi")).toBeTruthy();
     expect(screen.getByText(/scheme:(light|dark)/)).toBeTruthy();
-    expect(screen.getByText('queryClient:ok')).toBeTruthy();
+    expect(screen.getByText("queryClient:ok")).toBeTruthy();
   });
 });
 
-describe('RootLayout session bootstrap (task 02-03)', () => {
+describe("RootLayout session bootstrap (task 02-03)", () => {
   beforeEach(() => {
     mockUseFonts.mockReset();
     mockUseFonts.mockReturnValue([true, null]);
     refreshCalls.n = 0;
-    tokenStore.clear('logout');
+    tokenStore.clear("logout");
   });
-  afterEach(() => tokenStore.clear('logout'));
+  afterEach(() => tokenStore.clear("logout"));
 
-  it('shows the launch screen, never the Login form, until the refresh answers', async () => {
+  it("shows the launch screen, never the Login form, until the refresh answers", async () => {
     let release: () => void = () => {};
     const gate = new Promise<void>((resolve) => {
       release = resolve;
@@ -151,64 +150,64 @@ describe('RootLayout session bootstrap (task 02-03)', () => {
       return unauthorized();
     });
 
-    await renderRouter(routes, { initialUrl: '/login' });
+    await renderRouter(routes, { initialUrl: "/login" });
 
     expect(screen.getByLabelText(launchLabel)).toBeTruthy();
-    expect(screen.queryByText('LOGIN FORM')).toBeNull();
-    expect(screen.queryByText('Oggi')).toBeNull();
+    expect(screen.queryByText("LOGIN FORM")).toBeNull();
+    expect(screen.queryByText("Oggi")).toBeNull();
 
     release();
 
-    expect(await screen.findByText('LOGIN FORM')).toBeTruthy();
+    expect(await screen.findByText("LOGIN FORM")).toBeTruthy();
     expect(screen.queryByLabelText(launchLabel)).toBeNull();
   });
 
-  it('refresh 200 renders the route', async () => {
+  it("refresh 200 renders the route", async () => {
     mockRefresh(ok);
-    await renderRouter(routes, { initialUrl: '/' });
-    expect(await screen.findByText('Oggi')).toBeTruthy();
+    await renderRouter(routes, { initialUrl: "/" });
+    expect(await screen.findByText("Oggi")).toBeTruthy();
     expect(screen.queryByLabelText(launchLabel)).toBeNull();
     expect(refreshCalls.n).toBe(1);
   });
 
-  it('refresh 401 renders the route (guards come in 02-04)', async () => {
+  it("refresh 401 renders the route (guards come in 02-04)", async () => {
     mockRefresh(unauthorized);
-    await renderRouter(routes, { initialUrl: '/login' });
-    expect(await screen.findByText('LOGIN FORM')).toBeTruthy();
+    await renderRouter(routes, { initialUrl: "/login" });
+    expect(await screen.findByText("LOGIN FORM")).toBeTruthy();
   });
 
-  it('network error shows the offline screen; Riprova repeats the refresh', async () => {
+  it("network error shows the offline screen; Riprova repeats the refresh", async () => {
     mockRefresh(() => HttpResponse.error());
-    await renderRouter(routes, { initialUrl: '/' });
+    await renderRouter(routes, { initialUrl: "/" });
 
-    expect(await screen.findByRole('button', { name: 'Riprova' })).toBeTruthy();
-    expect(screen.queryByText('Oggi')).toBeNull();
+    expect(await screen.findByRole("button", { name: "Riprova" })).toBeTruthy();
+    expect(screen.queryByText("Oggi")).toBeNull();
     const before = refreshCalls.n;
 
     mockRefresh(ok);
-    await fireEvent.press(screen.getByRole('button', { name: 'Riprova' }));
+    await fireEvent.press(screen.getByRole("button", { name: "Riprova" }));
 
-    expect(await screen.findByText('Oggi')).toBeTruthy();
+    expect(await screen.findByText("Oggi")).toBeTruthy();
     expect(refreshCalls.n).toBe(before + 1);
   });
 
-  it('shows the launch screen while the fonts are still loading', async () => {
+  it("shows the launch screen while the fonts are still loading", async () => {
     mockUseFonts.mockReturnValue([false, null]);
     mockRefresh(ok);
 
-    await renderRouter(routes, { initialUrl: '/' });
+    await renderRouter(routes, { initialUrl: "/" });
 
     expect(screen.getByLabelText(launchLabel)).toBeTruthy();
-    expect(screen.queryByText('Oggi')).toBeNull();
+    expect(screen.queryByText("Oggi")).toBeNull();
   });
 
-  it('a useFonts error does not block the app: bootstrap runs and the route renders', async () => {
-    mockUseFonts.mockReturnValue([false, new Error('font load failed')]);
+  it("a useFonts error does not block the app: bootstrap runs and the route renders", async () => {
+    mockUseFonts.mockReturnValue([false, new Error("font load failed")]);
     mockRefresh(ok);
 
-    await renderRouter(routes, { initialUrl: '/' });
+    await renderRouter(routes, { initialUrl: "/" });
 
-    expect(await screen.findByText('Oggi')).toBeTruthy();
+    expect(await screen.findByText("Oggi")).toBeTruthy();
     expect(screen.queryByLabelText(launchLabel)).toBeNull();
     expect(refreshCalls.n).toBe(1);
   });

@@ -55,11 +55,7 @@ describe("TabBar", () => {
   it("renders Oggi, Sala, Impostazioni as tabs in order", async () => {
     await renderBar({ pathname: "/" });
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual([
-      "Oggi",
-      "Sala",
-      "Impostazioni",
-    ]);
+    expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual(["Oggi", "Sala", "Impostazioni"]);
     expect(screen.getByText("Oggi")).toBeTruthy();
     expect(screen.queryByText("Prenotazioni")).toBeNull();
     expect(screen.queryByText("Calendario")).toBeNull();
@@ -73,25 +69,15 @@ describe("TabBar", () => {
 
   it("marks only the active entry as selected", async () => {
     await renderBar({ pathname: "/layout" });
-    expect(
-      screen.getByRole("tab", { name: "Sala", selected: true }),
-    ).toBeTruthy();
-    expect(
-      screen.getByRole("tab", { name: "Oggi", selected: false }),
-    ).toBeTruthy();
-    expect(
-      screen.getByRole("tab", { name: "Impostazioni", selected: false }),
-    ).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Sala", selected: true })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Oggi", selected: false })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Impostazioni", selected: false })).toBeTruthy();
   });
 
   it("keeps the parent entry selected on a nested route", async () => {
     await renderBar({ pathname: "/settings/rules" });
-    expect(
-      screen.getByRole("tab", { name: "Impostazioni", selected: true }),
-    ).toBeTruthy();
-    expect(
-      screen.getByRole("tab", { name: "Oggi", selected: false }),
-    ).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Impostazioni", selected: true })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Oggi", selected: false })).toBeTruthy();
   });
 
   it("calls onNavigate with the route of the pressed entry", async () => {
@@ -106,12 +92,8 @@ describe("TabBar", () => {
   it("renders the Material Symbols glyph of each item (icons are hidden from assistive tech)", async () => {
     await renderBar({ pathname: "/" });
     for (const item of getNavItems()) {
-      const glyph = String.fromCodePoint(
-        (glyphMap as Record<string, number>)[item.icon],
-      );
-      expect(
-        screen.getAllByText(glyph, { includeHiddenElements: true }),
-      ).toHaveLength(1);
+      const glyph = String.fromCodePoint((glyphMap as Record<string, number>)[item.icon]);
+      expect(screen.getAllByText(glyph, { includeHiddenElements: true })).toHaveLength(1);
     }
   });
 

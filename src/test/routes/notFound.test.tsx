@@ -9,51 +9,51 @@
  * `expo-font` is mocked at module boundary only to make the fonts "loaded" (native loader,
  * not an API hook).
  */
-import { Text } from 'react-native';
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { Text } from "react-native";
+import { fireEvent, renderRouter, screen } from "expo-router/testing-library";
 
-import NotFound from '../../../app/+not-found';
-import RootLayout from '../../../app/_layout';
+import NotFound from "../../../app/+not-found";
+import RootLayout from "../../../app/_layout";
 
-import { mockRefreshSignedIn, sessionReady } from '@/test/sessionHandlers';
+import { mockRefreshSignedIn, sessionReady } from "@/test/sessionHandlers";
 
-jest.mock('expo-font', () => ({
-  ...jest.requireActual('expo-font'),
+jest.mock("expo-font", () => ({
+  ...jest.requireActual("expo-font"),
   useFonts: () => [true, null],
 }));
 
 const routes = {
   _layout: RootLayout,
   index: () => <Text>Home screen</Text>,
-  '+not-found': NotFound,
+  "+not-found": NotFound,
 };
 
 beforeEach(() => mockRefreshSignedIn());
 
-describe('+not-found', () => {
-  it('shows the translated not-found texts for an unknown URL', async () => {
-    await renderRouter(routes, { initialUrl: '/does/not/exist' });
+describe("+not-found", () => {
+  it("shows the translated not-found texts for an unknown URL", async () => {
+    await renderRouter(routes, { initialUrl: "/does/not/exist" });
     await sessionReady();
 
-    expect(screen.getByText('Pagina non trovata')).toBeTruthy();
-    expect(screen.getByText('La pagina che cerchi non esiste.')).toBeTruthy();
+    expect(screen.getByText("Pagina non trovata")).toBeTruthy();
+    expect(screen.getByText("La pagina che cerchi non esiste.")).toBeTruthy();
   });
 
-  it('names the Oggi screen in the home link', async () => {
-    await renderRouter(routes, { initialUrl: '/does/not/exist' });
+  it("names the Oggi screen in the home link", async () => {
+    await renderRouter(routes, { initialUrl: "/does/not/exist" });
     await sessionReady();
 
-    expect(screen.getByText('Vai a Oggi')).toBeTruthy();
-    expect(screen.queryByText('Torna alla home')).toBeNull();
+    expect(screen.getByText("Vai a Oggi")).toBeTruthy();
+    expect(screen.queryByText("Torna alla home")).toBeNull();
   });
 
-  it('navigates to / when the link is pressed', async () => {
-    await renderRouter(routes, { initialUrl: '/does/not/exist' });
+  it("navigates to / when the link is pressed", async () => {
+    await renderRouter(routes, { initialUrl: "/does/not/exist" });
     await sessionReady();
 
-    fireEvent.press(screen.getByText('Vai a Oggi'));
+    fireEvent.press(screen.getByText("Vai a Oggi"));
 
-    expect(await screen.findByText('Home screen')).toBeTruthy();
-    expect(screen).toHavePathname('/');
+    expect(await screen.findByText("Home screen")).toBeTruthy();
+    expect(screen).toHavePathname("/");
   });
 });

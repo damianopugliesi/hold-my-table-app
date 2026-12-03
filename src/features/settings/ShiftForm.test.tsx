@@ -123,7 +123,8 @@ async function renderHours(shifts: Shift[] = [shiftFixture]) {
 
 const sheet = () => screen.getByTestId("form-sheet");
 const input = (key: string) => within(sheet()).getByLabelText(t(`settings:hours.form.${key}`));
-const saveButton = () => within(sheet()).getByRole("button", { name: t("settings:hours.form.save") });
+const saveButton = () =>
+  within(sheet()).getByRole("button", { name: t("settings:hours.form.save") });
 const closed = () => waitFor(() => expect(screen.queryByTestId("form-sheet")).toBeNull());
 const radio = (name: string) => within(sheet()).getByRole("radio", { name });
 const checked = (el: { props: { accessibilityState?: unknown } }) =>
@@ -158,7 +159,9 @@ async function chooseMode(mode: "ROLLING" | "FIXED") {
 
 async function addSeating(time: string) {
   await fireEvent.changeText(input("seatingInput"), time);
-  await fireEvent.press(within(sheet()).getByRole("button", { name: t("settings:hours.form.addSeating") }));
+  await fireEvent.press(
+    within(sheet()).getByRole("button", { name: t("settings:hours.form.addSeating") }),
+  );
 }
 
 const posts = (api: ReturnType<typeof mockSetupApi>) => api.requestsTo("POST", "/shifts");
@@ -185,7 +188,9 @@ describe("create shift: form", () => {
     expect(checked(radio(t("settings:hours.form.allAreas")))).toBe(true);
     expect(input("active").props.value).toBe(true);
     expect(within(sheet()).queryByTestId("hours-form-seatings")).toBeNull();
-    expect(within(sheet()).queryByRole("button", { name: t("settings:hours.form.delete") })).toBeNull();
+    expect(
+      within(sheet()).queryByRole("button", { name: t("settings:hours.form.delete") }),
+    ).toBeNull();
   });
 
   it("labels the time inputs and asks for a numeric keyboard", async () => {
@@ -200,7 +205,8 @@ describe("create shift: form", () => {
     await chooseMode("FIXED");
     const seating = input("seatingInput");
     expect(
-      /numeric|number/.test(String(seating.props.keyboardType ?? "")) || seating.props.inputMode === "numeric",
+      /numeric|number/.test(String(seating.props.keyboardType ?? "")) ||
+        seating.props.inputMode === "numeric",
     ).toBe(true);
   });
 
@@ -262,7 +268,9 @@ describe("create shift: requests", () => {
       });
     }
     expect(api.state.shifts.filter((s) => s.name === "Brunch")).toHaveLength(3);
-    expect(await screen.findByTestId("hours-status")).toHaveTextContent(t("settings:hours.saved"), { exact: false });
+    expect(await screen.findByTestId("hours-status")).toHaveTextContent(t("settings:hours.saved"), {
+      exact: false,
+    });
   });
 
   it("sends the optional fields, the area and the inactive flag when set", async () => {
@@ -326,7 +334,9 @@ describe("create shift: requests", () => {
     await addSeating("19:00");
     await addSeating("21:15");
     await fireEvent.press(
-      within(sheet()).getByRole("button", { name: t("settings:hours.form.removeSeating", { time: "21:15" }) }),
+      within(sheet()).getByRole("button", {
+        name: t("settings:hours.form.removeSeating", { time: "21:15" }),
+      }),
     );
     expect(within(sheet()).queryByText("21:15")).toBeNull();
     await fireEvent.press(saveButton());
@@ -356,9 +366,14 @@ describe("create shift: requests", () => {
 describe("create shift: several days, partial failure", () => {
   async function failMiddleDay() {
     const view = await renderHours();
-    intercept("post", SETUP_URLS.shifts, ({ n }) => (n === 2 ? problem(409, "SHIFT_OVERLAP") : undefined), {
-      record: true,
-    });
+    intercept(
+      "post",
+      SETUP_URLS.shifts,
+      ({ n }) => (n === 2 ? problem(409, "SHIFT_OVERLAP") : undefined),
+      {
+        record: true,
+      },
+    );
     await openCreate();
     await fillBasics();
     await pickDays(2, 3, 4);
@@ -382,9 +397,12 @@ describe("create shift: several days, partial failure", () => {
     expect(input("lastSeating").props.value).toBe("13:30");
     expect(isDisabled(saveButton())).toBe(false);
     // The created days are already in the list behind the sheet.
-    await waitFor(() => expect(api.state.shifts.filter((s) => s.name === "Brunch")).toHaveLength(2));
+    await waitFor(() =>
+      expect(api.state.shifts.filter((s) => s.name === "Brunch")).toHaveLength(2),
+    );
     const createdIds = api.state.shifts.filter((s) => s.name === "Brunch").map((s) => s.id);
-    for (const id of createdIds) expect(
+    for (const id of createdIds)
+      expect(
         await screen.findByTestId(`hours-shift-${id}`, { includeHiddenElements: true }),
       ).toBeOnTheScreen();
   });
@@ -425,7 +443,9 @@ describe("create shift: errors", () => {
     await addSeating("20:00");
     await fireEvent.press(saveButton());
     const group = within(sheet()).getByTestId("hours-form-seatings");
-    expect(await within(group).findByText(t("settings:hours.errors.SEATINGS_OVERLAP"))).toBeOnTheScreen();
+    expect(
+      await within(group).findByText(t("settings:hours.errors.SEATINGS_OVERLAP")),
+    ).toBeOnTheScreen();
     expect(group.props["aria-invalid"]).toBe(true);
     expect(within(sheet()).queryByTestId("hours-form-error")).toBeNull();
     expect(within(group).getByText("20:00")).toBeOnTheScreen();
@@ -435,7 +455,9 @@ describe("create shift: errors", () => {
   it("puts a 400 field error on the name, keeping the input", async () => {
     await renderHours();
     intercept("post", SETUP_URLS.shifts, () =>
-      problem(400, "VALIDATION_ERROR", { errors: [{ field: "name", message: "Name is not allowed" }] }),
+      problem(400, "VALIDATION_ERROR", {
+        errors: [{ field: "name", message: "Name is not allowed" }],
+      }),
     );
     await openCreate();
     await fillBasics();
@@ -511,7 +533,9 @@ describe("create shift: client validation", () => {
     await openCreate();
     await fillBasics();
     await fireEvent.press(saveButton());
-    expect(await within(sheet()).findByText(t("settings:hours.errors.daysRequired"))).toBeOnTheScreen();
+    expect(
+      await within(sheet()).findByText(t("settings:hours.errors.daysRequired")),
+    ).toBeOnTheScreen();
     expect(posts(api)).toHaveLength(0);
   });
 
@@ -578,7 +602,9 @@ describe("create shift: client validation", () => {
     await pickDays(1);
     await chooseMode("FIXED");
     await fireEvent.press(saveButton());
-    expect(await within(sheet()).findByText(t("settings:hours.errors.seatingsRequired"))).toBeOnTheScreen();
+    expect(
+      await within(sheet()).findByText(t("settings:hours.errors.seatingsRequired")),
+    ).toBeOnTheScreen();
     expect(posts(api)).toHaveLength(0);
   });
 
@@ -621,7 +647,9 @@ describe("edit shift", () => {
     expect(within(group).getByText("21:15")).toBeOnTheScreen();
     expect(checked(radio(counterAreaFixture.name))).toBe(true);
     expect(checkedDays()).toEqual([5]);
-    expect(within(sheet()).getByRole("button", { name: t("settings:hours.form.delete") })).toBeOnTheScreen();
+    expect(
+      within(sheet()).getByRole("button", { name: t("settings:hours.form.delete") }),
+    ).toBeOnTheScreen();
   });
 
   it("patches with the version, the edited fields and the single selected day", async () => {
@@ -632,7 +660,11 @@ describe("edit shift", () => {
     await fireEvent.press(radio(t("settings:hours.form.intervalOption", { minutes: 15 })));
     // The area is not part of PatchShiftRequest: read-only in edit.
     expect(checked(radio(t("settings:hours.form.allAreas")))).toBe(true);
-    for (const name of [t("settings:hours.form.allAreas"), areaFixture.name, counterAreaFixture.name]) {
+    for (const name of [
+      t("settings:hours.form.allAreas"),
+      areaFixture.name,
+      counterAreaFixture.name,
+    ]) {
       expect(isDisabled(radio(name))).toBe(true);
     }
     await fireEvent(input("active"), "valueChange", false);
@@ -651,9 +683,13 @@ describe("edit shift", () => {
     expect(patches[0].body).not.toHaveProperty("id");
     expect(patches[0].body).not.toHaveProperty("seatings", ["x"]);
     expect(posts(api)).toHaveLength(0);
-    expect(await screen.findByTestId("hours-status")).toHaveTextContent(t("settings:hours.saved"), { exact: false });
+    expect(await screen.findByTestId("hours-status")).toHaveTextContent(t("settings:hours.saved"), {
+      exact: false,
+    });
     await waitFor(() =>
-      expect(within(screen.getByTestId("hours-day-4")).getByTestId(`hours-shift-${shiftFixture.id}`)).toBeOnTheScreen(),
+      expect(
+        within(screen.getByTestId("hours-day-4")).getByTestId(`hours-shift-${shiftFixture.id}`),
+      ).toBeOnTheScreen(),
     );
   });
 
@@ -666,7 +702,11 @@ describe("edit shift", () => {
     await fireEvent.press(saveButton());
     await closed();
     const [patch] = api.requestsTo("PATCH", `/shifts/${shiftFixture.id}`);
-    expect(patch.body).toMatchObject({ seatingMode: "FIXED", seatings: ["19:00", "20:45"], version: 1 });
+    expect(patch.body).toMatchObject({
+      seatingMode: "FIXED",
+      seatings: ["19:00", "20:45"],
+      version: 1,
+    });
     expect(patch.body).not.toHaveProperty("slotInterval");
   });
 
@@ -686,7 +726,9 @@ describe("edit shift", () => {
     const { api } = await renderHours([omakase]);
     await openEdit(omakase);
     await fireEvent.press(
-      within(sheet()).getByRole("button", { name: t("settings:hours.form.removeSeating", { time: "21:15" }) }),
+      within(sheet()).getByRole("button", {
+        name: t("settings:hours.form.removeSeating", { time: "21:15" }),
+      }),
     );
     await addSeating("20:30");
     await fireEvent.press(saveButton());
@@ -703,7 +745,9 @@ describe("edit shift", () => {
     await addSeating("20:00");
     await fireEvent.press(saveButton());
     const group = within(sheet()).getByTestId("hours-form-seatings");
-    expect(await within(group).findByText(t("settings:hours.errors.SEATINGS_OVERLAP"))).toBeOnTheScreen();
+    expect(
+      await within(group).findByText(t("settings:hours.errors.SEATINGS_OVERLAP")),
+    ).toBeOnTheScreen();
   });
 
   it("409 SHIFT_OVERLAP shows the form alert", async () => {
@@ -735,7 +779,9 @@ describe("edit shift", () => {
     await fireEvent.press(saveButton());
     const alert = await within(sheet()).findByTestId("hours-form-error");
     expect(alert).toHaveTextContent(t("common:errors.CONCURRENT_MODIFICATION"), { exact: false });
-    await waitFor(() => expect(api.requestsTo("GET", "/shifts").length).toBeGreaterThan(getsBefore));
+    await waitFor(() =>
+      expect(api.requestsTo("GET", "/shifts").length).toBeGreaterThan(getsBefore),
+    );
     expect(input("name").props.value).toBe("Cena nuova");
 
     await fireEvent.press(saveButton());
@@ -785,7 +831,9 @@ describe("delete shift", () => {
 
   async function openDelete(s: Shift = shiftFixture) {
     await openEdit(s);
-    await fireEvent.press(within(sheet()).getByRole("button", { name: t("settings:hours.form.delete") }));
+    await fireEvent.press(
+      within(sheet()).getByRole("button", { name: t("settings:hours.form.delete") }),
+    );
     await within(sheet()).findByRole("button", { name: t("settings:hours.delete.confirm") });
   }
 
@@ -793,7 +841,9 @@ describe("delete shift", () => {
     const { api } = await renderHours();
     await openDelete();
     expect(api.requestsTo("DELETE", `/shifts/${shiftFixture.id}`)).toHaveLength(0);
-    await fireEvent.press(within(sheet()).getByRole("button", { name: t("settings:hours.form.cancel") }));
+    await fireEvent.press(
+      within(sheet()).getByRole("button", { name: t("settings:hours.form.cancel") }),
+    );
     await closed();
     expect(api.requestsTo("DELETE", `/shifts/${shiftFixture.id}`)).toHaveLength(0);
     expect(screen.getByTestId(`hours-shift-${shiftFixture.id}`)).toBeOnTheScreen();
@@ -807,7 +857,10 @@ describe("delete shift", () => {
     expect(api.requestsTo("DELETE", `/shifts/${omakase.id}`)).toHaveLength(1);
     await waitFor(() => expect(screen.queryByTestId(`hours-shift-${omakase.id}`)).toBeNull());
     expect(screen.getByTestId(`hours-shift-${shiftFixture.id}`)).toBeOnTheScreen();
-    expect(await screen.findByTestId("hours-status")).toHaveTextContent(t("settings:hours.deleted"), { exact: false });
+    expect(await screen.findByTestId("hours-status")).toHaveTextContent(
+      t("settings:hours.deleted"),
+      { exact: false },
+    );
   });
 
   it("sends one request when the confirmation is pressed twice", async () => {

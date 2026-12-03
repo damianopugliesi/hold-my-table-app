@@ -125,10 +125,7 @@ class FakeLocks {
   private queues = new Map<string, (() => void)[]>();
   private held = new Set<string>();
 
-  request<T>(
-    name: string,
-    callback: (lock: unknown) => Promise<T>,
-  ): Promise<T> {
+  request<T>(name: string, callback: (lock: unknown) => Promise<T>): Promise<T> {
     if (this.throwOnRequest) throw new Error("locks unavailable");
     this.requested.push(name);
     return new Promise<T>((resolve, reject) => {
@@ -273,10 +270,7 @@ function openTab(options: { useWebLock?: boolean } = {}): Tab {
   return tab;
 }
 
-function counted(
-  body: () => Response | Promise<Response>,
-  counter: { n: number },
-) {
+function counted(body: () => Response | Promise<Response>, counter: { n: number }) {
   return async () => {
     counter.n += 1;
     return body();
@@ -383,13 +377,9 @@ describe("tabSync.web: two tabs refreshing", () => {
 
     await Promise.all([a.refreshSession(), b.refreshSession()]);
 
-    expect(new Set(FakeBroadcastChannel.created)).toEqual(
-      new Set([CHANNEL_NAME]),
-    );
+    expect(new Set(FakeBroadcastChannel.created)).toEqual(new Set([CHANNEL_NAME]));
     expect(new Set(locks.requested)).toEqual(new Set([LOCK_NAME]));
-    expect(FakeBroadcastChannel.posted.map((p) => p.channel)).toEqual([
-      CHANNEL_NAME,
-    ]);
+    expect(FakeBroadcastChannel.posted.map((p) => p.channel)).toEqual([CHANNEL_NAME]);
     const messages = sent("token");
     expect(messages).toHaveLength(1);
     expect(messages[0]).toMatchObject({ type: "token", accessToken: "fresh" });
@@ -564,9 +554,7 @@ describe("tabSync.web: sign-out broadcast", () => {
     expect(a.events).toEqual([{ token: null, reason: "logout" }]);
     expect(b.events).toEqual([{ token: null, reason: "remote" }]);
     expect(b.tokenStore.get()).toBeNull();
-    expect(sent("signed-out")).toEqual([
-      { type: "signed-out", reason: "logout" },
-    ]);
+    expect(sent("signed-out")).toEqual([{ type: "signed-out", reason: "logout" }]);
     expect(FakeBroadcastChannel.posted).toHaveLength(1);
   });
 
@@ -644,45 +632,36 @@ describe("tabSync.web: fallback without Web APIs", () => {
   const cases = [
     ["navigator.locks", { locks: false }],
     ["BroadcastChannel", { channel: false }],
-    [
-      "both navigator.locks and BroadcastChannel",
-      { locks: false, channel: false },
-    ],
+    ["both navigator.locks and BroadcastChannel", { locks: false, channel: false }],
   ] as const;
 
-  it.each(cases)(
-    "refreshes in the tab when %s is missing",
-    async (_label, options) => {
-      installBrowser(options);
-      const a = openTab();
-      a.tokenStore.set("stale", 900);
-      const refreshes = { n: 0 };
-      server.use(
-        mswHttp.post(
-          REFRESH_URL,
-          counted(() => tokens("fresh"), refreshes),
-        ),
-      );
+  it.each(cases)("refreshes in the tab when %s is missing", async (_label, options) => {
+    installBrowser(options);
+    const a = openTab();
+    a.tokenStore.set("stale", 900);
+    const refreshes = { n: 0 };
+    server.use(
+      mswHttp.post(
+        REFRESH_URL,
+        counted(() => tokens("fresh"), refreshes),
+      ),
+    );
 
-      await expect(a.refreshSession()).resolves.toEqual({ kind: "ok" });
+    await expect(a.refreshSession()).resolves.toEqual({ kind: "ok" });
 
-      expect(refreshes.n).toBe(1);
-      expect(a.tokenStore.get()).toBe("fresh");
-      expect(locks.requested).toEqual([]);
-    },
-  );
+    expect(refreshes.n).toBe(1);
+    expect(a.tokenStore.get()).toBe("fresh");
+    expect(locks.requested).toEqual([]);
+  });
 
-  it.each(cases)(
-    "does not crash on clear when %s is missing",
-    (_label, options) => {
-      installBrowser(options);
-      const a = openTab();
-      a.tokenStore.set("tok", 900);
+  it.each(cases)("does not crash on clear when %s is missing", (_label, options) => {
+    installBrowser(options);
+    const a = openTab();
+    a.tokenStore.set("tok", 900);
 
-      expect(() => a.tokenStore.clear("logout")).not.toThrow();
-      expect(a.tokenStore.get()).toBeNull();
-    },
-  );
+    expect(() => a.tokenStore.clear("logout")).not.toThrow();
+    expect(a.tokenStore.get()).toBeNull();
+  });
 
   it("withRefreshLock calls run directly and returns its result without the APIs", async () => {
     installBrowser({ locks: false, channel: false });
@@ -756,9 +735,8 @@ describe("tabSync.web: nothing is persisted", () => {
   });
 
   it("never passes a token to console.*", async () => {
-    const spies = (["log", "info", "warn", "error", "debug"] as const).map(
-      (method) =>
-        jest.spyOn(console, method).mockImplementation(() => undefined),
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((method) =>
+      jest.spyOn(console, method).mockImplementation(() => undefined),
     );
     const a = openTab();
     const b = openTab();
@@ -831,9 +809,7 @@ describe("tabSync.web: a tab that logged out ignores later token messages (task 
     await tick();
 
     expect(b.tokenStore.get()).toBeNull();
-    expect(sent("signed-out")).toEqual([
-      { type: "signed-out", reason: "logout" },
-    ]);
+    expect(sent("signed-out")).toEqual([{ type: "signed-out", reason: "logout" }]);
   });
 
   it("accepts token messages again once this tab signs in again", async () => {

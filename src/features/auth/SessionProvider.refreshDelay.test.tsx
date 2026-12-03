@@ -20,7 +20,6 @@ import { SessionProvider } from "./SessionProvider";
 import { tokenStore } from "./tokenStore";
 import { useSession } from "./useSession";
 
-
 let queryClient: QueryClient;
 
 function plainWrapper({ children }: { children: ReactNode }) {

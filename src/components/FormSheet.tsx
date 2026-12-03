@@ -1,13 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
-import {
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { ViewProps, ViewStyle } from "react-native";
 import { useTranslation } from "react-i18next";
 
@@ -33,11 +26,8 @@ type WebProps = {
 type Focusable = { focus?: () => void };
 
 const webDocument = () =>
-  (Platform.OS === "web" && typeof document !== "undefined"
-    ? document
-    : undefined) as
-    | (Document & { activeElement: Focusable | null })
-    | undefined;
+  (Platform.OS === "web" && typeof document !== "undefined" ? document : undefined) as
+    (Document & { activeElement: Focusable | null }) | undefined;
 
 /**
  * Edit form container, mounted only while open: bottom sheet below 1024 px, centred dialog from
@@ -159,15 +149,10 @@ export function FormSheet({ title, onClose, actions, children }: Props) {
             <Icon name="close" color={colors.onSurfaceVariant} />
           </Pressable>
         </View>
-        <ScrollView
-          contentContainerStyle={styles.body}
-          keyboardShouldPersistTaps="handled"
-        >
+        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
-        {actions === undefined ? null : (
-          <View style={styles.actions}>{actions}</View>
-        )}
+        {actions === undefined ? null : <View style={styles.actions}>{actions}</View>}
       </View>
     </View>
   );

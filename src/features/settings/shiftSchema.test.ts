@@ -132,13 +132,15 @@ describe("shiftSchema", () => {
     });
 
     it.each(["00:00", "23:59", "07:05"])("accepts %s", (time) => {
-      expect(shiftSchema.safeParse({ ...valid, start: time, lastSeating: time }).success).toBe(true);
+      expect(shiftSchema.safeParse({ ...valid, start: time, lastSeating: time }).success).toBe(
+        true,
+      );
     });
 
     it("accepts a last seating before the start (ends after midnight)", () => {
-      expect(shiftSchema.safeParse({ ...valid, start: "22:00", lastSeating: "01:00" }).success).toBe(
-        true,
-      );
+      expect(
+        shiftSchema.safeParse({ ...valid, start: "22:00", lastSeating: "01:00" }).success,
+      ).toBe(true);
     });
   });
 

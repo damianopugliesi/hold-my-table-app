@@ -3,24 +3,13 @@ import { useLocalSearchParams } from "expo-router";
 import { useRef, useState, type ElementRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { Icon } from "@/components/Icon";
 import { i18n } from "@/i18n";
 import { useBreakpoint, useTheme } from "@/theme";
 
-import {
-  isLoginMessageKey,
-  loginSchema,
-  type LoginValues,
-} from "./loginSchema";
+import { isLoginMessageKey, loginSchema, type LoginValues } from "./loginSchema";
 import { useCooldown } from "./rateLimit";
 import { isLoginError, useLogin } from "./useLogin";
 
@@ -77,8 +66,7 @@ export function LoginScreen() {
             if (item.field === "email") next.email = item.message;
             else if (item.field === "password") next.password = item.message;
           }
-          if (next.email === undefined && next.password === undefined)
-            setFormFailure("generic");
+          if (next.email === undefined && next.password === undefined) setFormFailure("generic");
           setServerErrors(next);
         } else {
           setFormFailure(failure.kind);
@@ -92,10 +80,8 @@ export function LoginScreen() {
     if (message === undefined) return undefined;
     return t(isLoginMessageKey(message) ? message : "login.errors.generic");
   };
-  const emailError =
-    serverErrors.email ?? fieldMessage(formState.errors.email?.message);
-  const passwordError =
-    serverErrors.password ?? fieldMessage(formState.errors.password?.message);
+  const emailError = serverErrors.email ?? fieldMessage(formState.errors.email?.message);
+  const passwordError = serverErrors.password ?? fieldMessage(formState.errors.password?.message);
   const formError =
     cooldown.initial !== null
       ? t("login.errors.rateLimited", { seconds: cooldown.initial })
@@ -221,9 +207,7 @@ export function LoginScreen() {
       paddingHorizontal: spacing.gutterMd,
       paddingVertical: spacing.gutterSm,
       borderRadius: radii.default,
-      backgroundColor: blocked
-        ? colors.surfaceContainerHighest
-        : colors.primary,
+      backgroundColor: blocked ? colors.surfaceContainerHighest : colors.primary,
       alignItems: "center",
       justifyContent: "center",
     },
@@ -236,11 +220,7 @@ export function LoginScreen() {
   const brandMark = (
     <View style={styles.brandRow}>
       <View style={styles.mark}>
-        <Icon
-          name="table_restaurant"
-          size={sizes.iconMd}
-          color={colors.onPrimary}
-        />
+        <Icon name="table_restaurant" size={sizes.iconMd} color={colors.onPrimary} />
       </View>
       <Text style={styles.brandName}>{t("login.brandName")}</Text>
     </View>
@@ -269,9 +249,7 @@ export function LoginScreen() {
       ) : (
         <View style={styles.brandHeader}>
           {brandMark}
-          <Text style={styles.brandHeadlineMobile}>
-            {t("login.brandHeadline")}
-          </Text>
+          <Text style={styles.brandHeadlineMobile}>{t("login.brandHeadline")}</Text>
         </View>
       )}
 
@@ -366,9 +344,7 @@ export function LoginScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={
-                    showPassword
-                      ? t("login.hidePassword")
-                      : t("login.showPassword")
+                    showPassword ? t("login.hidePassword") : t("login.showPassword")
                   }
                   onPress={() => setShowPassword((value) => !value)}
                   style={styles.toggle}
@@ -388,11 +364,7 @@ export function LoginScreen() {
             </View>
 
             {formError ? (
-              <View
-                testID="login-form-error"
-                accessibilityRole="alert"
-                style={styles.formError}
-              >
+              <View testID="login-form-error" accessibilityRole="alert" style={styles.formError}>
                 <Text style={styles.formErrorText}>{formError}</Text>
               </View>
             ) : null}

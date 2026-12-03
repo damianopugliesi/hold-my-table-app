@@ -81,10 +81,8 @@ const open = (options: Parameters<typeof renderRoutesWithSession>[2] = {}) =>
   renderRoutesWithSession(routes, "/onboarding", options);
 
 const step = (key: string) => screen.getByTestId(`onboarding-step-${key}`);
-const publishButton = () =>
-  screen.getByRole("button", { name: t("onboarding:publish.button") });
-const queryPublish = () =>
-  screen.queryByRole("button", { name: t("onboarding:publish.button") });
+const publishButton = () => screen.getByRole("button", { name: t("onboarding:publish.button") });
+const queryPublish = () => screen.queryByRole("button", { name: t("onboarding:publish.button") });
 
 /** The step's action may be a link or a button: both are interactive elements with a name. */
 const action = (el: ReturnType<typeof step>, name: string) =>
@@ -106,9 +104,9 @@ describe("OnboardingScreen checklist", () => {
     expect(screen.getByTestId("onboarding-screen")).toBeOnTheScreen();
     expect(screen.getByRole("header", { name: t("onboarding:title") })).toBeOnTheScreen();
     expect(screen.getByText(restaurantFixture.name)).toBeOnTheScreen();
-    expect(
-      screen.getAllByTestId(/^onboarding-step-/).map((el) => String(el.props.testID)),
-    ).toEqual(STEP_KEYS.map((k) => `onboarding-step-${k}`));
+    expect(screen.getAllByTestId(/^onboarding-step-/).map((el) => String(el.props.testID))).toEqual(
+      STEP_KEYS.map((k) => `onboarding-step-${k}`),
+    );
     for (const key of STEP_KEYS) {
       expect(step(key)).toHaveTextContent(t(`onboarding:steps.${key}.title`), { exact: false });
     }
@@ -250,7 +248,9 @@ describe("OnboardingScreen publish button", () => {
     mockSetupApi();
     await open();
     await screen.findByTestId("onboarding-step-hasShift");
-    expect(isDisabled(await screen.findByRole("button", { name: t("onboarding:publish.button") }))).toBe(true);
+    expect(
+      isDisabled(await screen.findByRole("button", { name: t("onboarding:publish.button") })),
+    ).toBe(true);
   });
 
   it("is enabled for the OWNER when the checklist is complete", async () => {
@@ -307,7 +307,9 @@ describe("OnboardingScreen publishing", () => {
     expect(screen.getByTestId("onboarding-status")).not.toHaveTextContent(
       t("onboarding:publish.published"),
     );
-    await fireEvent.press(await screen.findByRole("button", { name: t("onboarding:publish.button") }));
+    await fireEvent.press(
+      await screen.findByRole("button", { name: t("onboarding:publish.button") }),
+    );
     await waitFor(() =>
       expect(screen.getByTestId("onboarding-status")).toHaveTextContent(
         t("onboarding:publish.published"),
@@ -352,7 +354,9 @@ describe("OnboardingScreen publishing", () => {
     await fireEvent.press(button);
     await waitFor(() => expect(calls.n).toBe(1));
     await waitFor(() =>
-      expect(isDisabled(screen.getByRole("button", { name: t("onboarding:publish.button") }))).toBe(true),
+      expect(isDisabled(screen.getByRole("button", { name: t("onboarding:publish.button") }))).toBe(
+        true,
+      ),
     );
     await fireEvent.press(screen.getByRole("button", { name: t("onboarding:publish.button") }));
     await settle(20);
@@ -382,7 +386,9 @@ describe("OnboardingScreen publishing", () => {
         : undefined,
     );
     await open();
-    await fireEvent.press(await screen.findByRole("button", { name: t("onboarding:publish.button") }));
+    await fireEvent.press(
+      await screen.findByRole("button", { name: t("onboarding:publish.button") }),
+    );
     const alert = await screen.findByTestId("onboarding-form-error");
     expect(alert).toHaveTextContent(t("onboarding:errors.ONBOARDING_INCOMPLETE"), { exact: false });
     expect(alert).toHaveTextContent(t("onboarding:steps.hasShift.title"), { exact: false });
@@ -415,7 +421,9 @@ describe("OnboardingScreen publishing", () => {
     mockSetupApi({ onboarding: onboardingCompleteFixture });
     intercept("post", SETUP_URLS.publish, () => problem(403, "EMAIL_NOT_VERIFIED"));
     await open();
-    await fireEvent.press(await screen.findByRole("button", { name: t("onboarding:publish.button") }));
+    await fireEvent.press(
+      await screen.findByRole("button", { name: t("onboarding:publish.button") }),
+    );
     const alert = await screen.findByTestId("onboarding-form-error");
     expect(alert).toHaveTextContent(t("onboarding:errors.EMAIL_NOT_VERIFIED"), { exact: false });
     expect(screen.queryByText(t("common:state.readOnly"))).toBeNull();
@@ -428,7 +436,9 @@ describe("OnboardingScreen publishing", () => {
       n === 1 ? problem(500, "INTERNAL_ERROR", { traceId: "trace-pub-1" }) : undefined,
     );
     await open();
-    await fireEvent.press(await screen.findByRole("button", { name: t("onboarding:publish.button") }));
+    await fireEvent.press(
+      await screen.findByRole("button", { name: t("onboarding:publish.button") }),
+    );
     const alert = await screen.findByTestId("onboarding-form-error");
     expect(alert).toHaveTextContent(t("common:errors.generic"), { exact: false });
     expect(alert).toHaveTextContent("trace-pub-1", { exact: false });
@@ -448,7 +458,9 @@ describe("OnboardingScreen publishing", () => {
     mockSetupApi({ onboarding: onboardingCompleteFixture });
     intercept("post", SETUP_URLS.publish, () => HttpResponse.error());
     await open();
-    await fireEvent.press(await screen.findByRole("button", { name: t("onboarding:publish.button") }));
+    await fireEvent.press(
+      await screen.findByRole("button", { name: t("onboarding:publish.button") }),
+    );
     expect(await screen.findByText(t("common:state.offline"))).toBeOnTheScreen();
     expect(screen.getByTestId("onboarding-status")).not.toHaveTextContent(
       t("onboarding:publish.published"),

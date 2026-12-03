@@ -41,14 +41,11 @@ describe("buildLoginHref", () => {
     );
   });
 
-  it.each(["expired", "reused"] as const)(
-    "reason %s adds reason=expired",
-    (reason) => {
-      expect(buildLoginHref("/settings/rules", "?x=1", reason)).toBe(
-        "/login?next=%2Fsettings%2Frules%3Fx%3D1&reason=expired",
-      );
-    },
-  );
+  it.each(["expired", "reused"] as const)("reason %s adds reason=expired", (reason) => {
+    expect(buildLoginHref("/settings/rules", "?x=1", reason)).toBe(
+      "/login?next=%2Fsettings%2Frules%3Fx%3D1&reason=expired",
+    );
+  });
 
   it("reason logout gives plain /login: no next, no reason", () => {
     expect(buildLoginHref("/layout", "?x=1", "logout")).toBe("/login");
@@ -57,9 +54,7 @@ describe("buildLoginHref", () => {
   it.each([undefined, null, "remote"] as const)(
     "reason %s keeps next and adds no reason param",
     (reason) => {
-      expect(buildLoginHref("/layout", "", reason)).toBe(
-        "/login?next=%2Flayout",
-      );
+      expect(buildLoginHref("/layout", "", reason)).toBe("/login?next=%2Flayout");
     },
   );
 

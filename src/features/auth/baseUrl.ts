@@ -12,7 +12,7 @@
 export function getApiBaseUrl(): string {
   const fromEnv = process.env.EXPO_PUBLIC_API_BASE_URL;
   if (fromEnv) return fromEnv;
-  if (__DEV__) return 'http://localhost:8080';
+  if (__DEV__) return "http://localhost:8080";
   // Native has no window.location (out of v1 scope): do not crash on import.
-  return typeof window !== 'undefined' ? window.location.origin : '';
+  return typeof window !== "undefined" ? window.location.origin : "";
 }

@@ -196,12 +196,12 @@ export function AreaForm({ area, onClose, onDone, onGone, onForbidden }: Props) 
       <OfflineBanner offline={failure?.kind === "offline"} />
       {alertText === undefined ? null : (
         <>
-        <View testID="floor-form-error" accessibilityRole="alert" style={styles.alert}>
-          <Text style={styles.alertText}>{alertText}</Text>
-        </View>
-        {failure?.kind === "generic" && failure.traceId !== undefined ? (
-          <Text style={styles.alertTrace}>{failure.traceId}</Text>
-        ) : null}
+          <View testID="floor-form-error" accessibilityRole="alert" style={styles.alert}>
+            <Text style={styles.alertText}>{alertText}</Text>
+          </View>
+          {failure?.kind === "generic" && failure.traceId !== undefined ? (
+            <Text style={styles.alertTrace}>{failure.traceId}</Text>
+          ) : null}
         </>
       )}
 
@@ -331,16 +331,16 @@ export function AreaDeleteConfirm({
       <OfflineBanner offline={failure?.kind === "offline"} />
       {failure === null || failure.kind === "offline" ? null : (
         <>
-        <View testID="floor-form-error" accessibilityRole="alert" style={styles.alert}>
-          <Text style={styles.alertText}>
-            {failure.kind === "validation"
-              ? failure.errors.map((item) => item.message).join(" ")
-              : i18n.t(failureMessageKey(failure))}
-          </Text>
-        </View>
-        {failure.kind === "generic" && failure.traceId !== undefined ? (
-          <Text style={styles.alertTrace}>{failure.traceId}</Text>
-        ) : null}
+          <View testID="floor-form-error" accessibilityRole="alert" style={styles.alert}>
+            <Text style={styles.alertText}>
+              {failure.kind === "validation"
+                ? failure.errors.map((item) => item.message).join(" ")
+                : i18n.t(failureMessageKey(failure))}
+            </Text>
+          </View>
+          {failure.kind === "generic" && failure.traceId !== undefined ? (
+            <Text style={styles.alertTrace}>{failure.traceId}</Text>
+          ) : null}
         </>
       )}
       <Text style={styles.message}>{t("area.delete.message", { name: area.name })}</Text>

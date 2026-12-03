@@ -1,15 +1,15 @@
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, StyleSheet, View } from 'react-native';
-import { useTranslation } from 'react-i18next';
+import { useEffect, useState } from "react";
+import { AccessibilityInfo, Animated, StyleSheet, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
-import { i18n } from '@/i18n';
-import { useTheme } from '@/theme';
+import { i18n } from "@/i18n";
+import { useTheme } from "@/theme";
 
 const BLOCKS = [1, 2, 3] as const;
 
 /** Skeleton placeholder announced as "loading"; the pulse stops under reduced motion. */
 export function LoadingState() {
-  const { t } = useTranslation('common', { i18n });
+  const { t } = useTranslation("common", { i18n });
   const { colors, spacing, radii, sizes, motion } = useTheme();
   const [reduceMotion, setReduceMotion] = useState(false);
   const [opacity] = useState(() => new Animated.Value(1));
@@ -19,7 +19,7 @@ export function LoadingState() {
     void AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
       if (active) setReduceMotion(enabled);
     });
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
+    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduceMotion);
     return () => {
       active = false;
       subscription.remove();
@@ -62,7 +62,7 @@ export function LoadingState() {
     <View
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel={t('state.loading')}
+      accessibilityLabel={t("state.loading")}
       style={styles.root}
     >
       {BLOCKS.map((n) => (

@@ -59,9 +59,7 @@ describe.each([
     await open();
     expect(glyphs("visibility")).toHaveLength(1);
     expect(glyphs("visibility_off")).toHaveLength(0);
-    await fireEvent.press(
-      screen.getByRole("button", { name: t(`${screenName}.showPassword`) }),
-    );
+    await fireEvent.press(screen.getByRole("button", { name: t(`${screenName}.showPassword`) }));
     expect(glyphs("visibility_off")).toHaveLength(1);
     expect(glyphs("visibility")).toHaveLength(0);
   });

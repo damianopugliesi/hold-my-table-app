@@ -99,9 +99,7 @@ describe("useRole", () => {
   });
 
   it("a /me error is not editable and not loading", async () => {
-    server.use(
-      http.get(ME_URL, () => problem(500, "INTERNAL_ERROR")),
-    );
+    server.use(http.get(ME_URL, () => problem(500, "INTERNAL_ERROR")));
     const { result, unmount, client } = await renderRole();
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.canEdit).toBe(false);

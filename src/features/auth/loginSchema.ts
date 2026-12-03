@@ -24,12 +24,7 @@ export const loginSchema = z.object({
     .string()
     .trim()
     .min(1, "login.errors.emailRequired")
-    .pipe(
-      z
-        .string()
-        .max(254, "login.errors.emailTooLong")
-        .email("login.errors.emailInvalid"),
-    ),
+    .pipe(z.string().max(254, "login.errors.emailTooLong").email("login.errors.emailInvalid")),
   password: z
     .string()
     .min(1, "login.errors.passwordRequired")

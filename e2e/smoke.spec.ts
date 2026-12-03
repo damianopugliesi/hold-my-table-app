@@ -41,8 +41,7 @@ test.describe("expanded (1280 px)", () => {
       await expect(sidebar.locator(":focus")).toHaveCount(1);
       const visible = await focused.evaluate((el) => {
         const s = getComputedStyle(el);
-        const outline =
-          s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0;
+        const outline = s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0;
         const shadow = s.boxShadow !== "none" && s.boxShadow !== "";
         return outline || shadow;
       });

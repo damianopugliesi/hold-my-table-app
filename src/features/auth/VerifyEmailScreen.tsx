@@ -2,34 +2,16 @@ import { useMutationState, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { i18n } from "@/i18n";
 import { useTheme } from "@/theme";
 
 import { ResendVerificationForm } from "./ResendVerificationForm";
 import { useSession } from "./useSession";
-import {
-  isVerificationError,
-  useVerifyEmail,
-  VERIFY_EMAIL_MUTATION_KEY,
-} from "./verificationApi";
+import { isVerificationError, useVerifyEmail, VERIFY_EMAIL_MUTATION_KEY } from "./verificationApi";
 
-type Outcome =
-  | "missing"
-  | "verifying"
-  | "verified"
-  | "expired"
-  | "invalid"
-  | "offline"
-  | "error";
+type Outcome = "missing" | "verifying" | "verified" | "expired" | "invalid" | "offline" | "error";
 
 type Attempt = {
   status: "idle" | "pending" | "success" | "error";
@@ -41,12 +23,8 @@ function outcomeOf(attempt: Attempt | undefined, fallback: Outcome): Outcome {
   if (attempt === undefined || attempt.status === "idle") return fallback;
   if (attempt.status === "pending") return "verifying";
   if (attempt.status === "success") return "verified";
-  const kind = isVerificationError(attempt.error)
-    ? attempt.error.failure.kind
-    : null;
-  return kind === "expired" || kind === "invalid" || kind === "offline"
-    ? kind
-    : "error";
+  const kind = isVerificationError(attempt.error) ? attempt.error.failure.kind : null;
+  return kind === "expired" || kind === "invalid" || kind === "offline" ? kind : "error";
 }
 
 /** Confirms the e-mail from the link (`/verify-email?token=`) and offers a resend otherwise. */
@@ -69,8 +47,7 @@ export function VerifyEmailScreen() {
     select: (mutation) => ({
       status: mutation.state.status,
       error: mutation.state.error,
-      token: (mutation.state.variables as { token?: string } | undefined)
-        ?.token,
+      token: (mutation.state.variables as { token?: string } | undefined)?.token,
     }),
   });
   const last = attempts[attempts.length - 1];
@@ -129,13 +106,8 @@ export function VerifyEmailScreen() {
 
   // With a token in the URL show the attempt for that token (still "verifying" before it starts).
   const current =
-    paramToken === ""
-      ? last
-      : attempts.filter((attempt) => attempt.token === paramToken).at(-1);
-  const outcome = outcomeOf(
-    current,
-    paramToken === "" ? "missing" : "verifying",
-  );
+    paramToken === "" ? last : attempts.filter((attempt) => attempt.token === paramToken).at(-1);
+  const outcome = outcomeOf(current, paramToken === "" ? "missing" : "verifying");
 
   const retry = () => {
     if (last?.token !== undefined) post(last.token);
@@ -203,10 +175,7 @@ export function VerifyEmailScreen() {
     </View>
   );
 
-  const resendState = (
-    testID: string,
-    key: "expired" | "invalid" | "missing",
-  ) => (
+  const resendState = (testID: string, key: "expired" | "invalid" | "missing") => (
     <View testID={testID} style={styles.card}>
       {heading(t(`verifyEmail.${key}.title`), t(`verifyEmail.${key}.body`))}
       <ResendVerificationForm />
@@ -225,16 +194,11 @@ export function VerifyEmailScreen() {
     const signedIn = status === "signedIn";
     content = (
       <View testID="verify-email-verified" style={styles.card}>
-        {heading(
-          t("verifyEmail.verified.title"),
-          t("verifyEmail.verified.body"),
-        )}
+        {heading(t("verifyEmail.verified.title"), t("verifyEmail.verified.body"))}
         <Link href={signedIn ? "/" : "/login"} asChild>
           <Pressable accessibilityRole="link" style={styles.linkRow}>
             <Text style={styles.linkText}>
-              {signedIn
-                ? t("verifyEmail.verified.openLink")
-                : t("verifyEmail.verified.loginLink")}
+              {signedIn ? t("verifyEmail.verified.openLink") : t("verifyEmail.verified.loginLink")}
             </Text>
           </Pressable>
         </Link>
@@ -242,24 +206,12 @@ export function VerifyEmailScreen() {
     );
   } else if (outcome === "offline" || outcome === "error") {
     content = (
-      <View
-        testID={`verify-email-${outcome}`}
-        accessibilityRole="alert"
-        style={styles.error}
-      >
+      <View testID={`verify-email-${outcome}`} accessibilityRole="alert" style={styles.error}>
         <Text style={styles.errorText}>
-          {t(
-            outcome === "offline"
-              ? "verifyEmail.errors.offline"
-              : "verifyEmail.errors.generic",
-          )}
+          {t(outcome === "offline" ? "verifyEmail.errors.offline" : "verifyEmail.errors.generic")}
         </Text>
         {outcome === "offline" ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={retry}
-            style={styles.button}
-          >
+          <Pressable accessibilityRole="button" onPress={retry} style={styles.button}>
             <Text style={styles.buttonText}>{t("verifyEmail.retry")}</Text>
           </Pressable>
         ) : null}

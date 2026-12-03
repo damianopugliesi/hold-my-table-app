@@ -7,31 +7,31 @@
  *    stay free of feature knowledge. It renders the title as visible text, styled with theme
  *    tokens, inside ThemeProvider.
  */
-import { render, screen } from '@testing-library/react-native';
+import { render, screen } from "@testing-library/react-native";
 
-import { i18n } from '@/i18n';
-import { ThemeProvider } from '@/theme';
+import { i18n } from "@/i18n";
+import { ThemeProvider } from "@/theme";
 
-import { PlaceholderScreen } from './PlaceholderScreen';
+import { PlaceholderScreen } from "./PlaceholderScreen";
 
-describe('PlaceholderScreen', () => {
-  it('renders the given title', async () => {
+describe("PlaceholderScreen", () => {
+  it("renders the given title", async () => {
     await render(
       <ThemeProvider>
-        <PlaceholderScreen title={i18n.t('nav.floor')} />
+        <PlaceholderScreen title={i18n.t("nav.floor")} />
       </ThemeProvider>,
     );
 
-    expect(screen.getByText('Sala')).toBeTruthy();
+    expect(screen.getByText("Sala")).toBeTruthy();
   });
 
-  it('renders a different title', async () => {
+  it("renders a different title", async () => {
     await render(
       <ThemeProvider>
         <PlaceholderScreen title="Impostazioni" />
       </ThemeProvider>,
     );
 
-    expect(screen.getByText('Impostazioni')).toBeTruthy();
+    expect(screen.getByText("Impostazioni")).toBeTruthy();
   });
 });

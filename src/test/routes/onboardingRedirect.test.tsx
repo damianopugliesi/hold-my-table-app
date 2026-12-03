@@ -137,9 +137,7 @@ describe("Onboarding tab", () => {
     await setWidth(1280);
     mockSetupApi({ onboarding: onboardingFixture });
     await open("/layout");
-    expect(
-      await screen.findByRole("link", { name: t("common:nav.onboarding") }),
-    ).toBeOnTheScreen();
+    expect(await screen.findByRole("link", { name: t("common:nav.onboarding") })).toBeOnTheScreen();
   });
 
   it("is not there for a published restaurant", async () => {

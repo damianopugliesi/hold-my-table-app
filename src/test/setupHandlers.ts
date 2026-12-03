@@ -176,11 +176,7 @@ export function meBodyWithRole(
   memberships?: Me["memberships"],
 ): Me {
   const list = Array.isArray(roles) ? roles : [roles];
-  const ids = [
-    RESTAURANT_ID,
-    OTHER_RESTAURANT_ID,
-    "44444444-4444-4444-8444-444444444444",
-  ];
+  const ids = [RESTAURANT_ID, OTHER_RESTAURANT_ID, "44444444-4444-4444-8444-444444444444"];
   return {
     ...meBody(),
     memberships:
@@ -195,10 +191,7 @@ export function meBodyWithRole(
 }
 
 /** Answers `GET /me` with `meBodyWithRole(roles)`; returns a counter of the requests. */
-export function mockMeWithRole(
-  roles: Role | Role[] = "OWNER",
-  memberships?: Me["memberships"],
-) {
+export function mockMeWithRole(roles: Role | Role[] = "OWNER", memberships?: Me["memberships"]) {
   const calls = { n: 0 };
   server.use(
     http.get(ME_URL, () => {
@@ -237,14 +230,9 @@ export type SetupApi = {
   state: Required<SetupApiOptions>;
 };
 
-async function record(
-  request: Request,
-  requests: RecordedRequest[],
-): Promise<RecordedRequest> {
+async function record(request: Request, requests: RecordedRequest[]): Promise<RecordedRequest> {
   const url = new URL(request.url);
-  const text = ["GET", "DELETE", "HEAD"].includes(request.method)
-    ? ""
-    : await request.text();
+  const text = ["GET", "DELETE", "HEAD"].includes(request.method) ? "" : await request.text();
   const entry: RecordedRequest = {
     method: request.method,
     path: url.pathname.replace("/api/v1/manager", ""),
@@ -416,8 +404,7 @@ export function mockSetupApi(options: SetupApiOptions = {}): SetupApi {
 
   return {
     requests,
-    requestsTo: (method, path) =>
-      requests.filter((r) => r.method === method && r.path === path),
+    requestsTo: (method, path) => requests.filter((r) => r.method === method && r.path === path),
     state,
   };
 }

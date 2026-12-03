@@ -75,9 +75,7 @@ export function ResendVerificationForm() {
       paddingHorizontal: spacing.gutterMd,
       paddingVertical: spacing.gutterSm,
       borderRadius: radii.default,
-      backgroundColor: blocked
-        ? colors.surfaceContainerHighest
-        : colors.primary,
+      backgroundColor: blocked ? colors.surfaceContainerHighest : colors.primary,
       alignItems: "center",
       justifyContent: "center",
     },
@@ -111,31 +109,20 @@ export function ResendVerificationForm() {
         />
         {emailError !== null ? (
           <View testID="resend-verification-email-error">
-            <Text style={styles.fieldError}>
-              {t(`verifyEmail.resend.errors.${emailError}`)}
-            </Text>
+            <Text style={styles.fieldError}>{t(`verifyEmail.resend.errors.${emailError}`)}</Text>
           </View>
         ) : null}
       </View>
 
       {/* Always mounted and empty until success: a live region created already filled may not be announced. */}
-      <View
-        testID="resend-verification-confirmation"
-        accessibilityLiveRegion="polite"
-      >
+      <View testID="resend-verification-confirmation" accessibilityLiveRegion="polite">
         {flow.sent ? (
-          <Text style={styles.confirmation}>
-            {t("verifyEmail.resend.resent")}
-          </Text>
+          <Text style={styles.confirmation}>{t("verifyEmail.resend.resent")}</Text>
         ) : null}
       </View>
 
       {errorText ? (
-        <View
-          testID="resend-verification-error"
-          accessibilityRole="alert"
-          style={styles.formError}
-        >
+        <View testID="resend-verification-error" accessibilityRole="alert" style={styles.formError}>
           <Text style={styles.formErrorText}>{errorText}</Text>
         </View>
       ) : null}

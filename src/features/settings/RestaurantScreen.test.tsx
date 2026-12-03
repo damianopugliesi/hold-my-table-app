@@ -81,7 +81,11 @@ type Field = (typeof FIELDS)[number];
 /** Shows the onboarding checklist next to the form, as the shell does for the Onboarding tab. */
 function OnboardingProbe() {
   const { data } = useOnboarding();
-  return <Text testID="onboarding-probe">{data === undefined ? "-" : `profile:${data.steps.profile}`}</Text>;
+  return (
+    <Text testID="onboarding-probe">
+      {data === undefined ? "-" : `profile:${data.steps.profile}`}
+    </Text>
+  );
 }
 function ScreenWithProbe() {
   return (
@@ -103,8 +107,10 @@ const open = (
   );
 
 const input = (field: Field) => screen.getByLabelText(t(`settings:restaurant.form.${field}`));
-const saveButton = () => screen.getByRole("button", { name: t("settings:restaurant.actions.save") });
-const querySave = () => screen.queryByRole("button", { name: t("settings:restaurant.actions.save") });
+const saveButton = () =>
+  screen.getByRole("button", { name: t("settings:restaurant.actions.save") });
+const querySave = () =>
+  screen.queryByRole("button", { name: t("settings:restaurant.actions.save") });
 const cancelButton = () =>
   screen.getByRole("button", { name: t("settings:restaurant.actions.cancel") });
 const fieldError = (field: Field) => screen.getByTestId(`restaurant-${field}-error`);
@@ -157,7 +163,13 @@ describe("RestaurantScreen content", () => {
 
   it("shows empty inputs for a restaurant with no profile data yet", async () => {
     mockSetupApi({
-      restaurant: { ...restaurantFixture, phone: null, addressLine: null, city: null, postalCode: null },
+      restaurant: {
+        ...restaurantFixture,
+        phone: null,
+        addressLine: null,
+        city: null,
+        postalCode: null,
+      },
     });
     await openLoaded();
     for (const field of ["phone", "addressLine", "city", "postalCode"] as const) {
@@ -494,9 +506,7 @@ describe("RestaurantScreen server errors", () => {
         "must match the E.164 pattern",
       ),
     ).toBeOnTheScreen();
-    expect(
-      within(fieldError("postalCode")).getByText("size must be at most 20"),
-    ).toBeOnTheScreen();
+    expect(within(fieldError("postalCode")).getByText("size must be at most 20")).toBeOnTheScreen();
     expect(input("phone").props["aria-invalid"]).toBe(true);
     expect(input("postalCode").props["aria-invalid"]).toBe(true);
     expect(queryFieldError("name")).toBeNull();
@@ -505,7 +515,9 @@ describe("RestaurantScreen server errors", () => {
     expect(screen.queryByTestId("restaurant-form-error")).toBeNull();
     expect(input("name").props.value).toBe("Edited name");
     expect(isDisabled(saveButton())).toBe(false);
-    expect(within(screen.getByTestId("restaurant-status")).queryByText(t("settings:restaurant.saved"))).toBeNull();
+    expect(
+      within(screen.getByTestId("restaurant-status")).queryByText(t("settings:restaurant.saved")),
+    ).toBeNull();
 
     await type("phone", "+390611223344");
     expect(queryFieldError("phone")).toBeNull();
@@ -546,7 +558,9 @@ describe("RestaurantScreen server errors", () => {
     await settle(20);
     expect(input("name").props.value).toBe("My new name");
     expect(isDisabled(saveButton())).toBe(false);
-    expect(within(screen.getByTestId("restaurant-status")).queryByText(t("settings:restaurant.saved"))).toBeNull();
+    expect(
+      within(screen.getByTestId("restaurant-status")).queryByText(t("settings:restaurant.saved")),
+    ).toBeNull();
 
     await save();
     await screen.findByText(t("settings:restaurant.saved"));
@@ -598,7 +612,9 @@ describe("RestaurantScreen server errors", () => {
 
     expect(await screen.findByText(t("common:state.offline"))).toBeOnTheScreen();
     expect(input("city").props.value).toBe("Bari");
-    expect(within(screen.getByTestId("restaurant-status")).queryByText(t("settings:restaurant.saved"))).toBeNull();
+    expect(
+      within(screen.getByTestId("restaurant-status")).queryByText(t("settings:restaurant.saved")),
+    ).toBeNull();
   });
 });
 
@@ -639,30 +655,39 @@ describe("RestaurantScreen double submit", () => {
 });
 
 describe("RestaurantScreen read-only", () => {
-  it.each(["MANAGER", "STAFF"] as const)("%s sees the values as text, no input, no save", async (role) => {
-    const api = mockSetupApi();
-    await open({ roles: role });
-    expect(await screen.findByText(restaurantFixture.name ?? "")).toBeOnTheScreen();
-    expect(screen.getByText(t("common:state.readOnly"))).toBeOnTheScreen();
-    expect(screen.getByText(restaurantFixture.phone ?? "")).toBeOnTheScreen();
-    expect(screen.getByText(restaurantFixture.addressLine ?? "")).toBeOnTheScreen();
-    expect(screen.getByText(restaurantFixture.city ?? "")).toBeOnTheScreen();
-    expect(screen.getByText(restaurantFixture.postalCode ?? "")).toBeOnTheScreen();
-    expect(screen.queryByRole("textbox")).toBeNull();
-    for (const field of FIELDS) {
-      expect(screen.queryByLabelText(t(`settings:restaurant.form.${field}`))).toBeNull();
-    }
-    expect(querySave()).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: t("settings:restaurant.actions.cancel") }),
-    ).toBeNull();
-    await settle(20);
-    expect(putsOf(api)).toHaveLength(0);
-  });
+  it.each(["MANAGER", "STAFF"] as const)(
+    "%s sees the values as text, no input, no save",
+    async (role) => {
+      const api = mockSetupApi();
+      await open({ roles: role });
+      expect(await screen.findByText(restaurantFixture.name ?? "")).toBeOnTheScreen();
+      expect(screen.getByText(t("common:state.readOnly"))).toBeOnTheScreen();
+      expect(screen.getByText(restaurantFixture.phone ?? "")).toBeOnTheScreen();
+      expect(screen.getByText(restaurantFixture.addressLine ?? "")).toBeOnTheScreen();
+      expect(screen.getByText(restaurantFixture.city ?? "")).toBeOnTheScreen();
+      expect(screen.getByText(restaurantFixture.postalCode ?? "")).toBeOnTheScreen();
+      expect(screen.queryByRole("textbox")).toBeNull();
+      for (const field of FIELDS) {
+        expect(screen.queryByLabelText(t(`settings:restaurant.form.${field}`))).toBeNull();
+      }
+      expect(querySave()).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: t("settings:restaurant.actions.cancel") }),
+      ).toBeNull();
+      await settle(20);
+      expect(putsOf(api)).toHaveLength(0);
+    },
+  );
 
   it("shows the i18n empty placeholder for an empty value", async () => {
     mockSetupApi({
-      restaurant: { ...restaurantFixture, phone: null, addressLine: null, city: null, postalCode: null },
+      restaurant: {
+        ...restaurantFixture,
+        phone: null,
+        addressLine: null,
+        city: null,
+        postalCode: null,
+      },
     });
     await open({ roles: "MANAGER" });
     expect(await screen.findByText(restaurantFixture.name ?? "")).toBeOnTheScreen();

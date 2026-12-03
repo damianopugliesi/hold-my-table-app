@@ -69,10 +69,9 @@ const invalidated = (client: QueryClient, key: string[]) =>
 
 async function restaurantHooks() {
   const { client, Wrapper } = createQueryWrapper();
-  const view = await renderHook(
-    () => ({ read: useRestaurant(), update: useUpdateRestaurant() }),
-    { wrapper: Wrapper },
-  );
+  const view = await renderHook(() => ({ read: useRestaurant(), update: useUpdateRestaurant() }), {
+    wrapper: Wrapper,
+  });
   await waitFor(() => expect(view.result.current.read.isSuccess).toBe(true));
   return { client, ...view };
 }

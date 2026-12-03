@@ -42,9 +42,7 @@ describe("setupHandlers", () => {
   it("mockMeWithRole answers /me and counts the calls", async () => {
     const calls = mockMeWithRole("MANAGER");
     const body = await json(await fetch(ME_URL));
-    expect(body.memberships).toEqual([
-      expect.objectContaining({ role: "MANAGER" }),
-    ]);
+    expect(body.memberships).toEqual([expect.objectContaining({ role: "MANAGER" })]);
     expect(calls.n).toBe(1);
   });
 
@@ -54,8 +52,12 @@ describe("setupHandlers", () => {
     expect(await json(await fetch(SETUP_URLS.onboarding))).toEqual(onboardingFixture);
     expect(await json(await fetch(SETUP_URLS.bookingSettings))).toEqual(bookingSettingsFixture);
     expect((await (await fetch(SETUP_URLS.areas)).json()) as unknown[]).toContainEqual(areaFixture);
-    expect((await (await fetch(SETUP_URLS.tables)).json()) as unknown[]).toContainEqual(tableFixture);
-    expect((await (await fetch(SETUP_URLS.shifts)).json()) as unknown[]).toContainEqual(shiftFixture);
+    expect((await (await fetch(SETUP_URLS.tables)).json()) as unknown[]).toContainEqual(
+      tableFixture,
+    );
+    expect((await (await fetch(SETUP_URLS.shifts)).json()) as unknown[]).toContainEqual(
+      shiftFixture,
+    );
   });
 
   it("PUT merges the body and bumps the version; the body is recorded", async () => {
@@ -68,13 +70,21 @@ describe("setupHandlers", () => {
   it("POST creates, PATCH records body and query (force), DELETE removes", async () => {
     const api = mockSetupApi();
     const created = await json(
-      await send("POST", SETUP_URLS.tables, { areaId: areaFixture.id, label: "T9", kind: "TABLE", maxSeats: 6 }),
+      await send("POST", SETUP_URLS.tables, {
+        areaId: areaFixture.id,
+        label: "T9",
+        kind: "TABLE",
+        maxSeats: 6,
+      }),
     );
     expect(created).toMatchObject({ label: "T9", maxSeats: 6, version: 1 });
     expect(api.state.tables).toHaveLength(3);
 
     const patched = await json(
-      await send("PATCH", `${SETUP_URLS.tables}/${tableFixture.id}?force=true`, { active: false, version: 1 }),
+      await send("PATCH", `${SETUP_URLS.tables}/${tableFixture.id}?force=true`, {
+        active: false,
+        version: 1,
+      }),
     );
     expect(patched).toMatchObject({ active: false, version: 2 });
     const [patch] = api.requestsTo("PATCH", `/tables/${tableFixture.id}`);
@@ -121,7 +131,11 @@ describe("onboarding fixtures and the shell handler", () => {
   afterEach(() => server.resetHandlers());
 
   it("complete is publishable, published is complete and published", () => {
-    expect(onboardingCompleteFixture).toMatchObject({ complete: true, published: false, missingSteps: [] });
+    expect(onboardingCompleteFixture).toMatchObject({
+      complete: true,
+      published: false,
+      missingSteps: [],
+    });
     expect(Object.values(onboardingCompleteFixture.steps).every(Boolean)).toBe(true);
     expect(onboardingPublishedFixture).toMatchObject({ complete: true, published: true });
     expect(onboardingPublishedFixture.publishedAt).not.toBeNull();

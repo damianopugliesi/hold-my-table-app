@@ -83,15 +83,23 @@ describe("create area", () => {
     expect(
       within(sheet()).getByRole("radio", { name: t("floor:area.kind.INDOOR"), checked: true }),
     ).toBeOnTheScreen();
-    expect(within(sheet()).getByLabelText(t("floor:area.form.bookableOnline")).props.value).toBe(true);
+    expect(within(sheet()).getByLabelText(t("floor:area.form.bookableOnline")).props.value).toBe(
+      true,
+    );
   });
 
   it("posts the data, closes the sheet and lists the new area", async () => {
     const { api } = await renderFloor();
     await openCreate();
     await fireEvent.changeText(nameInput(), "Terrazza");
-    await fireEvent.press(within(sheet()).getByRole("radio", { name: t("floor:area.kind.OUTDOOR") }));
-    await fireEvent(within(sheet()).getByLabelText(t("floor:area.form.bookableOnline")), "valueChange", false);
+    await fireEvent.press(
+      within(sheet()).getByRole("radio", { name: t("floor:area.kind.OUTDOOR") }),
+    );
+    await fireEvent(
+      within(sheet()).getByLabelText(t("floor:area.form.bookableOnline")),
+      "valueChange",
+      false,
+    );
     await fireEvent.press(saveButton());
     await closed();
     expect(api.requestsTo("POST", "/areas")).toHaveLength(1);
@@ -102,7 +110,9 @@ describe("create area", () => {
     });
     const created = api.state.areas.find((a) => a.name === "Terrazza");
     expect(created).toBeDefined();
-    expect(await screen.findByTestId(`floor-area-${created?.id}`)).toHaveTextContent("Terrazza", { exact: false });
+    expect(await screen.findByTestId(`floor-area-${created?.id}`)).toHaveTextContent("Terrazza", {
+      exact: false,
+    });
   });
 
   it.each([
@@ -131,7 +141,9 @@ describe("create area", () => {
   it("puts a 400 field error on the name, keeping the input", async () => {
     await renderFloor();
     intercept("post", SETUP_URLS.areas, () =>
-      problem(400, "VALIDATION_ERROR", { errors: [{ field: "name", message: "Name is not allowed" }] }),
+      problem(400, "VALIDATION_ERROR", {
+        errors: [{ field: "name", message: "Name is not allowed" }],
+      }),
     );
     await openCreate();
     await fireEvent.changeText(nameInput(), "Terrazza");
@@ -218,8 +230,14 @@ describe("edit area", () => {
       within(sheet()).getByRole("radio", { name: t("floor:area.kind.INDOOR"), checked: true }),
     ).toBeOnTheScreen();
     await fireEvent.changeText(nameInput(), "Sala grande");
-    await fireEvent.press(within(sheet()).getByRole("radio", { name: t("floor:area.kind.OUTDOOR") }));
-    await fireEvent(within(sheet()).getByLabelText(t("floor:area.form.bookableOnline")), "valueChange", false);
+    await fireEvent.press(
+      within(sheet()).getByRole("radio", { name: t("floor:area.kind.OUTDOOR") }),
+    );
+    await fireEvent(
+      within(sheet()).getByLabelText(t("floor:area.form.bookableOnline")),
+      "valueChange",
+      false,
+    );
     await fireEvent.press(saveButton());
     await closed();
     const [patch] = api.requestsTo("PATCH", `/areas/${areaFixture.id}`);
@@ -241,7 +259,9 @@ describe("edit area", () => {
   it("puts a 400 field error on the name", async () => {
     await renderFloor();
     intercept("patch", `${SETUP_URLS.areas}/:id`, () =>
-      problem(400, "VALIDATION_ERROR", { errors: [{ field: "name", message: "Name must not be blank" }] }),
+      problem(400, "VALIDATION_ERROR", {
+        errors: [{ field: "name", message: "Name must not be blank" }],
+      }),
     );
     await openMenu(areaFixture.id, "edit");
     await fireEvent.changeText(nameInput(), "Altro");
@@ -252,12 +272,17 @@ describe("edit area", () => {
 
   it("409 CONCURRENT_MODIFICATION: message, refetch, input kept, next save uses the new version", async () => {
     const { api } = await renderFloor();
-    const calls = intercept("patch", `${SETUP_URLS.areas}/:id`, ({ n }) => {
-      if (n !== 1) return undefined;
-      // Another device saved in the meantime.
-      api.state.areas[0] = { ...api.state.areas[0], version: 2 };
-      return problem(409, "CONCURRENT_MODIFICATION");
-    }, { record: true });
+    const calls = intercept(
+      "patch",
+      `${SETUP_URLS.areas}/:id`,
+      ({ n }) => {
+        if (n !== 1) return undefined;
+        // Another device saved in the meantime.
+        api.state.areas[0] = { ...api.state.areas[0], version: 2 };
+        return problem(409, "CONCURRENT_MODIFICATION");
+      },
+      { record: true },
+    );
     await openMenu(areaFixture.id, "edit");
     await fireEvent.changeText(nameInput(), "Sala nuova");
     const getsBefore = api.requestsTo("GET", "/areas").length;
@@ -316,7 +341,9 @@ describe("delete area", () => {
   it("asks for confirmation and sends nothing before it", async () => {
     const { api } = await renderFloor();
     await openMenu(areaFixture.id, "delete");
-    expect(within(sheet()).getByRole("button", { name: t("floor:area.delete.confirm") })).toBeOnTheScreen();
+    expect(
+      within(sheet()).getByRole("button", { name: t("floor:area.delete.confirm") }),
+    ).toBeOnTheScreen();
     await fireEvent.press(within(sheet()).getByRole("button", { name: t("floor:form.cancel") }));
     await closed();
     expect(api.requestsTo("DELETE", `/areas/${areaFixture.id}`)).toHaveLength(0);
@@ -336,7 +363,9 @@ describe("delete area", () => {
       expect(screen.queryByTestId(`floor-area-${counterAreaFixture.id}`)).toBeNull(),
     );
     expect(screen.getByTestId(`floor-area-${areaFixture.id}`)).toBeOnTheScreen();
-    await waitFor(() => expect(api.requestsTo("GET", "/tables").length).toBeGreaterThan(tablesBefore));
+    await waitFor(() =>
+      expect(api.requestsTo("GET", "/tables").length).toBeGreaterThan(tablesBefore),
+    );
   });
 
   it("explains 409 AREA_IN_USE and keeps the area", async () => {

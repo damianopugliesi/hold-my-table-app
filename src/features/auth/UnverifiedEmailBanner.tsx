@@ -69,21 +69,12 @@ export function UnverifiedEmailBanner() {
       <Text style={styles.body}>{t("banner.body")}</Text>
 
       {/* Always mounted and empty until success: a live region created already filled may not be announced. */}
-      <View
-        testID="unverified-banner-confirmation"
-        accessibilityLiveRegion="polite"
-      >
-        {flow.sent ? (
-          <Text style={styles.confirmation}>{t("banner.resent")}</Text>
-        ) : null}
+      <View testID="unverified-banner-confirmation" accessibilityLiveRegion="polite">
+        {flow.sent ? <Text style={styles.confirmation}>{t("banner.resent")}</Text> : null}
       </View>
 
       {errorText ? (
-        <View
-          testID="unverified-banner-error"
-          accessibilityRole="alert"
-          style={styles.error}
-        >
+        <View testID="unverified-banner-error" accessibilityRole="alert" style={styles.error}>
           <Text style={styles.errorText}>{errorText}</Text>
         </View>
       ) : null}

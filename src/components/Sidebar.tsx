@@ -1,13 +1,13 @@
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useTranslation } from 'react-i18next';
+import type { ReactNode } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
-import { i18n } from '@/i18n';
-import { useTheme } from '@/theme';
+import { i18n } from "@/i18n";
+import { useTheme } from "@/theme";
 
-import { Icon } from './Icon';
-import { isNavItemActive } from './navItems';
-import type { NavItem } from './navItems';
+import { Icon } from "./Icon";
+import { isNavItemActive } from "./navItems";
+import type { NavItem } from "./navItems";
 
 type Props = {
   items: NavItem[];
@@ -19,7 +19,7 @@ type Props = {
 
 /** Left sidebar of the expanded layout. */
 export function Sidebar({ items, pathname, onNavigate, footer }: Props) {
-  const { t } = useTranslation('common', { i18n });
+  const { t } = useTranslation("common", { i18n });
   const { colors, typography, spacing, sizes, radii } = useTheme();
 
   const styles = StyleSheet.create({
@@ -29,13 +29,13 @@ export function Sidebar({ items, pathname, onNavigate, footer }: Props) {
       borderRightWidth: StyleSheet.hairlineWidth,
       borderRightColor: colors.outlineVariant,
       padding: spacing.gutterMd,
-      justifyContent: 'space-between',
+      justifyContent: "space-between",
     },
     list: { gap: spacing.gutterXs },
     item: {
       minHeight: sizes.touchTarget,
-      flexDirection: 'row',
-      alignItems: 'center',
+      flexDirection: "row",
+      alignItems: "center",
       gap: spacing.gutterSm2,
       paddingHorizontal: spacing.gutterSm2,
       borderRadius: radii.default,

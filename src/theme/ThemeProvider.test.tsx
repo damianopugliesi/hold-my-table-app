@@ -15,11 +15,11 @@
  * The system scheme is simulated by spying on Appearance.getColorScheme and capturing the
  * listener registered through Appearance.addChangeListener.
  */
-import { act, render, screen } from '@testing-library/react-native';
-import { Appearance, Text } from 'react-native';
-import type { ColorSchemeName } from 'react-native';
+import { act, render, screen } from "@testing-library/react-native";
+import { Appearance, Text } from "react-native";
+import type { ColorSchemeName } from "react-native";
 
-import { colors, radii, spacing, ThemeProvider, typography, useTheme } from './index';
+import { colors, radii, spacing, ThemeProvider, typography, useTheme } from "./index";
 
 type Listener = (p: { colorScheme: ColorSchemeName }) => void;
 
@@ -35,9 +35,9 @@ async function setSystemScheme(next: ColorSchemeName) {
 
 beforeEach(() => {
   listeners = [];
-  scheme = 'light';
-  jest.spyOn(Appearance, 'getColorScheme').mockImplementation(() => scheme);
-  jest.spyOn(Appearance, 'addChangeListener').mockImplementation((l) => {
+  scheme = "light";
+  jest.spyOn(Appearance, "getColorScheme").mockImplementation(() => scheme);
+  jest.spyOn(Appearance, "addChangeListener").mockImplementation((l) => {
     listeners.push(l as Listener);
     return {
       remove: () => {
@@ -71,48 +71,48 @@ async function renderProbe() {
   );
 }
 
-describe('ThemeProvider / useTheme', () => {
-  it('returns the dark palette when the system scheme is dark', async () => {
-    scheme = 'dark';
+describe("ThemeProvider / useTheme", () => {
+  it("returns the dark palette when the system scheme is dark", async () => {
+    scheme = "dark";
     await renderProbe();
-    expect(screen.getByTestId('scheme')).toHaveTextContent('dark');
-    expect(screen.getByTestId('background')).toHaveTextContent('#121316');
-    expect(screen.getByTestId('primary')).toHaveTextContent('#ACCBE0');
-    expect(screen.getByTestId('scrim')).toHaveTextContent('#090A0DCC');
+    expect(screen.getByTestId("scheme")).toHaveTextContent("dark");
+    expect(screen.getByTestId("background")).toHaveTextContent("#121316");
+    expect(screen.getByTestId("primary")).toHaveTextContent("#ACCBE0");
+    expect(screen.getByTestId("scrim")).toHaveTextContent("#090A0DCC");
   });
 
-  it('returns the light palette when the system scheme is light', async () => {
-    scheme = 'light';
+  it("returns the light palette when the system scheme is light", async () => {
+    scheme = "light";
     await renderProbe();
-    expect(screen.getByTestId('scheme')).toHaveTextContent('light');
-    expect(screen.getByTestId('background')).toHaveTextContent('#FAF9FA');
-    expect(screen.getByTestId('primary')).toHaveTextContent('#203E4F');
-    expect(screen.getByTestId('scrim')).toHaveTextContent('#FFFFFFCC');
+    expect(screen.getByTestId("scheme")).toHaveTextContent("light");
+    expect(screen.getByTestId("background")).toHaveTextContent("#FAF9FA");
+    expect(screen.getByTestId("primary")).toHaveTextContent("#203E4F");
+    expect(screen.getByTestId("scrim")).toHaveTextContent("#FFFFFFCC");
   });
 
-  it('falls back to light when the system scheme is unknown', async () => {
-    scheme = 'unspecified' as ColorSchemeName;
+  it("falls back to light when the system scheme is unknown", async () => {
+    scheme = "unspecified" as ColorSchemeName;
     await renderProbe();
-    expect(screen.getByTestId('scheme')).toHaveTextContent('light');
-    expect(screen.getByTestId('background')).toHaveTextContent('#FAF9FA');
+    expect(screen.getByTestId("scheme")).toHaveTextContent("light");
+    expect(screen.getByTestId("background")).toHaveTextContent("#FAF9FA");
   });
 
-  it('updates when the system scheme changes at run time (light -> dark -> light)', async () => {
-    scheme = 'light';
+  it("updates when the system scheme changes at run time (light -> dark -> light)", async () => {
+    scheme = "light";
     await renderProbe();
-    expect(screen.getByTestId('background')).toHaveTextContent('#FAF9FA');
+    expect(screen.getByTestId("background")).toHaveTextContent("#FAF9FA");
 
-    await setSystemScheme('dark');
-    expect(screen.getByTestId('scheme')).toHaveTextContent('dark');
-    expect(screen.getByTestId('background')).toHaveTextContent('#121316');
+    await setSystemScheme("dark");
+    expect(screen.getByTestId("scheme")).toHaveTextContent("dark");
+    expect(screen.getByTestId("background")).toHaveTextContent("#121316");
 
-    await setSystemScheme('light');
-    expect(screen.getByTestId('scheme')).toHaveTextContent('light');
-    expect(screen.getByTestId('background')).toHaveTextContent('#FAF9FA');
+    await setSystemScheme("light");
+    expect(screen.getByTestId("scheme")).toHaveTextContent("light");
+    expect(screen.getByTestId("background")).toHaveTextContent("#FAF9FA");
   });
 
-  it('exposes the same palette objects as the tokens', async () => {
-    scheme = 'dark';
+  it("exposes the same palette objects as the tokens", async () => {
+    scheme = "dark";
     function Capture() {
       const theme = useTheme();
       return <Text testID="theme">{JSON.stringify(theme)}</Text>;
@@ -122,7 +122,7 @@ describe('ThemeProvider / useTheme', () => {
         <Capture />
       </ThemeProvider>,
     );
-    const theme = JSON.parse(screen.getByTestId('theme').props.children as string);
+    const theme = JSON.parse(screen.getByTestId("theme").props.children as string);
     expect(theme.colors).toEqual(colors.dark);
     expect(theme.typography).toEqual(typography);
     expect(theme.spacing).toEqual(spacing);
@@ -131,12 +131,12 @@ describe('ThemeProvider / useTheme', () => {
     expect(theme.motion.stateChange.duration).toBe(100);
   });
 
-  it('renders its children', async () => {
+  it("renders its children", async () => {
     await render(
       <ThemeProvider>
         <Text>hello</Text>
       </ThemeProvider>,
     );
-    expect(screen.getByText('hello')).toBeOnTheScreen();
+    expect(screen.getByText("hello")).toBeOnTheScreen();
   });
 });

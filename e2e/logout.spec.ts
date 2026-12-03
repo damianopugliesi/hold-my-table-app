@@ -45,20 +45,15 @@ test("logout in one page sends the other page to Login without a reload", async 
   await expect(second).toHaveURL(/\/login(\?|$)/);
   await expect(second.getByRole("heading", { name: "Accedi" })).toBeVisible();
   await expect(second.getByTestId("sidebar")).toHaveCount(0);
-  expect(
-    await second.evaluate(
-      () => (window as unknown as { __doc?: string }).__doc,
-    ),
-  ).toBe("same-document");
+  expect(await second.evaluate(() => (window as unknown as { __doc?: string }).__doc)).toBe(
+    "same-document",
+  );
 
   expect(api.logoutCalls).toBe(1);
   expect(api.reusedAnswers).toBe(0);
 });
 
-test("after logout the session is really gone: a reload stays on Login", async ({
-  page,
-  api,
-}) => {
+test("after logout the session is really gone: a reload stays on Login", async ({ page, api }) => {
   await page.goto("/");
   await expect(page.getByTestId("sidebar")).toBeVisible();
   await api.idle();
@@ -80,10 +75,7 @@ test("after logout the session is really gone: a reload stays on Login", async (
 test.describe("compact layout", () => {
   test.use({ viewport: { width: 390, height: 800 } });
 
-  test("Account has the Esci button and it signs out", async ({
-    page,
-    api,
-  }) => {
+  test("Account has the Esci button and it signs out", async ({ page, api }) => {
     await page.goto("/settings/account");
     await expect(page.getByTestId("tab-bar")).toBeVisible();
 

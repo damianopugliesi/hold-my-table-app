@@ -6,11 +6,7 @@ import { renderRouter } from "expo-router/testing-library";
 import { Text } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 
-import {
-  mockRefreshSignedIn,
-  mockRefreshSignedOut,
-  sessionReady,
-} from "./sessionHandlers";
+import { mockRefreshSignedIn, mockRefreshSignedOut, sessionReady } from "./sessionHandlers";
 
 /**
  * A `login` route that prints the given search params as `key:<value|none>`, space separated in
@@ -22,9 +18,7 @@ export function makeLoginFixture(keys: ("reason" | "next")[]) {
     return (
       <>
         <Text>Page login</Text>
-        <Text>
-          {keys.map((key) => `${key}:${params[key] ?? "none"}`).join(" ")}
-        </Text>
+        <Text>{keys.map((key) => `${key}:${params[key] ?? "none"}`).join(" ")}</Text>
       </>
     );
   };

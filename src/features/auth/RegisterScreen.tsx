@@ -3,25 +3,14 @@ import { Link } from "expo-router";
 import { useRef, useState, type ElementRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { Icon } from "@/components/Icon";
 import { i18n } from "@/i18n";
 import { useBreakpoint, useTheme } from "@/theme";
 
 import { useCooldown } from "./rateLimit";
-import {
-  isRegisterMessageKey,
-  registerSchema,
-  type RegisterValues,
-} from "./registerSchema";
+import { isRegisterMessageKey, registerSchema, type RegisterValues } from "./registerSchema";
 import { useResendVerificationFlow } from "./useResendVerificationFlow";
 import { isVerificationError, useRegister } from "./verificationApi";
 
@@ -38,9 +27,7 @@ export function RegisterScreen() {
   const resend = useResendVerificationFlow();
 
   const [showPassword, setShowPassword] = useState(false);
-  const [formFailure, setFormFailure] = useState<
-    FailureKind | "generic" | null
-  >(null);
+  const [formFailure, setFormFailure] = useState<FailureKind | "generic" | null>(null);
   const [serverErrors, setServerErrors] = useState<FieldErrors>({});
   // Kept in component state only: the e-mail never goes in the URL.
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -112,9 +99,7 @@ export function RegisterScreen() {
 
   const fieldMessage = (message: string | undefined) => {
     if (message === undefined) return undefined;
-    return t(
-      isRegisterMessageKey(message) ? message : "register.errors.generic",
-    );
+    return t(isRegisterMessageKey(message) ? message : "register.errors.generic");
   };
   const errorFor = (name: FieldName) =>
     serverErrors[name] ?? fieldMessage(formState.errors[name]?.message);
@@ -279,9 +264,7 @@ export function RegisterScreen() {
       paddingHorizontal: spacing.gutterMd,
       paddingVertical: spacing.gutterSm,
       borderRadius: radii.default,
-      backgroundColor: blocked
-        ? colors.surfaceContainerHighest
-        : colors.primary,
+      backgroundColor: blocked ? colors.surfaceContainerHighest : colors.primary,
       alignItems: "center",
       justifyContent: "center",
     },
@@ -294,11 +277,7 @@ export function RegisterScreen() {
   const brandMark = (
     <View style={styles.brandRow}>
       <View style={styles.mark}>
-        <Icon
-          name="table_restaurant"
-          size={sizes.iconMd}
-          color={colors.onPrimary}
-        />
+        <Icon name="table_restaurant" size={sizes.iconMd} color={colors.onPrimary} />
       </View>
       <Text style={styles.brandName}>{t("login.brandName")}</Text>
     </View>
@@ -327,9 +306,7 @@ export function RegisterScreen() {
       ) : (
         <View style={styles.brandHeader}>
           {brandMark}
-          <Text style={styles.brandHeadlineMobile}>
-            {t("login.brandHeadline")}
-          </Text>
+          <Text style={styles.brandHeadlineMobile}>{t("login.brandHeadline")}</Text>
         </View>
       )}
 
@@ -341,20 +318,13 @@ export function RegisterScreen() {
                 <Text accessibilityRole="header" style={styles.title}>
                   {t("register.success.title")}
                 </Text>
-                <Text style={styles.subtitle}>
-                  {t("register.success.body", { email: sentTo })}
-                </Text>
+                <Text style={styles.subtitle}>{t("register.success.body", { email: sentTo })}</Text>
               </View>
 
               {/* Always mounted and empty until success: a live region created already filled may not be announced. */}
-              <View
-                testID="register-resend-status"
-                accessibilityLiveRegion="polite"
-              >
+              <View testID="register-resend-status" accessibilityLiveRegion="polite">
                 {resend.sent ? (
-                  <Text style={styles.confirmation}>
-                    {t("register.success.resent")}
-                  </Text>
+                  <Text style={styles.confirmation}>{t("register.success.resent")}</Text>
                 ) : null}
               </View>
 
@@ -388,16 +358,12 @@ export function RegisterScreen() {
                 onPress={onResend}
                 style={styles.secondary}
               >
-                <Text style={styles.secondaryText}>
-                  {t("register.success.resend")}
-                </Text>
+                <Text style={styles.secondaryText}>{t("register.success.resend")}</Text>
               </Pressable>
 
               <Link href="/login" asChild>
                 <Pressable accessibilityRole="link" style={styles.linkRow}>
-                  <Text style={styles.linkText}>
-                    {t("register.success.loginLink")}
-                  </Text>
+                  <Text style={styles.linkText}>{t("register.success.loginLink")}</Text>
                 </Pressable>
               </Link>
             </View>
@@ -412,9 +378,7 @@ export function RegisterScreen() {
 
               <View style={styles.form}>
                 <View style={styles.field}>
-                  <Text style={styles.label}>
-                    {t("register.fullNameLabel")}
-                  </Text>
+                  <Text style={styles.label}>{t("register.fullNameLabel")}</Text>
                   <Controller
                     control={control}
                     name="fullName"
@@ -484,9 +448,7 @@ export function RegisterScreen() {
                 </View>
 
                 <View style={styles.field}>
-                  <Text style={styles.label}>
-                    {t("register.passwordLabel")}
-                  </Text>
+                  <Text style={styles.label}>{t("register.passwordLabel")}</Text>
                   <View style={styles.passwordRow}>
                     <Controller
                       control={control}
@@ -516,9 +478,7 @@ export function RegisterScreen() {
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={
-                        showPassword
-                          ? t("register.hidePassword")
-                          : t("register.showPassword")
+                        showPassword ? t("register.hidePassword") : t("register.showPassword")
                       }
                       onPress={() => setShowPassword((value) => !value)}
                       style={styles.toggle}
@@ -538,9 +498,7 @@ export function RegisterScreen() {
                 </View>
 
                 <View style={styles.field}>
-                  <Text style={styles.label}>
-                    {t("register.restaurantNameLabel")}
-                  </Text>
+                  <Text style={styles.label}>{t("register.restaurantNameLabel")}</Text>
                   <Controller
                     control={control}
                     name="restaurantName"
@@ -567,9 +525,7 @@ export function RegisterScreen() {
                   />
                   {restaurantNameError ? (
                     <View testID="register-restaurantName-error">
-                      <Text style={styles.fieldError}>
-                        {restaurantNameError}
-                      </Text>
+                      <Text style={styles.fieldError}>{restaurantNameError}</Text>
                     </View>
                   ) : null}
                 </View>

@@ -132,7 +132,9 @@ describe("create table", () => {
       active: true,
     });
     const created = api.state.tables.find((x) => x.label === "T2");
-    expect(await screen.findByTestId(`floor-table-${created?.id}`)).toHaveTextContent("T2", { exact: false });
+    expect(await screen.findByTestId(`floor-table-${created?.id}`)).toHaveTextContent("T2", {
+      exact: false,
+    });
   });
 
   it("creates the shared counter: counter fields appear only for kind Bancone", async () => {
@@ -264,7 +266,9 @@ describe("create table", () => {
     await openCreate();
     await fill({ label: "T6", minSeats: "1", maxSeats: "50" });
     await fireEvent.press(saveButton());
-    expect(await within(sheet()).findByText("Max seats is too high for this area")).toBeOnTheScreen();
+    expect(
+      await within(sheet()).findByText("Max seats is too high for this area"),
+    ).toBeOnTheScreen();
     expect(field("maxSeats").props["aria-invalid"]).toBe(true);
     expect(field("label").props["aria-invalid"]).not.toBe(true);
     expect(field("minSeats").props["aria-invalid"]).not.toBe(true);
@@ -274,7 +278,9 @@ describe("create table", () => {
   it("puts a 400 on the label (duplicate) on the label field", async () => {
     await renderFloor();
     intercept("post", SETUP_URLS.tables, () =>
-      problem(400, "VALIDATION_ERROR", { errors: [{ field: "label", message: "Label already used" }] }),
+      problem(400, "VALIDATION_ERROR", {
+        errors: [{ field: "label", message: "Label already used" }],
+      }),
     );
     await openCreate();
     await fill({ label: "T1", minSeats: "1", maxSeats: "4" });
@@ -340,7 +346,11 @@ describe("edit table", () => {
     await closed();
     const patches = api.requestsTo("PATCH", `/tables/${tableFixture.id}`);
     expect(patches).toHaveLength(1);
-    expect(patches[0].body).toMatchObject({ label: "T1b", maxSeats: 6, version: tableFixture.version });
+    expect(patches[0].body).toMatchObject({
+      label: "T1b",
+      maxSeats: 6,
+      version: tableFixture.version,
+    });
     const body = patches[0].body as Record<string, unknown>;
     expect("areaId" in body).toBe(false);
     expect("kind" in body).toBe(false);
@@ -364,7 +374,9 @@ describe("edit table", () => {
     });
     await waitFor(() =>
       expect(screen.getByTestId(`floor-table-${tableFixture.id}`)).toHaveTextContent(
-        t("floor:table.inactive"), { exact: false }),
+        t("floor:table.inactive"),
+        { exact: false },
+      ),
     );
   });
 
@@ -382,7 +394,8 @@ describe("edit table", () => {
   });
 
   describe("409 TABLE_HAS_FUTURE_RESERVATIONS", () => {
-    const withoutForce = (request: Request) => new URL(request.url).searchParams.get("force") === null;
+    const withoutForce = (request: Request) =>
+      new URL(request.url).searchParams.get("force") === null;
 
     function rejectUnforced() {
       return intercept(
@@ -402,11 +415,15 @@ describe("edit table", () => {
       await fireEvent.press(saveButton());
 
       const alert = await within(sheet()).findByTestId("floor-form-error");
-      expect(alert).toHaveTextContent(t("floor:errors.TABLE_HAS_FUTURE_RESERVATIONS"), { exact: false });
+      expect(alert).toHaveTextContent(t("floor:errors.TABLE_HAS_FUTURE_RESERVATIONS"), {
+        exact: false,
+      });
       expect(api.requestsTo("PATCH", `/tables/${tableFixture.id}`)).toHaveLength(1);
       expect(calls.n).toBe(1);
 
-      await fireEvent.press(within(sheet()).getByRole("button", { name: t("floor:table.form.forceApply") }));
+      await fireEvent.press(
+        within(sheet()).getByRole("button", { name: t("floor:table.form.forceApply") }),
+      );
       await closed();
       const patches = api.requestsTo("PATCH", `/tables/${tableFixture.id}`);
       // The refused attempt (no force) and exactly one forced retry with the same data.
@@ -421,7 +438,9 @@ describe("edit table", () => {
     it("does not offer the forced retry before the refusal", async () => {
       await renderFloor();
       await openMenu(tableFixture.id, "edit");
-      expect(within(sheet()).queryByRole("button", { name: t("floor:table.form.forceApply") })).toBeNull();
+      expect(
+        within(sheet()).queryByRole("button", { name: t("floor:table.form.forceApply") }),
+      ).toBeNull();
     });
 
     it("sends force=true once when the retry is pressed twice", async () => {
@@ -461,7 +480,9 @@ describe("edit table", () => {
       await fireEvent.press(saveButton());
       await waitFor(() =>
         expect(within(sheet()).getByTestId("floor-form-error")).toHaveTextContent(
-          t("floor:errors.TABLE_HAS_FUTURE_RESERVATIONS"), { exact: false }),
+          t("floor:errors.TABLE_HAS_FUTURE_RESERVATIONS"),
+          { exact: false },
+        ),
       );
       const patches = api.requestsTo("PATCH", `/tables/${tableFixture.id}`);
       expect(patches).toHaveLength(2);
@@ -471,20 +492,29 @@ describe("edit table", () => {
 
   it("409 CONCURRENT_MODIFICATION: message, refetch, input kept, next save uses the new version", async () => {
     const { api } = await renderFloor();
-    intercept("patch", `${SETUP_URLS.tables}/:id`, ({ n }) => {
-      if (n !== 1) return undefined;
-      api.state.tables[0] = { ...api.state.tables[0], version: 2 };
-      return problem(409, "CONCURRENT_MODIFICATION");
-    }, { record: true });
+    intercept(
+      "patch",
+      `${SETUP_URLS.tables}/:id`,
+      ({ n }) => {
+        if (n !== 1) return undefined;
+        api.state.tables[0] = { ...api.state.tables[0], version: 2 };
+        return problem(409, "CONCURRENT_MODIFICATION");
+      },
+      { record: true },
+    );
     await openMenu(tableFixture.id, "edit");
     await fill({ label: "T1c" });
     const getsBefore = api.requestsTo("GET", "/tables").length;
     await fireEvent.press(saveButton());
     const alert = await within(sheet()).findByTestId("floor-form-error");
     expect(alert).toHaveTextContent(t("common:errors.CONCURRENT_MODIFICATION"), { exact: false });
-    await waitFor(() => expect(api.requestsTo("GET", "/tables").length).toBeGreaterThan(getsBefore));
+    await waitFor(() =>
+      expect(api.requestsTo("GET", "/tables").length).toBeGreaterThan(getsBefore),
+    );
     expect(field("label").props.value).toBe("T1c");
-    expect(within(sheet()).queryByRole("button", { name: t("floor:table.form.forceApply") })).toBeNull();
+    expect(
+      within(sheet()).queryByRole("button", { name: t("floor:table.form.forceApply") }),
+    ).toBeNull();
 
     await fireEvent.press(saveButton());
     await closed();
@@ -496,7 +526,9 @@ describe("edit table", () => {
   it("puts a 400 field error on the label", async () => {
     await renderFloor();
     intercept("patch", `${SETUP_URLS.tables}/:id`, () =>
-      problem(400, "VALIDATION_ERROR", { errors: [{ field: "label", message: "Label already used" }] }),
+      problem(400, "VALIDATION_ERROR", {
+        errors: [{ field: "label", message: "Label already used" }],
+      }),
     );
     await openMenu(tableFixture.id, "edit");
     await fill({ label: "T2" });
@@ -533,7 +565,9 @@ describe("delete table", () => {
   it("deletes after the confirmation and removes the row", async () => {
     const { api } = await renderFloor();
     await openMenu(tableFixture.id, "delete");
-    await fireEvent.press(within(sheet()).getByRole("button", { name: t("floor:table.delete.confirm") }));
+    await fireEvent.press(
+      within(sheet()).getByRole("button", { name: t("floor:table.delete.confirm") }),
+    );
     await closed();
     expect(api.requestsTo("DELETE", `/tables/${tableFixture.id}`)).toHaveLength(1);
     await waitFor(() => expect(screen.queryByTestId(`floor-table-${tableFixture.id}`)).toBeNull());
@@ -545,9 +579,13 @@ describe("delete table", () => {
       problem(409, "TABLE_HAS_FUTURE_RESERVATIONS"),
     );
     await openMenu(tableFixture.id, "delete");
-    await fireEvent.press(within(sheet()).getByRole("button", { name: t("floor:table.delete.confirm") }));
+    await fireEvent.press(
+      within(sheet()).getByRole("button", { name: t("floor:table.delete.confirm") }),
+    );
     const alert = await screen.findByTestId("floor-form-error");
-    expect(alert).toHaveTextContent(t("floor:errors.TABLE_HAS_FUTURE_RESERVATIONS"), { exact: false });
+    expect(alert).toHaveTextContent(t("floor:errors.TABLE_HAS_FUTURE_RESERVATIONS"), {
+      exact: false,
+    });
     expect(screen.queryByRole("button", { name: t("floor:table.form.forceApply") })).toBeNull();
     expect(screen.getByTestId(`floor-table-${tableFixture.id}`)).toBeOnTheScreen();
     expect(api.state.tables.map((x) => x.id)).toContain(tableFixture.id);

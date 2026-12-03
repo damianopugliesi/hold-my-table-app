@@ -1,19 +1,19 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { useTranslation } from 'react-i18next';
+import { StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
-import { Icon } from '@/components/Icon';
-import { i18n } from '@/i18n';
-import { useTheme } from '@/theme';
+import { Icon } from "@/components/Icon";
+import { i18n } from "@/i18n";
+import { useTheme } from "@/theme";
 
 /** Tells staff users that only the owner can edit the current screen. */
 export function ReadOnlyNotice() {
-  const { t } = useTranslation('common', { i18n });
+  const { t } = useTranslation("common", { i18n });
   const { colors, typography, spacing, radii, sizes } = useTheme();
 
   const styles = StyleSheet.create({
     root: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      flexDirection: "row",
+      alignItems: "center",
       gap: spacing.gutterSm,
       padding: spacing.gutterSm2,
       borderRadius: radii.default,
@@ -25,7 +25,7 @@ export function ReadOnlyNotice() {
   return (
     <View style={styles.root}>
       <Icon name="lock" size={sizes.iconSm} color={colors.onSecondaryContainer} />
-      <Text style={styles.text}>{t('state.readOnly')}</Text>
+      <Text style={styles.text}>{t("state.readOnly")}</Text>
     </View>
   );
 }

@@ -15,11 +15,7 @@ import { ApiProblemError, isNetworkError, traceIdOf } from "@/features/setup/api
 import { i18n } from "@/i18n";
 import { useTheme } from "@/theme";
 
-import {
-  useOnboarding,
-  usePublish,
-  type OnboardingStep,
-} from "./api";
+import { useOnboarding, usePublish, type OnboardingStep } from "./api";
 
 const STEP_KEYS: readonly OnboardingStep[] = ["emailVerified", "profile", "hasTable", "hasShift"];
 
@@ -177,7 +173,9 @@ export function OnboardingScreen() {
   } else {
     body = (
       <>
-        <Text style={styles.progress}>{t("progress", { done: doneCount, total: STEP_KEYS.length })}</Text>
+        <Text style={styles.progress}>
+          {t("progress", { done: doneCount, total: STEP_KEYS.length })}
+        </Text>
         <View style={styles.list}>
           {STEP_KEYS.map((key, index) => {
             const done = data.steps[key];
@@ -254,7 +252,12 @@ export function OnboardingScreen() {
         {membership ? <Text style={styles.name}>{membership.restaurantName}</Text> : null}
         {readOnly ? <ReadOnlyNotice /> : null}
         {alertTexts.length > 0 ? (
-          <View testID="onboarding-form-error" accessible accessibilityRole="alert" style={styles.alert}>
+          <View
+            testID="onboarding-form-error"
+            accessible
+            accessibilityRole="alert"
+            style={styles.alert}
+          >
             {alertTexts.map((text) => (
               <Text key={text} style={styles.alertText}>
                 {text}

@@ -21,14 +21,7 @@ import { LaunchScreen } from "./LaunchScreen";
 type Json = { [key: string]: Json | string };
 
 function common(lng: "it" | "en"): Json {
-  const file = path.join(
-    __dirname,
-    "..",
-    "i18n",
-    "locales",
-    lng,
-    "common.json",
-  );
+  const file = path.join(__dirname, "..", "i18n", "locales", lng, "common.json");
   return JSON.parse(fs.readFileSync(file, "utf8")) as Json;
 }
 
@@ -43,14 +36,11 @@ afterEach(async () => {
 });
 
 describe("LaunchScreen i18n resources", () => {
-  it.each(["it", "en"] as const)(
-    "common.json (%s) has launch.appName and launch.label",
-    (lng) => {
-      const { appName, label } = launch(lng);
-      expect(appName.trim()).not.toBe("");
-      expect(label.trim()).not.toBe("");
-    },
-  );
+  it.each(["it", "en"] as const)("common.json (%s) has launch.appName and launch.label", (lng) => {
+    const { appName, label } = launch(lng);
+    expect(appName.trim()).not.toBe("");
+    expect(label.trim()).not.toBe("");
+  });
 });
 
 describe("LaunchScreen", () => {

@@ -29,9 +29,7 @@ export const test = base.extend<Fixtures>({
         cookieFromJar: browserName === "webkit",
       });
       await use(api);
-      expect(api.unhandled, "API requests the mock does not handle").toEqual(
-        [],
-      );
+      expect(api.unhandled, "API requests the mock does not handle").toEqual([]);
       expect(
         api.externalRequests,
         "requests to origins other than the app and the API (aborted)",

@@ -22,10 +22,7 @@ import {
 
 const MODES: readonly ConfirmationMode[] = ["AUTO", "MANUAL"];
 
-type Failure =
-  | { kind: "conflict" }
-  | { kind: "generic"; traceId?: string }
-  | { kind: "offline" };
+type Failure = { kind: "conflict" } | { kind: "generic"; traceId?: string } | { kind: "offline" };
 
 const subscribeOnline = (listener: () => void) => onlineManager.subscribe(listener);
 const readOnline = () => onlineManager.isOnline();
@@ -168,7 +165,9 @@ export function RulesScreen() {
 
   let body;
   if (settings.isError && !readFailedOffline) {
-    body = <ErrorState onRetry={() => void settings.refetch()} traceId={traceIdOf(settings.error)} />;
+    body = (
+      <ErrorState onRetry={() => void settings.refetch()} traceId={traceIdOf(settings.error)} />
+    );
   } else if (readFailedOffline) {
     body = null;
   } else if (serverMode === undefined || selected === undefined || role.isLoading) {
@@ -233,7 +232,9 @@ export function RulesScreen() {
         {failure === null || failure.kind === "offline" ? null : (
           <View testID="rules-form-error" accessibilityRole="alert" style={styles.alert}>
             <Text style={styles.alertText}>
-              {failure.kind === "conflict" ? tc("errors.CONCURRENT_MODIFICATION") : tc("errors.generic")}
+              {failure.kind === "conflict"
+                ? tc("errors.CONCURRENT_MODIFICATION")
+                : tc("errors.generic")}
             </Text>
             {failure.kind === "generic" && failure.traceId !== undefined ? (
               <Text style={styles.alertTrace}>{`${tc("state.traceId")}: ${failure.traceId}`}</Text>

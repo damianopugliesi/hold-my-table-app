@@ -7,12 +7,7 @@
  *    false`, stale data is refetched), and NO persistence: nothing is written to browser
  *    storage (ADR / architecture "Server state").
  */
-import {
-  QueryClient,
-  QueryClientProvider,
-  focusManager,
-  useQuery,
-} from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, focusManager, useQuery } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { HttpResponse } from "msw";
 import type { ReactNode } from "react";

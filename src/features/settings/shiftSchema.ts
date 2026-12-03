@@ -35,8 +35,7 @@ const optionalInteger = (min: number, max: number, message: ShiftMessageKey) =>
     .superRefine((value, ctx) => {
       if (value === "") return;
       const n = Number(value);
-      if (!DIGITS.test(value) || n < min || n > max)
-        ctx.addIssue({ code: "custom", message });
+      if (!DIGITS.test(value) || n < min || n > max) ctx.addIssue({ code: "custom", message });
     })
     .transform((value) => (value === "" ? undefined : Number(value)));
 

@@ -357,10 +357,18 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   `CounterCard`, and the state components `LoadingState`, `ErrorState`, `EmptyState`,
   `OfflineBanner`, `ReadOnlyNotice` (uses `Icon`).
 - Setup building blocks (chapter 03): `FormSheet` (`title`, `onClose`, `actions`; mounted only
-  while open; bottom sheet below 1024 px, centred dialog from 1024 px, testIDs `form-sheet`,
-  `form-sheet-bottom|dialog`, `form-sheet-scrim`; web: `role=dialog`, `aria-modal`, Esc closes,
-  focus moves in and returns to the opener); `SegmentedControl` (`label`, `options`, `value`,
-  `onChange`, `disabled`; radiogroup, arrow keys on web, 44 pt targets).
+  while open, inside a transparent React Native `Modal` so it covers the whole app, tab bar
+  included (on the web react-native-web portals it to `body`; inside the screen the tab bar
+  would paint over it, QA A-1); bottom sheet below 1024 px, centred dialog from 1024 px
+  (centred in the window, sidebar included), testIDs `form-sheet`, `form-sheet-bottom|dialog`,
+  `form-sheet-scrim`; web: `role=dialog`, `aria-modal`, Esc closes through the component's own
+  keydown listener (`Modal.onRequestClose` is passed on native only: react-native-web's Modal
+  also closes on keyup Esc, which would be a second close), focus moves in and returns to the
+  opener); `SegmentedControl` (`label`, `options`, `value`,
+  `onChange`, `disabled`; radiogroup, arrow keys on web, 44 pt targets; on the web it also sets
+  `aria-checked` / `aria-disabled`, because react-native-web 0.21 does not turn
+  `accessibilityState` into ARIA attributes. `TabBar` and `Sidebar` still use only
+  `accessibilityState`, so the current tab is not announced on the web: chapter 04 fix-up).
 - `useRole()` (`src/features/auth/useRole.ts`): `{ role, canEdit, isLoading }`. One membership in
   `GET /me`: its role; several: the one matching `GET /restaurant` (`['restaurant']`, requested
   only then). `canEdit` is true only for OWNER; unknown, loading or failed means false.

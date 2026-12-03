@@ -42,3 +42,5 @@ test as wrong. Add a trap here when a chapter retrospective finds one, not to th
 
 - Route tests need the refresh and `/me` handlers (`src/test/sessionHandlers.ts`); signed-in
   routes also need the onboarding checklist (`mockMe()` answers it).
+- react-native-web 0.21 ignores `accessibilityState`: for states a screen reader must hear on the web
+  (checked, selected, disabled) pass `aria-*` props as well, and assert them in Playwright (`toHaveAttribute`).

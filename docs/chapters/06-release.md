@@ -14,7 +14,9 @@
 
 ## Blocked by
 
-- Spec Q1: public booking page. Without it, go-live is phone bookings and walk-ins only.
+- Nothing. Spec Q1 resolved 2026-12-03: the guest booking page (`hold-my-table-reservation-page`)
+  runs on the same VPS on a subdomain of `holdmytable.devarchitect.it`; the reverse proxy must
+  also serve that subdomain and the backend `MANAGE_BASE_URL` must point at it.
 
 ## Definition of done
 

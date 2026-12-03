@@ -89,7 +89,8 @@ Phase 1 (decided at kick-off, 2026-12-02):
 - **No user management.** The API has no invite endpoint; restaurant staff use the owner's
   account. Read-only mode for MANAGER and STAFF is still built and covered by tests.
 - **First restaurant:** one dining room with tables, an omakase counter (shared seats) and
-  one table used only for aperitivo; no shift after midnight.
+  one table used only for aperitivo, in its own area with an aperitivo shift limited to that
+  area (Q5); no shift after midnight.
 
 Languages: Italian (default) and English, from the user's profile (`me.locale`). Both
 languages are complete from phase 1; choosing the language in Account is phase 2.
@@ -151,8 +152,13 @@ Not in v1:
 
 | # | Question | Owner | Needed by |
 |---|----------|-------|-----------|
-| Q1 | Public booking page (guest side, not in this repo): does it exist, who builds it, and on which path or subdomain of `holdmytable.devarchitect.it` is it served? Without it, phase 1 runs on phone bookings and walk-ins only. | user | chapter 06 |
 | Q2 | Which restaurant fields complete the onboarding step `profile`? | user / backend | chapter 03 |
 | Q3 | Path of the link in the verification e-mail (built from `MANAGER_APP_BASE_URL`); the app assumes `/verify-email?token=`. | user / backend | chapter 02 |
 | Q4 | YAML defect in `ApiKeyView.prefix` (ADR 002): still present in the contract copy on 2026-12-02. | backend | chapter 01 (`api:generate`) |
-| Q5 | How the aperitivo-only table is modelled: its own area with an aperitivo shift, or a table in the room limited by shift. | user | chapter 03 |
+
+## Resolved questions
+
+| # | Question | Answer | Date |
+|---|----------|--------|------|
+| Q1 | Public booking page (guest side): does it exist, who builds it, where is it served? | It exists in the repository `hold-my-table-reservation-page` (hosted page `/{slug}`, manage page `/r/{token}`, widget). It runs on the user's VPS, the same machine as the backend and this app, on a subdomain of `holdmytable.devarchitect.it` (exact name chosen with the web hosting task). That repository's CLAUDE.md still says Cloudflare Pages: wrong, to be fixed there. | 2026-12-03 (user) |
+| Q5 | How is the aperitivo-only table modelled? | Its own area ("Aperitivo") with an aperitivo shift limited to that area (shifts limited to areas are supported by the backend). | 2026-12-03 (user) |

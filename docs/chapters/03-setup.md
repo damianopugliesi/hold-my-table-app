@@ -19,7 +19,8 @@
 
 ## Blocked by
 
-- Spec Q2 (fields of the `profile` step) and Q5 (aperitivo table model).
+- Spec Q2 (fields of the `profile` step). Q5 resolved 2026-12-03: the aperitivo table has its
+  own area with an aperitivo shift limited to that area.
 
 ## Definition of done
 

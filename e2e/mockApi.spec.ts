@@ -11,7 +11,7 @@
  */
 import { expect, test } from "@playwright/test";
 
-import { API_ORIGIN, installMockApi, MOCK_EMAIL } from "./support/mockApi";
+import { API_ORIGIN, installMockApi, MOCK_EMAIL, mockReservation } from "./support/mockApi";
 
 test("aborts and records requests to other origins", async ({ page, context }) => {
   const api = await installMockApi(context, { signedIn: false });
@@ -171,5 +171,80 @@ test.describe("logout and /me (task 02-08)", () => {
 
     const me = await call(page, "GET", ME, { Authorization: "Bearer x" });
     expect(me.emailVerified).toBe(false);
+  });
+});
+
+test.describe("GET /dashboard/today (task 04-03)", () => {
+  const get = (page: import("@playwright/test").Page, bearer: boolean) =>
+    page.evaluate(
+      async ({ origin, bearer }) => {
+        const response = await fetch(`${origin}/api/v1/manager/dashboard/today`, {
+          headers: bearer ? { Authorization: "Bearer test" } : {},
+        });
+        return {
+          status: response.status,
+          body: (await response.json()) as Record<string, unknown>,
+        };
+      },
+      { origin: API_ORIGIN, bearer },
+    );
+
+  test("answers today with one empty shift by default and counts the calls", async ({
+    page,
+    context,
+  }) => {
+    const api = await installMockApi(context, { signedIn: false });
+    await page.goto("/");
+    const { status, body } = await get(page, true);
+    expect(status).toBe(200);
+    expect(body.date).toBe(new Date().toISOString().slice(0, 10));
+    expect(body.timezone).toBe("Europe/Rome");
+    expect(body.shifts).toEqual([
+      expect.objectContaining({ name: "Cena", items: [], reservations: 0, covers: 0 }),
+    ]);
+    expect(api.dashboardCalls).toBe(1);
+    expect(api.unhandled).toEqual([]);
+  });
+
+  test("serves the configured groups with counters derived from the items", async ({
+    page,
+    context,
+  }) => {
+    const api = await installMockApi(context, {
+      signedIn: false,
+      dashboard: {
+        timezone: "Europe/London",
+        shifts: [
+          {
+            shiftId: null,
+            name: null,
+            start: null,
+            lastSeating: null,
+            items: [
+              mockReservation({ partySize: 3 }),
+              mockReservation({ id: "eeeeeeee-0000-4000-8000-000000000002", status: "PENDING" }),
+            ],
+          },
+        ],
+      },
+    });
+    await page.goto("/");
+    const { body } = await get(page, true);
+    expect(body.timezone).toBe("Europe/London");
+    expect(body.shifts).toEqual([
+      expect.objectContaining({ shiftId: null, reservations: 2, covers: 5, pending: 1, seated: 0 }),
+    ]);
+    expect(api.dashboardCalls).toBe(1);
+  });
+
+  test("refuses a request without a Bearer token and records the violation", async ({
+    page,
+    context,
+  }) => {
+    const api = await installMockApi(context, { signedIn: false });
+    await page.goto("/");
+    expect((await get(page, false)).status).toBe(401);
+    expect(api.violations).toEqual(["GET /dashboard/today without a Bearer token"]);
+    expect(api.dashboardCalls).toBe(0);
   });
 });

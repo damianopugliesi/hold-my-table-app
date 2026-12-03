@@ -52,6 +52,15 @@
  *    them; the contract has PUT, no PATCH): `BookingSettingsResponse` with `confirmationMode:
  *    'AUTO'` and the other required fields at fixed values. PUT stores the sent
  *    `confirmationMode`, bumps `version` and answers the new body. Both need a Bearer token.
+ *  - `GET /dashboard/today` (task 04-03, Oggi): 200 `DashboardResponse` with `date` = today (UTC
+ *    date of the test machine), `timezone` `Europe/Rome`, `generatedAt` = the time of the call and,
+ *    by default, ONE empty shift (`Cena`, 19:00-21:30, no items), so every existing spec that
+ *    opens `/` stays green. Pass `dashboard: { shifts }` to serve other groups: each entry is a
+ *    `MockDashboardShift` (a `DashboardResponse` shift whose `reservations`, `covers`, `pending`
+ *    and `seated` default to the values derived from `items`; `shiftId: null` is "Fuori turno").
+ *    `dashboard.timezone` overrides the zone. Needs a Bearer token like `/me`. Every answered call
+ *    is counted in `dashboardCalls`. `mockReservation(overrides)` builds an item; give it a start
+ *    far from now (e.g. 2099) so it is never "late".
  *  - Any other request to the API origin is answered 501 and recorded in `unhandled`
  *    ("METHOD url"). The fixture in ./fixtures.ts fails the test if `unhandled` or
  *    `violations` is not empty, so an endpoint the app starts calling is never silently
@@ -77,7 +86,58 @@ export const MOCK_RESTAURANT_ID = "22222222-2222-4222-8222-222222222222";
 export const MOCK_RESTAURANT_NAME = "Trattoria Mock";
 export const MOCK_WEAK_PASSWORD_MESSAGE = "password is too weak";
 
+/** A reservation as `GET /dashboard/today` returns it (`ReservationItem` of the contract). */
+export type MockReservation = {
+  id: string;
+  code: string;
+  status: string;
+  source: string;
+  partySize: number;
+  startAt: string;
+  endAt: string;
+  guest: { fullName: string; email: string; phone: string };
+  tables: { id: string; label: string }[];
+  guestNotes: string | null;
+  internalNotes: string | null;
+  version: number;
+};
+
+/** A dashboard shift; the four counters default to what `items` add up to. */
+export type MockDashboardShift = {
+  shiftId: string | null;
+  name: string | null;
+  areaId?: string | null;
+  start: string | null;
+  lastSeating: string | null;
+  items: MockReservation[];
+  reservations?: number;
+  covers?: number;
+  pending?: number;
+  seated?: number;
+};
+
+/** A `CONFIRMED` reservation of 2 at 17:00Z on 2099-06-01 (never late), overridable. */
+export function mockReservation(overrides: Partial<MockReservation> = {}): MockReservation {
+  return {
+    id: "eeeeeeee-0000-4000-8000-000000000001",
+    code: "K7MPQ2",
+    status: "CONFIRMED",
+    source: "WIDGET",
+    partySize: 2,
+    startAt: "2099-06-01T17:00:00Z",
+    endAt: "2099-06-01T18:30:00Z",
+    guest: { fullName: "Mario Bianchi", email: "mario@example.test", phone: "+390212345678" },
+    tables: [{ id: "bbbbbbbb-0000-4000-8000-000000000001", label: "T1" }],
+    guestNotes: null,
+    internalNotes: null,
+    version: 1,
+    ...overrides,
+  };
+}
+
 export type MockApiOptions = {
+  /** `GET /dashboard/today`: groups to serve (default: one empty shift) and the time zone. */
+  dashboard?: { shifts?: MockDashboardShift[]; timezone?: string };
   /** Start with a valid refresh cookie in the context (a user who signed in earlier). */
   signedIn?: boolean;
   /** Seconds in `expiresIn` of every access token. Default 900. */
@@ -124,6 +184,8 @@ export type MockApi = {
   readonly publishCalls: number;
   /** POST /areas calls seen in this test. */
   readonly areaCreateCalls: number;
+  /** GET /dashboard/today calls answered 200. */
+  readonly dashboardCalls: number;
   /** JSON bodies of every accepted POST /auth/register (201). */
   readonly registerBodies: readonly Record<string, unknown>[];
   /** JSON bodies of every POST /auth/verify-email/resend. */
@@ -213,6 +275,7 @@ export async function installMockApi(
   let onboardingCalls = 0;
   let publishCalls = 0;
   let areaCreateCalls = 0;
+  let dashboardCalls = 0;
   const areas: Record<string, unknown>[] = [];
   const bookingSettings = {
     confirmationMode: "AUTO",
@@ -453,6 +516,44 @@ export async function installMockApi(
       return;
     }
 
+    if (method === "GET" && path === `${API_PREFIX}/dashboard/today`) {
+      if (!(headers.authorization ?? "").startsWith("Bearer ")) {
+        violations.push("GET /dashboard/today without a Bearer token");
+        await route.fulfill(problem(401, "UNAUTHORIZED"));
+        return;
+      }
+      dashboardCalls += 1;
+      const shifts = (
+        options.dashboard?.shifts ?? [
+          {
+            shiftId: "cccccccc-0000-4000-8000-000000000001",
+            name: "Cena",
+            start: "19:00",
+            lastSeating: "21:30",
+            items: [],
+          },
+        ]
+      ).map((shift) => ({
+        areaId: null,
+        reservations: shift.items.length,
+        covers: shift.items.reduce((sum, item) => sum + item.partySize, 0),
+        pending: shift.items.filter((item) => item.status === "PENDING").length,
+        seated: shift.items.filter((item) => item.status === "SEATED").length,
+        ...shift,
+      }));
+      await route.fulfill({
+        status: 200,
+        headers: { ...CORS_HEADERS, "content-type": "application/json" },
+        body: JSON.stringify({
+          date: new Date().toISOString().slice(0, 10),
+          timezone: options.dashboard?.timezone ?? "Europe/Rome",
+          generatedAt: new Date().toISOString(),
+          shifts,
+        }),
+      });
+      return;
+    }
+
     if (
       (method === "GET" &&
         [
@@ -613,6 +714,9 @@ export async function installMockApi(
     },
     get areaCreateCalls() {
       return areaCreateCalls;
+    },
+    get dashboardCalls() {
+      return dashboardCalls;
     },
     issuedAccessTokens,
     registerBodies,

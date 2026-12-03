@@ -9,22 +9,31 @@
  *    silent refresh at load succeeds. `test.use({ signedIn: false })` gives a signed-out user.
  *  - `published` (option, default true): `published` of `GET /restaurant/onboarding`, see mockApi.
  *    `test.use({ published: false })` gives an unpublished restaurant (redirect to /onboarding).
+ *  - `dashboard` (option, default undefined): `dashboard` option of the mock, i.e. the groups
+ *    `GET /dashboard/today` serves, see mockApi. `test.use({ dashboard: { shifts: [...] } })`.
  */
 import { expect, test as base } from "@playwright/test";
 
-import { installMockApi, type MockApi } from "./mockApi";
+import { installMockApi, type MockApi, type MockApiOptions } from "./mockApi";
 
-type Fixtures = { api: MockApi; signedIn: boolean; published: boolean };
+type Fixtures = {
+  api: MockApi;
+  signedIn: boolean;
+  published: boolean;
+  dashboard: MockApiOptions["dashboard"];
+};
 
 export const test = base.extend<Fixtures>({
   signedIn: [true, { option: true }],
   published: [true, { option: true }],
+  dashboard: [undefined, { option: true }],
   api: [
-    async ({ context, signedIn, published, browserName }, use) => {
+    async ({ context, signedIn, published, dashboard, browserName }, use) => {
       // WebKit never sends Secure cookies to http://localhost (production is https): see mockApi.
       const api = await installMockApi(context, {
         signedIn,
         published,
+        dashboard,
         secureCookie: browserName !== "webkit",
         cookieFromJar: browserName === "webkit",
       });

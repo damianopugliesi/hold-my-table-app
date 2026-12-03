@@ -2,7 +2,7 @@
 
 - Chapter: 04-today
 - Owner: test-engineer (tests first, e2e mock), then frontend-dev
-- Status: done (awaiting review)
+- Status: done (reviewer APPROVED, round 1)
 - Design: `stitch_design/oggi_mobile_dettaglio_prenotazione(_light)` (sheet < 1024 px),
   `oggi_dettaglio_prenotazione(_light)` (side panel 420 px ≥ 1024 px). Without: "Attività" (B2),
   "Modifica" and "Cambia tavolo" (edit, phase 2). Added: internal notes (review S4 gap).

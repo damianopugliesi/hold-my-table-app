@@ -87,6 +87,11 @@ Mechanism: `transparentModal` stack screen in `app/(app)/_layout.tsx` plus a `Mo
 1280x800, light and dark (sheet and panel), screenshots in the cloud scratchpad
 (`detail-sheet-light|dark.png`, `detail-panel-light|dark.png`), not committed.
 
+Design differences: none known beyond a content-height sheet (not full height). There is no
+visible heading: the close button sits at the right of the header row (chip, code, name) through
+the `headerAction` prop of `ReservationDetail`; the dialog is named by `aria-label` (`detail.title`).
+While loading, not-found or error the screen shows a standalone close button instead.
+
 ### Backend check
 
 Blocked (cloud): the local backend is not reachable. Steps for the local session

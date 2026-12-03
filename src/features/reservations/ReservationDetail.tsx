@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import type { ViewProps } from "react-native";
@@ -19,10 +20,12 @@ type Props = {
   now: Date;
   /** IANA time zone of the restaurant. */
   timezone: string;
+  /** Rendered at the right end of the header row (the presentation's close button). */
+  headerAction?: ReactNode;
 };
 
 /** Content of the reservation detail (no presentation): header, fields and notes. */
-export function ReservationDetail({ item, now, timezone }: Props) {
+export function ReservationDetail({ item, now, timezone, headerAction }: Props) {
   const { t } = useTranslation("reservations", { i18n });
   const { colors, typography, spacing, sizes, radii } = useTheme();
   const areas = useAreas();
@@ -34,7 +37,8 @@ export function ReservationDetail({ item, now, timezone }: Props) {
 
   const styles = StyleSheet.create({
     root: { gap: spacing.gutterMd },
-    header: { gap: spacing.gutterSm },
+    headerRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.gutterSm },
+    header: { flex: 1, gap: spacing.gutterSm },
     chips: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.gutterSm },
     code: { ...typography.monoMd, color: colors.onSurfaceVariant },
     name: { ...typography.headlineMd, color: colors.onSurface },
@@ -95,16 +99,19 @@ export function ReservationDetail({ item, now, timezone }: Props) {
 
   return (
     <View testID="reservation-detail" style={styles.root}>
-      <View style={styles.header}>
-        <View style={styles.chips}>
-          <StatusChip status={item.status} late={isLate(item, now)} />
-          <Text selectable style={styles.code}>
-            {item.code}
+      <View style={styles.headerRow}>
+        <View style={styles.header}>
+          <View style={styles.chips}>
+            <StatusChip status={item.status} late={isLate(item, now)} />
+            <Text selectable style={styles.code}>
+              {item.code}
+            </Text>
+          </View>
+          <Text accessibilityRole="header" style={styles.name}>
+            {item.guest.fullName}
           </Text>
         </View>
-        <Text accessibilityRole="header" style={styles.name}>
-          {item.guest.fullName}
-        </Text>
+        {headerAction}
       </View>
 
       <View style={styles.rows}>

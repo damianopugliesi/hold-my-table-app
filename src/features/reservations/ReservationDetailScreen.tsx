@@ -125,12 +125,8 @@ export function ReservationDetailScreen() {
     closeRow: {
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "space-between",
-      gap: spacing.gutterSm,
-      paddingHorizontal: panel ? spacing.gutterLg : spacing.gutterMd,
-      paddingTop: spacing.gutterSm,
+      justifyContent: "flex-end",
     },
-    title: { ...typography.labelLg, color: colors.onSurfaceVariant, flexShrink: 1 },
     close: {
       width: sizes.touchTarget,
       height: sizes.touchTarget,
@@ -143,7 +139,7 @@ export function ReservationDetailScreen() {
     },
     body: {
       padding: panel ? spacing.gutterLg : spacing.gutterMd,
-      paddingTop: spacing.gutterSm,
+      paddingTop: panel ? spacing.gutterLg : spacing.gutterMd,
       gap: spacing.gutterMd,
     },
     notFound: { gap: spacing.gutterMd, alignItems: "flex-start" },
@@ -159,14 +155,31 @@ export function ReservationDetailScreen() {
   const error: unknown = reservation.error;
   const notFound =
     reservation.data === null || (error instanceof ApiProblemError && error.status === 404);
+  const closeButton = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={tc("sheet.close")}
+      onPress={close}
+      style={styles.close}
+    >
+      <Icon name="close" color={colors.onSurface} />
+    </Pressable>
+  );
   let content;
+  let standaloneClose = true;
   if (reservation.data) {
     content =
       timezone === undefined ? (
         <LoadingState />
       ) : (
-        <ReservationDetail item={reservation.data} now={new Date()} timezone={timezone} />
+        <ReservationDetail
+          item={reservation.data}
+          now={new Date()}
+          timezone={timezone}
+          headerAction={closeButton}
+        />
       );
+    standaloneClose = timezone === undefined;
   } else if (notFound) {
     content = (
       <View testID="reservation-not-found" style={styles.notFound}>
@@ -224,21 +237,9 @@ export function ReservationDetailScreen() {
           {...(panelWeb as ViewProps)}
         >
           {panel ? null : <View accessibilityElementsHidden style={styles.handle} />}
-          <View style={styles.closeRow}>
-            <Text accessibilityRole="header" style={styles.title}>
-              {title}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={tc("sheet.close")}
-              onPress={close}
-              style={styles.close}
-            >
-              <Icon name="close" color={colors.onSurface} />
-            </Pressable>
-          </View>
           <OfflineBanner offline={!online} />
           <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+            {standaloneClose ? <View style={styles.closeRow}>{closeButton}</View> : null}
             {content}
           </ScrollView>
         </View>

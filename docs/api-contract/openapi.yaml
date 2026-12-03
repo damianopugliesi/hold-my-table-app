@@ -4307,8 +4307,7 @@ components:
           $ref: '#/components/schemas/ApiKeyKind'
         prefix:
           type: string
-          description: Non-secret visible prefix
-          e.g. `pk_live_ab12`.: null
+          description: "Non-secret visible prefix, e.g. `pk_live_ab12`."
         allowedOrigins:
           type: array
           items:

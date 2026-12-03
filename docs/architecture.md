@@ -58,7 +58,7 @@ app/
     login.tsx                 /login
     register.tsx              /register
     verify-email.tsx          /verify-email?token=
-    password-reset.tsx        /password-reset?token=
+    reset-password.tsx        /reset-password?token= (path set by the backend e-mail, spec Q3)
   (app)/
     _layout.tsx               session guard + AppShell (tab bar or sidebar)
     index.tsx                 /                       Oggi
@@ -78,7 +78,7 @@ app/
 
 Chapter 01 created every phase 1 route as a placeholder (`PlaceholderScreen` with the
 i18n title); chapter 02 replaced `login`, `register` and `verify-email` with their screens
-(one-line routes) and added the logout button to `settings/account`. The placeholders cover all of the tree above except `password-reset`, `reservations/index`,
+(one-line routes) and added the logout button to `settings/account`. The placeholders cover all of the tree above except `reset-password`, `reservations/index`,
 `[code]/edit`, `calendar` and `settings/widget` (phase 2), which fall into `+not-found`.
 Guards are described below (chapter 02). Each route file is a small component that
 translates its title and renders `PlaceholderScreen`.

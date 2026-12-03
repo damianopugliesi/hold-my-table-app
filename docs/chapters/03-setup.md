@@ -8,7 +8,8 @@
 
 - Onboarding (spec 5): checklist, links to each step, "Pubblica il locale"; redirect to
   `/onboarding` while `published: false`.
-- Restaurant essentials (part of 13a): fields of the `profile` step; no logo, no EN texts.
+- Restaurant essentials (part of 13a): fields of the `profile` step (name, phone, address
+  line, city, postal code: spec Q2); no logo, no EN texts.
 - Sala minimal (part of 12): areas, tables, shared omakase counter; no combinations.
 - Confirmation mode switch (part of 13b) on `PUT /restaurant/booking-settings`.
 - Weekly shifts (part of 13c): days, rolling or fixed times, duration, max covers, area,
@@ -19,8 +20,7 @@
 
 ## Blocked by
 
-- Spec Q2 (fields of the `profile` step). Q5 resolved 2026-12-03: the aperitivo table has its
-  own area with an aperitivo shift limited to that area.
+- Nothing. Q2 and Q5 resolved 2026-12-03 (spec, Resolved questions).
 
 ## Definition of done
 

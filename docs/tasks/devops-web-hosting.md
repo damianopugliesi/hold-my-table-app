@@ -53,3 +53,9 @@ only sends when the web app and the API are on the same site.
   The app's production API base URL is `https://holdmytable.devarchitect.it` (same origin).
   Only port 443 (and 80 for the redirect / certificate challenge) is public; the backend
   ports 8080 and 8081 (actuator) are not exposed.
+
+- 2026-12-03 (user, spec Q1): the guest booking page (`hold-my-table-reservation-page`, static
+  build) is served by the same reverse proxy on the same VPS at
+  **`https://book.holdmytable.devarchitect.it`**, with its own certificate. Backend setting:
+  `MANAGE_BASE_URL=https://book.holdmytable.devarchitect.it` (set by the user). Building and
+  deploying that page belongs to its own repository.

@@ -25,6 +25,10 @@ serialises). Never paste whole passwords or tokens (truncate: `eyJhbGci…`).
 
 ## Open
 
+None.
+
+## Closed
+
 ### BD-01 Broken YAML in `ApiKeyView.prefix` description
 
 - Date, found by: 2026-12-02, lead (ADR 002); still present 2026-12-03
@@ -52,8 +56,6 @@ serialises). Never paste whole passwords or tokens (truncate: `eyJhbGci…`).
   `docs/api-contract/openapi.yaml:4308`)
 - Impact on the app: none today (`api:generate` produces `prefix: string`); our copy is
   updated from the backend after the fix (never edited here, CLAUDE.md).
-- Status: open
+- Status: fixed in backend PR 42 (commit `46741be`, with a lint test on `docs/openapi.yaml`);
+  our copy synced and `src/api/schema.d.ts` regenerated on 2026-12-03
 
-## Closed
-
-None yet.

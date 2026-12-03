@@ -125,7 +125,9 @@ Sources: `info.description` → Manager API / Authentication and Public API / Ra
 
 ## Open items
 
-- **Spec Q4:** `ApiKeyView.prefix` has a description split over two lines, parsed as an extra
-  key `` e.g. `pk_live_ab12`.: null ``. Backend fix pending; do not edit the contract here.
-- **Spec Q2:** which restaurant fields complete the onboarding step `profile` is not in the
-  contract (needed by chapter 03).
+None. Resolved 2026-12-03: spec Q4 (`ApiKeyView.prefix` fixed by the backend, copy synced) and
+spec Q2 (the `profile` step needs name, phone, address line, city and postal code, from the
+backend handbook, not from this contract).
+- E-mail links (spec Q3): `<MANAGER_APP_BASE_URL>/verify-email?token=` and
+  `<MANAGER_APP_BASE_URL>/reset-password?token=`; the restaurant's new-reservation notice links
+  to the app root. Guest magic links `/r/{token}` go to the booking page (`MANAGE_BASE_URL`).

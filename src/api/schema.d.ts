@@ -1538,7 +1538,7 @@ export interface components {
             id: string;
             name: string;
             kind: components["schemas"]["ApiKeyKind"];
-            /** @description Non-secret visible prefix */
+            /** @description Non-secret visible prefix, e.g. `pk_live_ab12`. */
             prefix: string;
             allowedOrigins: string[];
             /** Format: date-time */

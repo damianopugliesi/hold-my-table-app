@@ -8,11 +8,12 @@
  *    absent or not an array), `message` "API answered <status>", an `Error` subclass.
  *  - `isNetworkError(e)`: true for anything not an ApiProblemError, except null/undefined.
  *  - `traceIdOf(e)`: the traceId of an ApiProblemError, undefined otherwise or when it has none.
- *  - Drop-in: `@/features/floor/api` re-exports the same three names (same class identity) and
- *    `@/features/onboarding/api` throws the shared class (no OnboardingApiError).
+ *  - Single source: `@/features/floor/api` and `@/features/onboarding/api` do not re-export the
+ *    three names (task 03-10b); `@/features/onboarding/api` throws the shared class.
  */
 import { fieldErrors, problemCode } from "@/features/auth/rateLimit";
 import * as floorApi from "@/features/floor/api";
+import * as onboardingApi from "@/features/onboarding/api";
 
 import { ApiProblemError, isNetworkError, traceIdOf } from "./apiProblem";
 
@@ -98,10 +99,14 @@ describe("traceIdOf", () => {
   });
 });
 
-describe("drop-in for the feature modules", () => {
-  it("floor/api re-exports the shared class and helpers", () => {
-    expect(floorApi.ApiProblemError).toBe(ApiProblemError);
-    expect(floorApi.isNetworkError).toBe(isNetworkError);
-    expect(floorApi.traceIdOf).toBe(traceIdOf);
+describe("single source of the problem error", () => {
+  it.each([
+    ["floor/api", floorApi],
+    ["onboarding/api", onboardingApi],
+  ])("%s does not re-export the shared class and helpers", (_name, module) => {
+    const exported = module as Record<string, unknown>;
+    expect(exported.ApiProblemError).toBeUndefined();
+    expect(exported.isNetworkError).toBeUndefined();
+    expect(exported.traceIdOf).toBeUndefined();
   });
 });

@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
-import { MaterialIcons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { i18n } from '@/i18n';
 import { useTheme } from '@/theme';
 
+import { Icon } from './Icon';
 import { isNavItemActive } from './navItems';
 import type { NavItem } from './navItems';
 
@@ -61,7 +61,7 @@ export function Sidebar({ items, pathname, onNavigate, footer }: Props) {
               onPress={() => onNavigate(item.route)}
               style={[styles.item, active && styles.itemActive]}
             >
-              <MaterialIcons name={item.icon} size={sizes.iconMd} color={color} />
+              <Icon name={item.icon} size={sizes.iconMd} color={color} />
               <Text style={[styles.label, { color }]}>{label}</Text>
             </Pressable>
           );

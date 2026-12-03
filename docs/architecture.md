@@ -28,7 +28,7 @@ src/features/
   floor/                  areas, tables, counter, combinations (Sala)
   settings/               restaurant, rules, hours and closures, widget and API keys
 src/components/           shared UI, no API calls (state components, AppShell, TabBar,
-                          Sidebar, navItems, PlaceholderScreen)
+                          Sidebar, navItems, Icon, PlaceholderScreen)
 src/theme/                tokens, theme provider, breakpoints
 src/i18n/                 it / en strings, formatters
 src/test/                 Jest environment, MSW server and typed handlers, render helpers,
@@ -352,13 +352,13 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
 - Web build output is `single` (one `index.html`, client-side routing), which gives the SPA
   fallback required above; the export command and hosting are chapter 06.
 - Fonts and icons: bundled packages `@expo-google-fonts/{alata,instrument-sans,spline-sans-mono}`,
-  `expo-font` and `@expo/vector-icons` (`MaterialIcons`, all 48 icon names used by the design
-  exist); loading is done in the root layout (task 01-05).
+  `expo-font` and `@expo/vector-icons` (`MaterialIcons`, superseded by Material Symbols
+  Outlined below); loading is done in the root layout (task 01-05).
 - Icons, Material Symbols Outlined (task 03-01, ADR 004 point 4 amended): package
   `@expo-google-fonts/material-symbols-outlined` (400 Regular, unfilled; only the 976 KB TTF is
   bundled). The package has no glyph map, so `src/assets/icons/materialSymbolsOutlined.glyphMap.json`
   (name to code point, generated from the font cmap by
-  `scripts/generate-material-symbols-glyphmap.py`) is committed. The `Icon` wrapper (03-02) builds
+  `scripts/generate-material-symbols-glyphmap.py`) is committed. The `Icon` wrapper (`src/components/Icon.tsx`, 03-02, decorative, `IconName` type) builds
   `createIconSet(glyphMap, 'MaterialSymbolsOutlined', require(<ttf>))` from `@expo/vector-icons`,
   which loads the font itself on first mount: `app/_layout.tsx` needs no change. Glyph names are
   snake case (`table_restaurant`, `visibility_off`), not kebab case as in `MaterialIcons`. A Jest

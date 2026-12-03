@@ -2,7 +2,7 @@
 
 - Chapter: 03-setup
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done
 - Design: `stitch_design/*` shell (tab bar, sidebar), ADR 004 point 4 (amended 2026-12-03)
 - Patterns to reuse: ADR 004 (shell accessibility); current `TabBar` / `Sidebar` props
 

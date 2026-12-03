@@ -66,6 +66,22 @@ export const onboardingFixture: Onboarding = {
   publishedAt: null,
 };
 
+/** Every step done, not published yet: the "Pubblica il locale" button is enabled for an OWNER. */
+export const onboardingCompleteFixture: Onboarding = {
+  complete: true,
+  steps: { profile: true, emailVerified: true, hasTable: true, hasShift: true },
+  missingSteps: [],
+  published: false,
+  publishedAt: null,
+};
+
+/** Published restaurant: no Onboarding tab, no redirect from `/`. */
+export const onboardingPublishedFixture: Onboarding = {
+  ...onboardingCompleteFixture,
+  published: true,
+  publishedAt: "2026-12-01T09:00:00Z",
+};
+
 export const bookingSettingsFixture: BookingSettings = {
   confirmationMode: "AUTO",
   defaultDurationMin: 90,

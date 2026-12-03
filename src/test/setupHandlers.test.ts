@@ -8,14 +8,16 @@ import {
   meBodyWithRole,
   mockMeWithRole,
   mockSetupApi,
+  onboardingCompleteFixture,
   onboardingFixture,
+  onboardingPublishedFixture,
   restaurantFixture,
   SETUP_URLS,
   shiftFixture,
   tableFixture,
 } from "./setupHandlers";
 import { problem } from "./problem";
-import { ME_URL } from "./sessionHandlers";
+import { ME_URL, mockMe } from "./sessionHandlers";
 
 const json = (res: Response) => res.json() as Promise<Record<string, unknown>>;
 const send = (method: string, url: string, body?: unknown) =>
@@ -112,5 +114,28 @@ describe("intercept", () => {
     expect(recorded).toHaveLength(1);
     expect(recorded[0].body).toEqual({ active: false, version: 1 });
     expect(recorded[0].query).toEqual({ force: "true" });
+  });
+});
+
+describe("onboarding fixtures and the shell handler", () => {
+  afterEach(() => server.resetHandlers());
+
+  it("complete is publishable, published is complete and published", () => {
+    expect(onboardingCompleteFixture).toMatchObject({ complete: true, published: false, missingSteps: [] });
+    expect(Object.values(onboardingCompleteFixture.steps).every(Boolean)).toBe(true);
+    expect(onboardingPublishedFixture).toMatchObject({ complete: true, published: true });
+    expect(onboardingPublishedFixture.publishedAt).not.toBeNull();
+  });
+
+  it("mockMe also answers GET /restaurant/onboarding with a published restaurant", async () => {
+    mockMe();
+    const body = await json(await fetch(SETUP_URLS.onboarding));
+    expect(body).toMatchObject({ published: true, complete: true });
+  });
+
+  it("mockSetupApi after mockMe overrides the onboarding answer", async () => {
+    mockMe();
+    mockSetupApi({ onboarding: onboardingFixture });
+    expect(await json(await fetch(SETUP_URLS.onboarding))).toMatchObject({ published: false });
   });
 });

@@ -34,6 +34,15 @@
  *  - `GET /api/v1/manager/me` (task 02-08, the shell reads it): 200 `MeResponse` with
  *    `email: MOCK_EMAIL` and `emailVerified` from the options (default true). A request without
  *    `Authorization: Bearer ...` is answered 401 UNAUTHORIZED and recorded in `violations`.
+ *  - `GET /api/v1/manager/restaurant/onboarding` (task 03-04, the shell reads it for the Onboarding
+ *    tab and the redirect from `/`): 200 `OnboardingResponse`. By default the restaurant is
+ *    PUBLISHED and complete, so every existing test sees no redirect and no extra tab; pass
+ *    `published: false` for an unpublished one (profile and emailVerified done, no table, no shift,
+ *    `missingSteps: ['hasTable', 'hasShift']`). `POST /restaurant/publish` answers the published
+ *    body and flips the state for the next reads (only when the checklist is complete, else 422
+ *    `ONBOARDING_INCOMPLETE`). `GET /areas` and `GET /tables` answer `[]` (the floor screen of
+ *    task 03-06 reads them, `session.spec.ts` opens `/layout`). Both `GET /me` and the checklist
+ *    need a Bearer token like `/me`. `/me` now has ONE OWNER membership (`MOCK_RESTAURANT_NAME`).
  *  - Any other request to the API origin is answered 501 and recorded in `unhandled`
  *    ("METHOD url"). The fixture in ./fixtures.ts fails the test if `unhandled` or
  *    `violations` is not empty, so an endpoint the app starts calling is never silently
@@ -55,6 +64,8 @@ export const API_PREFIX = "/api/v1/manager";
 export const MOCK_EMAIL = "manager@example.test";
 export const MOCK_PASSWORD = "correct horse battery staple";
 export const MOCK_WEAK_PASSWORD = "weak";
+export const MOCK_RESTAURANT_ID = "22222222-2222-4222-8222-222222222222";
+export const MOCK_RESTAURANT_NAME = "Trattoria Mock";
 export const MOCK_WEAK_PASSWORD_MESSAGE = "password is too weak";
 
 export type MockApiOptions = {
@@ -65,6 +76,11 @@ export type MockApiOptions = {
   refreshDelayMs?: number;
   /** `emailVerified` of `GET /me`. Default true. */
   emailVerified?: boolean;
+  /**
+   * `published` of `GET /restaurant/onboarding`. Default true (complete and published: no redirect
+   * to /onboarding, no Onboarding tab). False: profile and e-mail done, no table, no shift.
+   */
+  published?: boolean;
   /**
    * `Secure` attribute of the refresh cookie. Default true (production is https). The fixture
    * passes false on WebKit (webkit and iphone projects): WebKit never sends Secure cookies to
@@ -93,6 +109,10 @@ export type MockApi = {
   readonly logoutCalls: number;
   /** GET /me calls answered 200. */
   readonly meCalls: number;
+  /** GET /restaurant/onboarding calls answered 200. */
+  readonly onboardingCalls: number;
+  /** POST /restaurant/publish calls seen in this test. */
+  readonly publishCalls: number;
   /** JSON bodies of every accepted POST /auth/register (201). */
   readonly registerBodies: readonly Record<string, unknown>[];
   /** JSON bodies of every POST /auth/verify-email/resend. */
@@ -187,6 +207,30 @@ export async function installMockApi(
   let refreshCalls = 0;
   let logoutCalls = 0;
   let meCalls = 0;
+  let onboardingCalls = 0;
+  let publishCalls = 0;
+  let published = options.published ?? true;
+  const emailVerifiedNow = () => options.emailVerified ?? true;
+  const onboardingBody = () => {
+    const hasTable = published;
+    const hasShift = published;
+    const steps = {
+      profile: true,
+      emailVerified: emailVerifiedNow(),
+      hasTable,
+      hasShift,
+    };
+    const missingSteps = (
+      Object.keys(steps) as (keyof typeof steps)[]
+    ).filter((key) => !steps[key]);
+    return {
+      complete: missingSteps.length === 0,
+      steps,
+      missingSteps,
+      published,
+      publishedAt: published ? "2026-12-01T09:00:00Z" : null,
+    };
+  };
   let reusedAnswers = 0;
   let currentRefreshToken: string | null = null;
   let inFlight = 0;
@@ -382,9 +426,70 @@ export async function installMockApi(
           fullName: "Mock Manager",
           locale: "it",
           emailVerified: options.emailVerified ?? true,
-          memberships: [],
+          memberships: [
+            {
+              restaurantId: MOCK_RESTAURANT_ID,
+              restaurantName: MOCK_RESTAURANT_NAME,
+              restaurantSlug: "trattoria-mock",
+              role: "OWNER",
+            },
+          ],
         }),
       });
+      return;
+    }
+
+    if (
+      (method === "GET" &&
+        [
+          `${API_PREFIX}/restaurant/onboarding`,
+          `${API_PREFIX}/areas`,
+          `${API_PREFIX}/tables`,
+        ].includes(path)) ||
+      (method === "POST" && path === `${API_PREFIX}/restaurant/publish`)
+    ) {
+      if (!(headers.authorization ?? "").startsWith("Bearer ")) {
+        violations.push(`${method} ${path} without a Bearer token`);
+        await route.fulfill(problem(401, "UNAUTHORIZED"));
+        return;
+      }
+      const json = (status: number, body: unknown) =>
+        route.fulfill({
+          status,
+          headers: { ...CORS_HEADERS, "content-type": "application/json" },
+          body: JSON.stringify(body),
+        });
+      if (path.endsWith("/areas") || path.endsWith("/tables")) {
+        await json(200, []);
+        return;
+      }
+      if (method === "POST") {
+        publishCalls += 1;
+        const body = onboardingBody();
+        if (!body.complete) {
+          await route.fulfill({
+            status: 422,
+            headers: {
+              ...CORS_HEADERS,
+              "content-type": "application/problem+json",
+            },
+            body: JSON.stringify({
+              type: "about:blank",
+              title: "ONBOARDING_INCOMPLETE",
+              status: 422,
+              code: "ONBOARDING_INCOMPLETE",
+              traceId: "mock-onboarding-incomplete",
+              missingSteps: body.missingSteps,
+            }),
+          });
+          return;
+        }
+        published = true;
+        await json(200, onboardingBody());
+        return;
+      }
+      onboardingCalls += 1;
+      await json(200, onboardingBody());
       return;
     }
 
@@ -454,6 +559,12 @@ export async function installMockApi(
     },
     get meCalls() {
       return meCalls;
+    },
+    get onboardingCalls() {
+      return onboardingCalls;
+    },
+    get publishCalls() {
+      return publishCalls;
     },
     issuedAccessTokens,
     registerBodies,

@@ -2,7 +2,7 @@
 
 - Chapter: 04-today
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: done (awaiting review)
+- Status: done (reviewer APPROVED, round 1)
 - Design: "Da confermare" cards and "Bancone omakase · 19:00 · 8/10 posti" card in
   `stitch_design/oggi_mobile_hold_my_table(_light)` and `oggi_hold_my_table(_light)`; the
   desktop timeline "Azione" column ("Arrivato" on CONFIRMED and NO_SHOW rows).

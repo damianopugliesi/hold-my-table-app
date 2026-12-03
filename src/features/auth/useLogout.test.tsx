@@ -77,6 +77,17 @@ function Probe() {
       >
         <Text>go</Text>
       </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="probe-logout-twice"
+        onPress={() => {
+          // Same tick, one handler: no overlapping act, unlike Promise.all of two presses.
+          void logout();
+          void logout();
+        }}
+      >
+        <Text>go twice</Text>
+      </Pressable>
     </>
   );
 }
@@ -154,6 +165,56 @@ describe("useLogout", () => {
     expect(tokenStore.get()).toBeNull();
   });
 
+  describe.each([
+    ["a network error", () => HttpResponse.error()],
+    ["401", () => problem(401, "UNAUTHORIZED")],
+    ["429", () => problem(429, "RATE_LIMITED", { "Retry-After": "30" })],
+    ["500", () => problem(500, "INTERNAL_ERROR")],
+  ] as const)("when the API answers with %s", (_label, resolver) => {
+    it("still signs out locally: token, cache and plain /login", async () => {
+      const calls = mockLogout(resolver);
+      await openSignedIn();
+
+      await fireEvent.press(button());
+
+      expect(await screen.findByText("Page login")).toBeTruthy();
+      expect(calls.n).toBe(1);
+      expect(tokenStore.get()).toBeNull();
+      expect(events).toEqual([{ token: null, reason: "logout" }]);
+      expect(client.getQueryData(["me"])).toBeUndefined();
+      expect(screen).toHavePathname("/login");
+      expect(screen).toHaveSearchParams({});
+    });
+  });
+
+  it("does not log anything to the console", async () => {
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map(
+      (method) =>
+        jest.spyOn(console, method).mockImplementation(() => undefined),
+    );
+    mockLogout(() => problem(500, "INTERNAL_ERROR"));
+    await openSignedIn();
+
+    await fireEvent.press(button());
+    await screen.findByText("Page login");
+
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("sends a double press (same tick) as one request", async () => {
+    const calls = mockLogout();
+    await openSignedIn();
+
+    await fireEvent.press(
+      screen.getByRole("button", { name: "probe-logout-twice" }),
+    );
+    await screen.findByText("Page login");
+    await settle(50);
+
+    expect(calls.n).toBe(1);
+    expect(events).toEqual([{ token: null, reason: "logout" }]);
+  });
+
   /**
    * Task 02b-05: the logout request is abandoned after 10 s, then the user is signed out locally as
    * on any failure. The 10 s must be a timer jest fake timers control (`setTimeout` +
@@ -207,7 +268,8 @@ describe("useLogout", () => {
       await settle(20);
 
       expect(await screen.findByText("Page login")).toBeTruthy();
-      expect(screen.getByText("pending:false")).toBeTruthy();
+      // "pending" lives on the index route Probe, which the redirect unmounts: the busy state is
+      // asserted above (before 10 s); here the observable outcome is the signed-out state.
       expect(tokenStore.get()).toBeNull();
       expect(events).toEqual([{ token: null, reason: "logout" }]);
       expect(client.getQueryCache().getAll()).toHaveLength(0);
@@ -253,53 +315,5 @@ describe("useLogout", () => {
       expect(await screen.findByText("Page login")).toBeTruthy();
       expect(calls.n).toBe(1);
     });
-  });
-
-  describe.each([
-    ["a network error", () => HttpResponse.error()],
-    ["401", () => problem(401, "UNAUTHORIZED")],
-    ["429", () => problem(429, "RATE_LIMITED", { "Retry-After": "30" })],
-    ["500", () => problem(500, "INTERNAL_ERROR")],
-  ] as const)("when the API answers with %s", (_label, resolver) => {
-    it("still signs out locally: token, cache and plain /login", async () => {
-      const calls = mockLogout(resolver);
-      await openSignedIn();
-
-      await fireEvent.press(button());
-
-      expect(await screen.findByText("Page login")).toBeTruthy();
-      expect(calls.n).toBe(1);
-      expect(tokenStore.get()).toBeNull();
-      expect(events).toEqual([{ token: null, reason: "logout" }]);
-      expect(client.getQueryData(["me"])).toBeUndefined();
-      expect(screen).toHavePathname("/login");
-      expect(screen).toHaveSearchParams({});
-    });
-  });
-
-  it("does not log anything to the console", async () => {
-    const spies = (["log", "info", "warn", "error", "debug"] as const).map(
-      (method) =>
-        jest.spyOn(console, method).mockImplementation(() => undefined),
-    );
-    mockLogout(() => problem(500, "INTERNAL_ERROR"));
-    await openSignedIn();
-
-    await fireEvent.press(button());
-    await screen.findByText("Page login");
-
-    for (const spy of spies) expect(spy).not.toHaveBeenCalled();
-  });
-
-  it("sends a double press (same tick) as one request", async () => {
-    const calls = mockLogout();
-    await openSignedIn();
-
-    await Promise.all([fireEvent.press(button()), fireEvent.press(button())]);
-    await screen.findByText("Page login");
-    await settle(50);
-
-    expect(calls.n).toBe(1);
-    expect(events).toEqual([{ token: null, reason: "logout" }]);
   });
 });

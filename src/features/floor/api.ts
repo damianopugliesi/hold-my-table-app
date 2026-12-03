@@ -7,7 +7,7 @@ import {
 
 import type { components } from "@/api/schema";
 import { apiClient } from "@/features/auth/apiClient";
-import { ApiProblemError, isNetworkError, traceIdOf } from "@/features/setup/apiProblem";
+import { ApiProblemError } from "@/features/setup/apiProblem";
 
 type Schemas = components["schemas"];
 export type Area = Schemas["AreaResponse"];
@@ -21,8 +21,6 @@ const AREAS_KEY = ["areas"] as const;
 const TABLES_KEY = ["tables"] as const;
 const ONBOARDING_KEY = ["restaurant", "onboarding"] as const;
 const STALE_TIME_MS = 5 * 60 * 1000;
-
-export { ApiProblemError, isNetworkError, traceIdOf };
 
 /** What the sheets do with the outcome of a save or a delete (the screen owns the list). */
 export type SheetCallbacks = {

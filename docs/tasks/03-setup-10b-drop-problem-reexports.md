@@ -2,7 +2,7 @@
 
 - Chapter: 03-setup
 - Owner: test-engineer (test change first), then frontend-dev
-- Status: planned
+- Status: done
 - Design: none
 - Patterns to reuse: `src/features/setup/apiProblem.ts` (task 03-08b)
 

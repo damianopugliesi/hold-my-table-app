@@ -125,7 +125,7 @@ translates its title and renders `PlaceholderScreen`.
   marked). `api.ts`: `useAreas` / `useTables` (`['areas']`, `['tables']`, `staleTime` 5 min, optional `enabled`
   so the screen waits for the open session), create / patch / delete hooks (not optimistic; each success
   invalidates its key and `['restaurant','onboarding']`, area delete also `['tables']`, and settles after the
-  refetch), `ApiProblemError` (status, `code`, `traceId`, `errors`, `missingSteps`; one shared class in `src/features/setup/apiProblem.ts` with `isNetworkError` and `traceIdOf`, re-exported by `floor/api.ts` and `onboarding/api.ts`; any other error counts as a network failure), `classifyFailure` (non-API error = offline).
+  refetch), `ApiProblemError` (status, `code`, `traceId`, `errors`, `missingSteps`; one shared class in `src/features/setup/apiProblem.ts` with `isNetworkError` and `traceIdOf`; the floor and onboarding api files do not re-export them; any other error counts as a network failure), `classifyFailure` (non-API error = offline).
   OWNER only: add buttons and a menu per row (Modifica / Elimina, inline under the row); other roles and the role
   loading phase get no controls and `ReadOnlyNotice`. `AreaForm`, `TableForm` and their delete confirmations
   (`AreaDeleteConfirm`, `TableDeleteConfirm`, same files) open in `FormSheet` (react-hook-form + zod, `aria-invalid`,

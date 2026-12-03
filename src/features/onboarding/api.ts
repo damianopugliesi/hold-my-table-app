@@ -2,15 +2,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { components } from "@/api/schema";
 import { apiClient } from "@/features/auth/apiClient";
-import { ApiProblemError, isNetworkError, traceIdOf } from "@/features/setup/apiProblem";
+import { ApiProblemError } from "@/features/setup/apiProblem";
 
 export type Onboarding = components["schemas"]["OnboardingResponse"];
 export type OnboardingStep = keyof Onboarding["steps"];
 
 const ONBOARDING_KEY = ["restaurant", "onboarding"] as const;
 const RESTAURANT_KEY = ["restaurant"] as const;
-
-export { ApiProblemError, isNetworkError, traceIdOf };
 
 /** `GET /restaurant/onboarding` cached under `['restaurant','onboarding']`. */
 export function useOnboarding() {

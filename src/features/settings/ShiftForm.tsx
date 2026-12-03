@@ -457,7 +457,8 @@ export function ShiftForm({ shift, areas, onClose, onDone, onGone, onForbidden }
   };
 
   // A failure alert may sit above a sheet scrolled to "Save": focusing it makes the browser bring
-  // it into view and screen readers read it. Not when only the summary text changes.
+  // it into view and screen readers read it. It refocuses whenever the alert content changes
+  // (a new summary or new lines), so a new failure is announced again.
   const hasAlert = summary !== null || lines.length > 0;
   useEffect(() => {
     if (hasAlert) alertRef.current?.focus?.();

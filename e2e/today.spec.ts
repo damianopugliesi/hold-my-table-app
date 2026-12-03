@@ -7,6 +7,8 @@
  * explicitly (URL or click). Text comes from the Italian locale files; elements by role / testID.
  */
 import reservations from "../src/i18n/locales/it/reservations.json";
+import { expect, test } from "./support/fixtures";
+import { type MockApi, mockReservation } from "./support/mockApi";
 
 // The keys of task 04-06 are not typed in the JSON until frontend-dev adds them.
 const copy = reservations as unknown as {
@@ -18,8 +20,6 @@ function rowText(key: string): string {
   if (typeof value !== "string") throw new Error(`missing i18n key reservations.row.${key}`);
   return value;
 }
-import { expect, test } from "./support/fixtures";
-import { type MockApi, mockReservation } from "./support/mockApi";
 
 const LUNCH = "cccccccc-0000-4000-8000-0000000000a1";
 const DINNER = "cccccccc-0000-4000-8000-0000000000a2";

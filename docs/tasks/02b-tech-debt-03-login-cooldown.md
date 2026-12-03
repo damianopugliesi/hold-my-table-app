@@ -2,7 +2,7 @@
 
 - Chapter: 02b-tech-debt
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done (2026-12-03, reviewer approved)
 - Design: no change (`stitch_design/*login*` as implemented in 02-05)
 - Patterns to reuse: `docs/architecture.md`, Error handling (429 row);
   `src/features/auth/rateLimit.ts` `useCooldown`

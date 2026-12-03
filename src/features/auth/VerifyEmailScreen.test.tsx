@@ -518,8 +518,19 @@ describe("VerifyEmailScreen with a token", () => {
     const button = screen.getByRole("button", {
       name: t("verifyEmail.retry"),
     });
-    await fireEvent.press(button);
-    await fireEvent.press(button);
+    // Two presses in the same tick, inside ONE act (overlapping fireEvent calls would break
+    // React's act environment): the real handler runs twice before React re-renders.
+    await act(async () => {
+      // The host element carries no onPress: Pressable exposes the press as onClick, which
+      // runs the real onPress handler.
+      const onClick = button.props.onClick as (event: object) => void;
+      const event = {
+        stopPropagation: () => undefined,
+        preventDefault: () => undefined,
+      };
+      onClick(event);
+      onClick(event);
+    });
     await act(async () => {
       release();
     });

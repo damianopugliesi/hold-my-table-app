@@ -22,7 +22,12 @@
  * hook's own `router.replace`.
  */
 import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, renderRouter, screen } from "expo-router/testing-library";
+import {
+  act,
+  fireEvent,
+  renderRouter,
+  screen,
+} from "expo-router/testing-library";
 import { Slot } from "expo-router";
 import { HttpResponse } from "msw";
 import { I18nextProvider } from "react-i18next";
@@ -147,6 +152,107 @@ describe("useLogout", () => {
     release();
     expect(await screen.findByText("Page login")).toBeTruthy();
     expect(tokenStore.get()).toBeNull();
+  });
+
+  /**
+   * Task 02b-05: the logout request is abandoned after 10 s, then the user is signed out locally as
+   * on any failure. The 10 s must be a timer jest fake timers control (`setTimeout` +
+   * `AbortController`): `AbortSignal.timeout` is a Node internal timer and would not be advanced.
+   */
+  describe("useLogout timeout (02b-05)", () => {
+    let release: () => void = () => {};
+
+    afterEach(async () => {
+      // Lets the hanging MSW handler finish so no request or handler stays open, and drains the
+      // sign-out it may still trigger inside act so it cannot leak into the next test.
+      await act(async () => {
+        release?.();
+      });
+      await settle(20);
+      jest.useRealTimers();
+    });
+
+    const advance = (ms: number) =>
+      act(async () => {
+        jest.advanceTimersByTime(ms);
+      });
+
+    function hang() {
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return mockLogout(async () => {
+        await gate;
+        return new HttpResponse(null, { status: 204 });
+      });
+    }
+
+    it("a request that never answers: nothing happens before 10 s, then signs out locally and stops being pending", async () => {
+      const calls = hang();
+      await openSignedIn();
+      jest.useFakeTimers();
+
+      await fireEvent.press(button());
+      await settle(20);
+      expect(calls.n).toBe(1);
+
+      await advance(9_999);
+      await settle(20);
+      expect(screen.getByText("pending:true")).toBeTruthy();
+      expect(tokenStore.get()).not.toBeNull();
+      expect(client.getQueryData(["me"])).toBeDefined();
+      expect(screen.queryByText("Page login")).toBeNull();
+
+      await advance(1);
+      await settle(20);
+
+      expect(await screen.findByText("Page login")).toBeTruthy();
+      expect(screen.getByText("pending:false")).toBeTruthy();
+      expect(tokenStore.get()).toBeNull();
+      expect(events).toEqual([{ token: null, reason: "logout" }]);
+      expect(client.getQueryCache().getAll()).toHaveLength(0);
+      expect(screen).toHavePathname("/login");
+      expect(screen).toHaveSearchParams({});
+      expect(calls.n).toBe(1);
+    });
+
+    it("a request that answers in time: unchanged, and the timeout timer is cleared", async () => {
+      const calls = mockLogout();
+      await openSignedIn();
+      jest.useFakeTimers();
+      const before = jest.getTimerCount();
+
+      await fireEvent.press(button());
+      await settle(50);
+
+      expect(await screen.findByText("Page login")).toBeTruthy();
+      expect(calls.n).toBe(1);
+      expect(tokenStore.get()).toBeNull();
+      expect(events).toEqual([{ token: null, reason: "logout" }]);
+      // Nothing of the 10 s timer is left: the count is not higher than before the press.
+      expect(jest.getTimerCount()).toBeLessThanOrEqual(before);
+
+      // And running the clock past 10 s changes nothing (no second sign-out).
+      await advance(20_000);
+      expect(events).toHaveLength(1);
+      expect(calls.n).toBe(1);
+    });
+
+    it("a second press while the hanging request is pending does not restart the timeout", async () => {
+      const calls = hang();
+      await openSignedIn();
+      jest.useFakeTimers();
+
+      await fireEvent.press(button());
+      await settle(20);
+      await advance(6_000);
+      await fireEvent.press(button());
+      await advance(4_000);
+      await settle(20);
+
+      expect(await screen.findByText("Page login")).toBeTruthy();
+      expect(calls.n).toBe(1);
+    });
   });
 
   describe.each([

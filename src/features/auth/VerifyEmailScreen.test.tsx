@@ -745,3 +745,77 @@ describe("useVerifyEmail", () => {
     client.clear();
   });
 });
+
+describe("the verify-email outcome does not outlive the screen (02b-05)", () => {
+  it("leaving mid-request, the answer arriving later, then opening /verify-email without a token shows 'missing'", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const calls = mockVerify(async () => {
+      await gate;
+      return noContent();
+    });
+    await open("/verify-email?token=abc");
+    await screen.findByTestId("verify-email-verifying");
+    expect(calls).toHaveLength(1);
+
+    // A real unmount: another route replaces the screen while the POST is pending.
+    await act(async () => {
+      expoRouter.replace("/login");
+    });
+    await screen.findByText("Page login");
+    expect(screen.queryByTestId("verify-email-verifying")).toBeNull();
+
+    release();
+    await settle();
+
+    await act(async () => {
+      expoRouter.replace("/verify-email");
+    });
+
+    expect(await screen.findByTestId("verify-email-missing")).toBeTruthy();
+    expect(screen.queryByTestId("verify-email-verified")).toBeNull();
+    await settle();
+    expect(calls).toHaveLength(1);
+  });
+
+  it("same, when the abandoned request fails: no stale error on the next visit", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    mockVerify(async () => {
+      await gate;
+      return problem(410, "TOKEN_EXPIRED");
+    });
+    await open("/verify-email?token=abc");
+    await screen.findByTestId("verify-email-verifying");
+
+    await act(async () => {
+      expoRouter.replace("/login");
+    });
+    await screen.findByText("Page login");
+    release();
+    await settle();
+
+    await act(async () => {
+      expoRouter.replace("/verify-email");
+    });
+
+    expect(await screen.findByTestId("verify-email-missing")).toBeTruthy();
+    expect(screen.queryByTestId("verify-email-expired")).toBeNull();
+  });
+
+  it("the URL clean-up remount still shows the outcome without a second post", async () => {
+    const calls = mockVerify();
+    await open("/verify-email?token=abc");
+
+    expect(await screen.findByTestId("verify-email-verified")).toBeTruthy();
+    await waitFor(() => expect(screen).toHaveSearchParams({}));
+    await settle();
+
+    expect(screen.getByTestId("verify-email-verified")).toBeTruthy();
+    expect(calls).toHaveLength(1);
+  });
+});

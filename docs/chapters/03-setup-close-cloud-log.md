@@ -45,3 +45,37 @@ who relays the PR draft to the user and runs the retrospective.
   the old "leak still open" text with the cause and the gate. Only an ADR 010 reference added.
 - Unclear: `.prettierignore` ignores `*.md` and `docs/`, so `npx prettier --check` on the docs
   this session touches reports them as ignored and checks nothing (see the final entry).
+
+### 2026-12-03, step 4: ADRs
+
+- Read ADR 000–006, the task files 03-01…03-13, the 03-13 cloud log and the code each
+  decision points to (`FormSheet.tsx`, `SegmentedControl.tsx`, `ShiftForm.tsx`,
+  `setup/apiProblem.ts`, `eslint.config.js`, `scripts/test.sh`, `ci.yml`).
+- Written (same format as 000-template: Date, Status, Context, Decision, Consequences):
+  - **ADR 007 FormSheet rendered in a React Native Modal** (03-13): cause of A-1, options
+    (z-index in AppShell, portal library, `Modal`), Esc handled once (`onRequestClose`
+    native only), dialog centred in the window, e2e guard; consequences: unnamed outer
+    dialog, native `Modal` not run on a device.
+  - **ADR 008 `aria-*` props for states on react-native-web** (03-13 and fix-up `00e9881`):
+    web-only typed `aria-*` next to `accessibilityState`, asserted in Playwright; TabBar /
+    Sidebar left for chapter 04.
+  - **ADR 009 One shared API problem error for the setup features** (08b, 09, 10, 10b, 11):
+    one module, non-`ApiProblemError` = network failure, only import source enforced by lint.
+  - **ADR 010 Jest must exit by itself, enforced by a wrapper script** (03-11): cause of the
+    leak, `scripts/test.sh` instead of `--forceExit`, shellcheck in CI, `gcTime: Infinity`
+    rule; consequence: the gate depends on Jest's warning text (recheck on Jest upgrades).
+- ADR 004 amended in its Consequences only: Material Symbols switch done in chapter 03;
+  point 2's `accessibilityState.selected` is not exposed on the web (ADR 008).
+- Skipped, and why:
+  - Material Symbols Outlined: already ADR 004 point 4 (amended 2026-12-03).
+  - Prettier (`printWidth` 100) and the style-literal lint rules (03-11): tooling choices
+    whose reason is the retrospective rule "automate first" already in CLAUDE.md; the options
+    measured are in the 03-11 progress line and `architecture.md` describes the rules. The
+    local lead may still want an ADR "agent prose rules become lint checks" if the
+    retrospective sees it as an architecture decision.
+  - Seed script, onboarding redirect only from `/`, multi-day shift create as sequential
+    POSTs, PUT of the whole restaurant: design or contract consequences already in
+    `architecture.md` and the task files, no alternative was weighed.
+- Unclear: task 03-11 asked for `no-restricted-imports` with `importNames`; the code uses
+  `no-restricted-syntax` selectors (also catches re-exports). ADR 009 and architecture.md
+  describe what the code does.

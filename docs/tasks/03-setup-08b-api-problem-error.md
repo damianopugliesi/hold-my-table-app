@@ -2,7 +2,7 @@
 
 - Chapter: 03-setup
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done
 - Design: none
 - Patterns to reuse: `ApiProblemError`, `isNetworkError`, `traceIdOf` in
   `src/features/floor/api.ts`; `OnboardingApiError` in `src/features/onboarding/api.ts`;

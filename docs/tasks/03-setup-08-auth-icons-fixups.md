@@ -2,7 +2,7 @@
 
 - Chapter: 03-setup
 - Owner: test-engineer (tests first where behaviour changes), then frontend-dev
-- Status: planned
+- Status: done
 - Design: `stitch_design/login_*` (icons only)
 - Patterns to reuse: `Icon` (03-02)
 

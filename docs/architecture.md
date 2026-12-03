@@ -113,7 +113,7 @@ translates its title and renders `PlaceholderScreen`.
   lands on `/onboarding`. The other tabs stay reachable; the checklist is not a hard wall.
   Implementation (`src/features/onboarding/api.ts`): `useOnboardingNavigation()` reads the checklist
   (`['restaurant','onboarding']`) and returns `showOnboardingTab` and `redirectToOnboarding`, both true only once
-  it loaded and `published` is false (never while loading, on error or offline). The `(app)` layout (inner
+  it loaded and `published` is false (never while loading or for a checklist that never loaded, e.g. on error or offline). Once a checklist has loaded, the hook keeps using that last loaded data while offline or after a failed refetch (cached data is trusted). The `(app)` layout (inner
   `SignedInShell`, rendered only with a session) passes `showOnboarding` to `AppShell` and redirects to
   `/onboarding` only from the pathname `/`. `usePublish` (`POST /restaurant/publish`) invalidates the checklist and
   `['restaurant']`; `OnboardingScreen` handles `422 ONBOARDING_INCOMPLETE` (lists `missingSteps`, refetches),
@@ -125,7 +125,7 @@ translates its title and renders `PlaceholderScreen`.
   marked). `api.ts`: `useAreas` / `useTables` (`['areas']`, `['tables']`, `staleTime` 5 min, optional `enabled`
   so the screen waits for the open session), create / patch / delete hooks (not optimistic; each success
   invalidates its key and `['restaurant','onboarding']`, area delete also `['tables']`, and settles after the
-  refetch), `ApiProblemError` (status, `code`, `traceId`, `errors`), `classifyFailure` (non-API error = offline).
+  refetch), `ApiProblemError` (status, `code`, `traceId`, `errors`, `missingSteps`; one shared class in `src/features/setup/apiProblem.ts` with `isNetworkError` and `traceIdOf`, re-exported by `floor/api.ts` and `onboarding/api.ts`; any other error counts as a network failure), `classifyFailure` (non-API error = offline).
   OWNER only: add buttons and a menu per row (Modifica / Elimina, inline under the row); other roles and the role
   loading phase get no controls and `ReadOnlyNotice`. `AreaForm`, `TableForm` and their delete confirmations
   (`AreaDeleteConfirm`, `TableDeleteConfirm`, same files) open in `FormSheet` (react-hook-form + zod, `aria-invalid`,
@@ -418,8 +418,8 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
 - Web build output is `single` (one `index.html`, client-side routing), which gives the SPA
   fallback required above; the export command and hosting are chapter 06.
 - Fonts and icons: bundled packages `@expo-google-fonts/{alata,instrument-sans,spline-sans-mono}`,
-  `expo-font` and `@expo/vector-icons` (`MaterialIcons`, superseded by Material Symbols
-  Outlined below); loading is done in the root layout (task 01-05).
+  `expo-font` and `@expo/vector-icons` (`MaterialIcons` is no longer used anywhere, replaced by Material Symbols
+  Outlined below via `Icon`, which is built on its `createIconSet`); loading is done in the root layout (task 01-05).
 - Icons, Material Symbols Outlined (task 03-01, ADR 004 point 4 amended): package
   `@expo-google-fonts/material-symbols-outlined` (400 Regular, unfilled; only the 976 KB TTF is
   bundled). The package has no glyph map, so `src/assets/icons/materialSymbolsOutlined.glyphMap.json`

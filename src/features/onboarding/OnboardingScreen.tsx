@@ -15,7 +15,7 @@ import { i18n } from "@/i18n";
 import { useTheme } from "@/theme";
 
 import {
-  OnboardingApiError,
+  ApiProblemError,
   isNetworkError,
   traceIdOf,
   useOnboarding,
@@ -41,7 +41,7 @@ type PublishFailure =
 
 function classify(error: unknown): PublishFailure {
   if (isNetworkError(error)) return { kind: "offline" };
-  if (error instanceof OnboardingApiError) {
+  if (error instanceof ApiProblemError) {
     if (error.status === 422 && error.code === "ONBOARDING_INCOMPLETE")
       return { kind: "incomplete", missing: error.missingSteps };
     if (error.status === 403 && error.code === "EMAIL_NOT_VERIFIED")

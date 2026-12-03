@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { components } from "@/api/schema";
 import { apiClient } from "@/features/auth/apiClient";
-import { problemCode } from "@/features/auth/rateLimit";
+import { ApiProblemError, isNetworkError, traceIdOf } from "@/features/setup/apiProblem";
 
 export type Onboarding = components["schemas"]["OnboardingResponse"];
 export type OnboardingStep = keyof Onboarding["steps"];
@@ -10,44 +10,7 @@ export type OnboardingStep = keyof Onboarding["steps"];
 const ONBOARDING_KEY = ["restaurant", "onboarding"] as const;
 const RESTAURANT_KEY = ["restaurant"] as const;
 
-const STEP_KEYS: readonly OnboardingStep[] = [
-  "emailVerified",
-  "profile",
-  "hasTable",
-  "hasShift",
-];
-
-/** A non-2xx answer of the API (problem+json already parsed by openapi-fetch). */
-export class OnboardingApiError extends Error {
-  readonly status: number;
-  readonly code: string | null;
-  readonly traceId: string | null;
-  readonly missingSteps: OnboardingStep[];
-
-  constructor(status: number, body: unknown) {
-    super(`API answered ${status}`);
-    this.name = "OnboardingApiError";
-    this.status = status;
-    this.code = problemCode(body);
-    const record =
-      typeof body === "object" && body !== null
-        ? (body as { traceId?: unknown; missingSteps?: unknown })
-        : {};
-    this.traceId = typeof record.traceId === "string" ? record.traceId : null;
-    this.missingSteps = Array.isArray(record.missingSteps)
-      ? STEP_KEYS.filter((key) => (record.missingSteps as unknown[]).includes(key))
-      : [];
-  }
-}
-
-/** A failed request that is not an API answer: the device has no connection. */
-export function isNetworkError(error: unknown): boolean {
-  return error !== null && error !== undefined && !(error instanceof OnboardingApiError);
-}
-
-export function traceIdOf(error: unknown): string | undefined {
-  return error instanceof OnboardingApiError ? (error.traceId ?? undefined) : undefined;
-}
+export { ApiProblemError, isNetworkError, traceIdOf };
 
 /** `GET /restaurant/onboarding` cached under `['restaurant','onboarding']`. */
 export function useOnboarding() {
@@ -57,7 +20,7 @@ export function useOnboarding() {
       const { data, error, response } = await apiClient.GET(
         "/api/v1/manager/restaurant/onboarding",
       );
-      if (data === undefined) throw new OnboardingApiError(response.status, error);
+      if (data === undefined) throw new ApiProblemError(response.status, error);
       return data;
     },
   });
@@ -71,7 +34,7 @@ export function usePublish() {
       const { data, error, response } = await apiClient.POST(
         "/api/v1/manager/restaurant/publish",
       );
-      if (data === undefined) throw new OnboardingApiError(response.status, error);
+      if (data === undefined) throw new ApiProblemError(response.status, error);
       return data;
     },
     onSuccess: async () => {

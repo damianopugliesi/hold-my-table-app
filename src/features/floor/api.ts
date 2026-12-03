@@ -7,7 +7,7 @@ import {
 
 import type { components } from "@/api/schema";
 import { apiClient } from "@/features/auth/apiClient";
-import { fieldErrors, problemCode } from "@/features/auth/rateLimit";
+import { ApiProblemError, isNetworkError, traceIdOf } from "@/features/setup/apiProblem";
 
 type Schemas = components["schemas"];
 export type Area = Schemas["AreaResponse"];
@@ -22,36 +22,7 @@ const TABLES_KEY = ["tables"] as const;
 const ONBOARDING_KEY = ["restaurant", "onboarding"] as const;
 const STALE_TIME_MS = 5 * 60 * 1000;
 
-/** A non-2xx answer of the API (problem+json already parsed by openapi-fetch). */
-export class ApiProblemError extends Error {
-  readonly status: number;
-  readonly code: string | null;
-  readonly traceId: string | null;
-  readonly errors: { field: string; message: string }[];
-
-  constructor(status: number, body: unknown) {
-    super(`API answered ${status}`);
-    this.name = "ApiProblemError";
-    this.status = status;
-    this.code = problemCode(body);
-    const traceId =
-      typeof body === "object" && body !== null
-        ? (body as { traceId?: unknown }).traceId
-        : undefined;
-    this.traceId = typeof traceId === "string" ? traceId : null;
-    this.errors = fieldErrors(body);
-  }
-}
-
-/** Anything that is not an API answer (fetch rejected): the device has no connection. */
-export function isNetworkError(error: unknown): boolean {
-  return error !== null && error !== undefined && !(error instanceof ApiProblemError);
-}
-
-/** Trace id of a failed request, for the "Codice errore" line. */
-export function traceIdOf(error: unknown): string | undefined {
-  return error instanceof ApiProblemError ? (error.traceId ?? undefined) : undefined;
-}
+export { ApiProblemError, isNetworkError, traceIdOf };
 
 /** What the sheets do with the outcome of a save or a delete (the screen owns the list). */
 export type SheetCallbacks = {

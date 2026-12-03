@@ -2,7 +2,7 @@
 
 - Chapter: 04-today
 - Owner: test-engineer (tests first, e2e mock), then frontend-dev
-- Status: todo
+- Status: done (awaiting review)
 - Design: action buttons of `stitch_design/oggi_mobile_dettaglio_prenotazione(_light)` and
   `oggi_dettaglio_prenotazione(_light)` ("Segna arrivato", "No-show", "Cancella prenotazione");
   the other actions follow the same button styles (M1). Confirmation: review M15.
@@ -25,7 +25,7 @@ A confirmation sheet for `confirm`, `reject`, `cancel`, `no-show` and `unseat`; 
 
 ## Files to create or change
 
-Source (3):
+Source (3 planned, 4 touched: `ReservationDetailScreen.tsx` for the Esc guard, accepted by the lead):
 - `src/features/reservations/ReservationActions.tsx` (new): buttons from
   `availableActions(status)` in `reservation-detail-actions`, primary for the forward action
   (confirm, seat, complete), destructive style for reject, cancel, no-show; all disabled while
@@ -82,3 +82,40 @@ Requests card and quick "Arrivato" on Oggi (task 06); edit; undo toast.
 ## Dependencies
 
 04-04.
+
+## Result (frontend-dev)
+
+Files: `ReservationActions.tsx`, `ActionConfirmSheet.tsx` (new), `ReservationDetail.tsx`
+(`ReservationActions` in `reservation-detail-actions`, polite live region `reservation-status`,
+prop `onConfirmingChange`), `ReservationDetailScreen.tsx` (its document Esc listener ignores Esc
+while a confirmation is open: the listener runs before `FormSheet`'s, so one Esc closed both),
+it/en `reservations.json` (`actions.*`, `actionForm.*` incl. `reasonTooLong`,
+`errors.INVALID_STATE_TRANSITION`).
+
+Web check at 375x812 and 1280x800, light and dark, via a throw-away Playwright spec against the e2e
+mock (not committed), screenshots in the cloud scratchpad `.../scratchpad/actions-<375|1280>-<light|dark>-<detail|sheet|sheet-invalid|alert>.png`
+(16 files, all opened). Tab / Enter / Esc and focus return are covered by the committed
+`e2e/reservationDetail.spec.ts`.
+
+Design differences: buttons are full width, primary for confirm / seat / complete, outline in the
+error colour for reject / cancel / no-show (design: "No-show" is a secondary button and
+"Cancella prenotazione" a text button; the task asks for the destructive style on all three),
+secondary for "Annulla arrivo"; "Modifica" is out of scope. The confirm button of the sheet is
+filled with the error colour for reject / cancel / no-show.
+
+Other notes: the dashboard is also refetched when it is cached but not observed
+(`refetchInactiveDashboard`; only the test harness unmounts Oggi behind the detail, the real
+`transparentModal` keeps it mounted). Dismissing the sheet (Annulla, scrim, Esc) is ignored while its
+request is in flight. react-native-web's `TextInput` stops `keydown` from reaching `document`, so
+`FormSheet`'s Esc does not fire while a text field has the focus (also true for the chapter 03
+forms): `ActionConfirmSheet` closes itself from `onKeyPress` (candidate for the review fix-ups task).
+
+### Backend check
+
+Blocked (cloud): the local backend and Mailpit are not reachable. Steps for the local session
+(docs/backend-testing.md, preflight first), seeded tenant with MANUAL confirmation: a PENDING
+booking: confirm with notify on (Mailpit e-mail to the guest), another: reject with notify off (no
+e-mail); a CONFIRMED one: seat, unseat, seat, complete; another: no-show, then seat (late); another:
+cancel with a reason (e-mail sent unless notify off). Provoke `409` by acting twice from two tabs
+and check the alert, rollback and refetch. Send a 501-character reason through the API to see the
+real `400` field name for `reason`. Areas 7, 8 (e-mails sent or not), 11.

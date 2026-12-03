@@ -208,6 +208,15 @@ sheet (`reservation-detail-sheet`, scrim `reservation-detail-scrim`) and expande
 of `sizes.detailPanelWidth` (`reservation-detail-panel`, transparent backdrop that still closes on
 click). The time zone is read from the dashboard cache, else `GET /restaurant`.
 
+Reservation actions (chapter 04, task 05): `ReservationDetail` mounts `ReservationActions` in
+`reservation-detail-actions` and an always-mounted polite live region `reservation-status`. Buttons
+come from `availableActions(status)`; `seat` and `complete` run on one press, `confirm`, `reject`,
+`cancel`, `no-show` and `unseat` open `ActionConfirmSheet` (a `FormSheet`, reused by task 06) with
+the optional reason and, for the notifying actions, the "Avvisa l'ospite" switch. Failures follow
+the Error mapping through `classifyActionFailure`; both components keep a synchronous in-flight
+ref. While a confirmation is open the screen ignores Esc (`onConfirmingChange`), so Esc closes only
+the confirmation.
+
 Implementation (chapter 01, ADR 004): `app/(app)/_layout.tsx` renders `AppShell` around a
 `Stack` without headers. `AppShell` is the only component that talks to Expo Router
 (`usePathname`, `router.navigate`); `TabBar` and `Sidebar` are presentational

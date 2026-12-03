@@ -234,25 +234,22 @@ describe("useResendVerificationFlow", () => {
   it.each([
     ["missing", undefined],
     ["not a number", "soon"],
-  ])(
-    "429 with a %s Retry-After falls back to 30 seconds",
-    async (_n, value) => {
-      mockResend(rateLimited(value));
-      const { result, cleanup } = await setup();
+  ])("429 with a %s Retry-After falls back to 30 seconds", async (_n, value) => {
+    mockResend(rateLimited(value));
+    const { result, cleanup } = await setup();
 
-      await act(async () => {
-        result.current.resend(EMAIL);
-      });
-      await waitFor(() => expect(result.current.cooldown.initial).toBe(30));
-      expect(result.current.blocked).toBe(true);
+    await act(async () => {
+      result.current.resend(EMAIL);
+    });
+    await waitFor(() => expect(result.current.cooldown.initial).toBe(30));
+    expect(result.current.blocked).toBe(true);
 
-      await advance(29_000);
-      expect(result.current.blocked).toBe(true);
-      await advance(1_000);
-      expect(result.current.blocked).toBe(false);
-      cleanup();
-    },
-  );
+    await advance(29_000);
+    expect(result.current.blocked).toBe(true);
+    await advance(1_000);
+    expect(result.current.blocked).toBe(false);
+    cleanup();
+  });
 
   it("a network failure maps to offline and does not block", async () => {
     mockResend(() => HttpResponse.error());

@@ -82,13 +82,7 @@
  *  - They never touch the session and never log the e-mail or the password.
  */
 import { renderHook, waitFor } from "@testing-library/react-native";
-import {
-  act,
-  fireEvent,
-  renderRouter,
-  screen,
-  within,
-} from "expo-router/testing-library";
+import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { HttpResponse, http } from "msw";
 import type { ReactNode } from "react";
@@ -124,12 +118,8 @@ const PASSWORD = "  Str0ng!passw0rd  ";
 const RESTAURANT = "Sushiko";
 
 // Loosely typed on purpose: the keys do not exist in the typed resources until the task is done.
-const translate = i18n.t as unknown as (
-  key: string,
-  options?: Record<string, unknown>,
-) => string;
-const t = (key: string, options?: Record<string, unknown>) =>
-  translate(`auth:${key}`, options);
+const translate = i18n.t as unknown as (key: string, options?: Record<string, unknown>) => string;
+const t = (key: string, options?: Record<string, unknown>) => translate(`auth:${key}`, options);
 
 const routes = {
   _layout: RootLayout,
@@ -153,10 +143,8 @@ function mockEndpoint(
   );
   return calls;
 }
-const mockRegister = (
-  resolver: () => Response | Promise<Response> = created,
-  calls: Body[] = [],
-) => mockEndpoint(REGISTER_URL, resolver, calls);
+const mockRegister = (resolver: () => Response | Promise<Response> = created, calls: Body[] = []) =>
+  mockEndpoint(REGISTER_URL, resolver, calls);
 
 function created() {
   return HttpResponse.json({ message: "ok" }, { status: 201 });
@@ -178,12 +166,9 @@ async function openRegister() {
 const fullNameInput = () => screen.getByLabelText(t("register.fullNameLabel"));
 const emailInput = () => screen.getByLabelText(t("register.emailLabel"));
 const passwordInput = () => screen.getByLabelText(t("register.passwordLabel"));
-const restaurantInput = () =>
-  screen.getByLabelText(t("register.restaurantNameLabel"));
-const submitButton = () =>
-  screen.getByRole("button", { name: t("register.submit") });
-const resendButton = () =>
-  screen.getByRole("button", { name: t("register.success.resend") });
+const restaurantInput = () => screen.getByLabelText(t("register.restaurantNameLabel"));
+const submitButton = () => screen.getByRole("button", { name: t("register.submit") });
+const resendButton = () => screen.getByRole("button", { name: t("register.success.resend") });
 
 async function fill(
   values: Partial<{
@@ -227,9 +212,7 @@ describe("RegisterScreen content", () => {
     expect(typeof RegisterScreen).toBe("function");
     await openRegister();
 
-    expect(
-      screen.getByRole("header", { name: t("register.title") }),
-    ).toBeTruthy();
+    expect(screen.getByRole("header", { name: t("register.title") })).toBeTruthy();
     expect(fullNameInput()).toBeTruthy();
     expect(emailInput()).toBeTruthy();
     expect(passwordInput()).toBeTruthy();
@@ -242,14 +225,10 @@ describe("RegisterScreen content", () => {
     await openRegister();
     expect(passwordInput().props.secureTextEntry).toBe(true);
 
-    await fireEvent.press(
-      screen.getByRole("button", { name: t("register.showPassword") }),
-    );
+    await fireEvent.press(screen.getByRole("button", { name: t("register.showPassword") }));
     expect(passwordInput().props.secureTextEntry).toBe(false);
 
-    await fireEvent.press(
-      screen.getByRole("button", { name: t("register.hidePassword") }),
-    );
+    await fireEvent.press(screen.getByRole("button", { name: t("register.hidePassword") }));
     expect(passwordInput().props.secureTextEntry).toBe(true);
   });
 
@@ -257,10 +236,7 @@ describe("RegisterScreen content", () => {
     await openRegister();
     const min = sizes.touchTarget;
     const dims = (el: { props: { style?: unknown } }) => {
-      const s = StyleSheet.flatten(el.props.style as never) as Record<
-        string,
-        number | undefined
-      >;
+      const s = StyleSheet.flatten(el.props.style as never) as Record<string, number | undefined>;
       return {
         h: Math.max(s.height ?? 0, s.minHeight ?? 0),
         w: Math.max(s.width ?? 0, s.minWidth ?? 0),
@@ -315,35 +291,25 @@ describe("RegisterScreen strings", () => {
   it.each(["it", "en"])("auth.json (%s) has every register string", (lng) => {
     for (const key of keys) {
       expect(i18n.exists(key, { ns: "auth", lng })).toBe(true);
-      expect(
-        translate(`auth:${key}`, { lng, seconds: 5, email: "a@b.co" }).trim(),
-      ).not.toBe("");
+      expect(translate(`auth:${key}`, { lng, seconds: 5, email: "a@b.co" }).trim()).not.toBe("");
     }
-    expect(
-      translate("auth:register.errors.rateLimited", { lng, seconds: 42 }),
-    ).toContain("42");
-    expect(translate("auth:register.cooldown", { lng, seconds: 42 })).toContain(
-      "42",
+    expect(translate("auth:register.errors.rateLimited", { lng, seconds: 42 })).toContain("42");
+    expect(translate("auth:register.cooldown", { lng, seconds: 42 })).toContain("42");
+    expect(translate("auth:register.success.body", { lng, email: "x@y.test" })).toContain(
+      "x@y.test",
     );
-    expect(
-      translate("auth:register.success.body", { lng, email: "x@y.test" }),
-    ).toContain("x@y.test");
   });
 
   it("it and en have the same register keys", () => {
     const flat = (o: object, p = ""): string[] =>
       Object.entries(o).flatMap(([k, v]) =>
-        typeof v === "object" && v !== null
-          ? flat(v, `${p}${k}.`)
-          : [`${p}${k}`],
+        typeof v === "object" && v !== null ? flat(v, `${p}${k}.`) : [`${p}${k}`],
       );
     expect(flat(enAuth.register).sort()).toEqual(flat(itAuth.register).sort());
   });
 
   it("the confirmation reads 'E-mail inviata' in Italian", () => {
-    expect(translate("auth:register.success.resent", { lng: "it" })).toMatch(
-      /^E-mail inviata/,
-    );
+    expect(translate("auth:register.success.resent", { lng: "it" })).toMatch(/^E-mail inviata/);
   });
 });
 
@@ -362,9 +328,7 @@ describe("RegisterScreen submit, success", () => {
       },
     ]);
     const success = screen.getByTestId("register-success");
-    expect(
-      within(success).getByText(t("register.success.body", { email: EMAIL })),
-    ).toBeTruthy();
+    expect(within(success).getByText(t("register.success.body", { email: EMAIL }))).toBeTruthy();
     expect(
       within(success).getByRole("header", {
         name: t("register.success.title"),
@@ -409,9 +373,7 @@ describe("RegisterScreen submit, success", () => {
     mockRegister();
     await registerOk();
 
-    await fireEvent.press(
-      screen.getByRole("link", { name: t("register.success.loginLink") }),
-    );
+    await fireEvent.press(screen.getByRole("link", { name: t("register.success.loginLink") }));
     expect(await screen.findByText("Page login")).toBeTruthy();
     expect(screen).toHavePathname("/login");
   });
@@ -494,14 +456,10 @@ describe("RegisterScreen submit, errors", () => {
       ),
     ).toBeTruthy();
     expect(
-      within(screen.getByTestId("register-fullName-error")).getByText(
-        "size must be at most 120",
-      ),
+      within(screen.getByTestId("register-fullName-error")).getByText("size must be at most 120"),
     ).toBeTruthy();
     expect(
-      within(screen.getByTestId("register-restaurantName-error")).getByText(
-        "must not be blank",
-      ),
+      within(screen.getByTestId("register-restaurantName-error")).getByText("must not be blank"),
     ).toBeTruthy();
     expect(screen.queryByTestId("register-form-error")).toBeNull();
     expect(fullNameInput().props.value).toBe(FULL_NAME);
@@ -522,9 +480,7 @@ describe("RegisterScreen submit, errors", () => {
     await fill();
     await submit();
 
-    await within(
-      await screen.findByTestId("register-password-error"),
-    ).findByText("too weak");
+    await within(await screen.findByTestId("register-password-error")).findByText("too weak");
     expect(screen.queryByTestId("register-email-error")).toBeNull();
     expect(screen.queryByTestId("register-fullName-error")).toBeNull();
     expect(screen.queryByTestId("register-restaurantName-error")).toBeNull();
@@ -569,16 +525,12 @@ describe("RegisterScreen submit, errors", () => {
     expect(passwordInput().props.value).toBe(PASSWORD);
 
     const cooldown = screen.getByTestId("register-cooldown");
-    expect(
-      within(cooldown).getByText(t("register.cooldown", { seconds: 30 })),
-    ).toBeTruthy();
+    expect(within(cooldown).getByText(t("register.cooldown", { seconds: 30 }))).toBeTruthy();
     expect(within(alert).queryByTestId("register-cooldown")).toBeNull();
     for (const prop of ["accessibilityRole", "role"]) {
       expect(cooldown.props[prop]).not.toBe("alert");
     }
-    expect(["none", undefined]).toContain(
-      cooldown.props.accessibilityLiveRegion,
-    );
+    expect(["none", undefined]).toContain(cooldown.props.accessibilityLiveRegion);
 
     await submit();
     await fireEvent(restaurantInput(), "submitEditing");
@@ -586,12 +538,8 @@ describe("RegisterScreen submit, errors", () => {
     await act(async () => {
       jest.advanceTimersByTime(5_000);
     });
-    expect(
-      within(screen.getByTestId("register-form-error")).getByText(alertText),
-    ).toBeTruthy();
-    expect(
-      screen.queryByText(t("register.errors.rateLimited", { seconds: 25 })),
-    ).toBeNull();
+    expect(within(screen.getByTestId("register-form-error")).getByText(alertText)).toBeTruthy();
+    expect(screen.queryByText(t("register.errors.rateLimited", { seconds: 25 }))).toBeNull();
     expect(
       within(screen.getByTestId("register-cooldown")).getByText(
         t("register.cooldown", { seconds: 25 }),
@@ -718,10 +666,7 @@ describe("RegisterScreen client validation", () => {
     text("register-fullName-error", "register.errors.fullNameRequired");
     text("register-email-error", "register.errors.emailRequired");
     text("register-password-error", "register.errors.passwordRequired");
-    text(
-      "register-restaurantName-error",
-      "register.errors.restaurantNameRequired",
-    );
+    text("register-restaurantName-error", "register.errors.restaurantNameRequired");
     expect(fullNameInput().props["aria-invalid"]).toBe(true);
     expect(emailInput().props["aria-invalid"]).toBe(true);
     expect(passwordInput().props["aria-invalid"]).toBe(true);
@@ -826,9 +771,7 @@ describe("RegisterScreen resend", () => {
 
     await fireEvent.press(resendButton());
 
-    expect(
-      await within(region()).findByText(t("register.success.resent")),
-    ).toBeTruthy();
+    expect(await within(region()).findByText(t("register.success.resent"))).toBeTruthy();
     expect(region().props.accessibilityLiveRegion).toBe("polite");
   });
 
@@ -839,9 +782,7 @@ describe("RegisterScreen resend", () => {
     await fireEvent.press(resendButton());
     await screen.findByTestId("register-resend-error");
 
-    expect(screen.getByTestId("register-resend-status").children).toHaveLength(
-      0,
-    );
+    expect(screen.getByTestId("register-resend-status").children).toHaveLength(0);
   });
 
   it("disables the button while in flight and sends one request", async () => {
@@ -893,24 +834,18 @@ describe("RegisterScreen resend", () => {
     expect(isDisabled(resendButton())).toBe(true);
 
     const cooldown = screen.getByTestId("register-resend-cooldown");
-    expect(
-      within(cooldown).getByText(t("register.cooldown", { seconds: 20 })),
-    ).toBeTruthy();
+    expect(within(cooldown).getByText(t("register.cooldown", { seconds: 20 }))).toBeTruthy();
     expect(within(alert).queryByTestId("register-resend-cooldown")).toBeNull();
     for (const prop of ["accessibilityRole", "role"]) {
       expect(cooldown.props[prop]).not.toBe("alert");
     }
-    expect(["none", undefined]).toContain(
-      cooldown.props.accessibilityLiveRegion,
-    );
+    expect(["none", undefined]).toContain(cooldown.props.accessibilityLiveRegion);
 
     await fireEvent.press(resendButton());
     await act(async () => {
       jest.advanceTimersByTime(5_000);
     });
-    expect(
-      within(screen.getByTestId("register-resend-error")).getByText(alertText),
-    ).toBeTruthy();
+    expect(within(screen.getByTestId("register-resend-error")).getByText(alertText)).toBeTruthy();
     expect(
       within(screen.getByTestId("register-resend-cooldown")).getByText(
         t("register.cooldown", { seconds: 15 }),
@@ -964,9 +899,7 @@ describe("RegisterScreen resend", () => {
       string,
       number | undefined
     >;
-    expect(Math.max(s.height ?? 0, s.minHeight ?? 0)).toBeGreaterThanOrEqual(
-      sizes.touchTarget,
-    );
+    expect(Math.max(s.height ?? 0, s.minHeight ?? 0)).toBeGreaterThanOrEqual(sizes.touchTarget);
   });
 });
 
@@ -982,12 +915,9 @@ describe("verificationApi hooks", () => {
   it("useResendVerification posts { email } and resolves on 202", async () => {
     const calls = mockResend();
     const { client, Wrapper } = wrapperFor();
-    const { result, unmount } = await renderHook(
-      () => useResendVerification(),
-      {
-        wrapper: Wrapper,
-      },
-    );
+    const { result, unmount } = await renderHook(() => useResendVerification(), {
+      wrapper: Wrapper,
+    });
 
     await act(async () => {
       await result.current.mutateAsync({ email: "a@b.co" });
@@ -1000,17 +930,12 @@ describe("verificationApi hooks", () => {
   it("useResendVerification rejects with a rateLimited failure carrying Retry-After", async () => {
     mockResend(rateLimited("7"));
     const { client, Wrapper } = wrapperFor();
-    const { result, unmount } = await renderHook(
-      () => useResendVerification(),
-      {
-        wrapper: Wrapper,
-      },
-    );
+    const { result, unmount } = await renderHook(() => useResendVerification(), {
+      wrapper: Wrapper,
+    });
 
     await act(async () => {
-      await expect(
-        result.current.mutateAsync({ email: "a@b.co" }),
-      ).rejects.toMatchObject({
+      await expect(result.current.mutateAsync({ email: "a@b.co" })).rejects.toMatchObject({
         failure: { kind: "rateLimited", retryAfterSeconds: 7 },
       });
     });

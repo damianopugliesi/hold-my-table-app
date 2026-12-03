@@ -1,9 +1,11 @@
 # Architecture
 
-Last update: 2026-12-02 (end of chapter 02). Scope: v1, a responsive web app (`docs/spec.md`).
+Last update: 2026-12-03 (end of chapter 03). Scope: v1, a responsive web app (`docs/spec.md`).
 Related: ADR 001 (session tokens on the web), ADR 002 (libraries), ADR 003 (API client
 wiring), ADR 004 (shell accessibility conventions), ADR 005 (session client implementation),
-ADR 006 (end-to-end tests with a mocked API), `docs/design/tokens.md`, `docs/design/review.md`.
+ADR 006 (end-to-end tests with a mocked API), ADR 007 (FormSheet in a Modal), ADR 008 (`aria-*`
+props on react-native-web), ADR 009 (shared API problem error), ADR 010 (Jest must exit by
+itself), `docs/design/tokens.md`, `docs/design/review.md`, `docs/testing-traps.md`.
 
 ## Overview
 
@@ -27,20 +29,25 @@ src/features/
   calendar/               month view, selected day
   floor/                  areas, tables, counter, combinations (Sala)
   settings/               restaurant, rules, hours and closures, widget and API keys
+  setup/                  shared by the setup features: `apiProblem.ts` (ADR 009)
 src/components/           shared UI, no API calls (state components, AppShell, TabBar,
-                          Sidebar, navItems, PlaceholderScreen)
+                          Sidebar, navItems, Icon, FormSheet, SegmentedControl,
+                          PlaceholderScreen)
 src/theme/                tokens, theme provider, breakpoints
 src/i18n/                 it / en strings, formatters
 src/test/                 Jest environment, MSW server and typed handlers, render helpers,
                           route-level tests (they cannot live in app/)
 e2e/                      Playwright tests
+scripts/                  `test.sh` (Jest exit gate), `seed-local.sh`, glyph map generator
 .claude/agents/           project agents (no global agents)
 ```
 
-State at the end of chapter 02: `src/features/auth/` holds the API client and the whole
+State at the end of chapter 03: `src/features/auth/` holds the API client and the whole
 session layer (token store, refresh, middleware, cross-tab sync, session provider and gate,
-guards helpers) and the access screens (Login, Sign-up, Verify e-mail, unverified banner,
-logout, account footer); the other feature folders are created by their chapters.
+guards helpers), the access screens (Login, Sign-up, Verify e-mail, unverified banner,
+logout, account footer) and `useRole`; `onboarding/`, `floor/`, `settings/` (Locale, Regole,
+Orari, settings index) and `setup/` hold the setup screens of chapter 03. `today/`,
+`reservations/` and `calendar/` are created by their chapters.
 
 The route `/layout` and the screen "Sala" map to the feature `floor`, to avoid a clash
 with Expo Router's `_layout` files.
@@ -77,7 +84,10 @@ app/
 
 Chapter 01 created every phase 1 route as a placeholder (`PlaceholderScreen` with the
 i18n title); chapter 02 replaced `login`, `register` and `verify-email` with their screens
-(one-line routes) and added the logout button to `settings/account`. The placeholders cover all of the tree above except `reset-password`, `reservations/index`,
+(one-line routes) and added the logout button to `settings/account`. Chapter 03 replaced
+`onboarding`, `layout`, `settings/index`, `settings/restaurant`, `settings/rules` and
+`settings/hours` (one-line routes); `index`, `reservations/new` and `reservations/[code]` are
+still placeholders. The placeholders cover all of the tree above except `reset-password`, `reservations/index`,
 `[code]/edit`, `calendar` and `settings/widget` (phase 2), which fall into `+not-found`.
 Guards are described below (chapter 02). Each route file is a small component that
 translates its title and renders `PlaceholderScreen`.
@@ -111,6 +121,64 @@ translates its title and renders `PlaceholderScreen`.
   (they would loop).
 - **Onboarding (chapter 03):** after login, if `GET /restaurant/onboarding` says `published: false`, the user
   lands on `/onboarding`. The other tabs stay reachable; the checklist is not a hard wall.
+  Implementation (`src/features/onboarding/api.ts`): `useOnboardingNavigation()` reads the checklist
+  (`['restaurant','onboarding']`) and returns `showOnboardingTab` and `redirectToOnboarding`, both true only once
+  it loaded and `published` is false (never while loading or for a checklist that never loaded, e.g. on error or offline). Once a checklist has loaded, the hook keeps using that last loaded data while offline or after a failed refetch (cached data is trusted). The `(app)` layout (inner
+  `SignedInShell`, rendered only with a session) passes `showOnboarding` to `AppShell` and redirects to
+  `/onboarding` only from the pathname `/`. `usePublish` (`POST /restaurant/publish`) invalidates the checklist and
+  `['restaurant']`; `OnboardingScreen` handles `422 ONBOARDING_INCOMPLETE` (lists `missingSteps`, refetches),
+  `403 EMAIL_NOT_VERIFIED`, `403 FORBIDDEN` (read-only notice, invalidates `['me']`), 5xx (generic message and
+  traceId) and network errors (`OfflineBanner`). `/settings` is `SettingsScreen`: five section rows that push their
+  routes, no top tab bar (design review B7).
+- **Sala (chapter 03, `src/features/floor/`):** `/layout` renders `FloorScreen`: areas by `sortOrder`, each with its
+  tables (icon by area kind, table count, seats; shared counter "10 posti · max 4 per gruppo"; inactive tables
+  marked). `api.ts`: `useAreas` / `useTables` (`['areas']`, `['tables']`, `staleTime` 5 min, optional `enabled`
+  so the screen waits for the open session), create / patch / delete hooks (not optimistic; each success
+  invalidates its key and `['restaurant','onboarding']`, area delete also `['tables']`, and settles after the
+  refetch), `ApiProblemError` (status, `code`, `traceId`, `errors`, `missingSteps`; one shared class in `src/features/setup/apiProblem.ts` with `isNetworkError` and `traceIdOf`; the floor and onboarding api files do not re-export them; any other error counts as a network failure), `classifyFailure` (non-API error = offline).
+  OWNER only: add buttons and a menu per row (Modifica / Elimina, inline under the row); other roles and the role
+  loading phase get no controls and `ReadOnlyNotice`. `AreaForm`, `TableForm` and their delete confirmations
+  (`AreaDeleteConfirm`, `TableDeleteConfirm`, same files) open in `FormSheet` (react-hook-form + zod, `aria-invalid`,
+  one `role=alert` `floor-form-error`, synchronous in-flight guard, save disabled while pending). Editing a table
+  never sends `areaId` or `kind` (not in the contract's PATCH). Errors: `400` on the field, `409
+  CONCURRENT_MODIFICATION` (refetch first, then the message, input kept, next save has the new `version`),
+  `TABLE_HAS_FUTURE_RESERVATIONS` on PATCH offers "Applica comunque" (`force=true`, once), a delete refused with
+  `AREA_IN_USE` / `TABLE_HAS_FUTURE_RESERVATIONS` closes the sheet and shows the reason in a screen-level alert,
+  `404` closes the sheet and refetches, `403` shows the notice and invalidates `['me']`, a network error shows an
+  `OfflineBanner` inside the sheet (the sheet's `accessibilityViewIsModal` hides the screen behind it). Saved and
+  deleted are announced in the always-mounted polite region `floor-status`. No combinations ("Unisci tavoli").
+- **Locale and Regole (chapter 03, `src/features/settings/`):** `/settings/restaurant` renders `RestaurantScreen`,
+  `/settings/rules` renders `RulesScreen`. `api.ts`: `useRestaurant(enabled)` (`['restaurant']`, the raw body, same
+  key and shape as `useRole`; the screen waits for the role and the query has a 60 s `staleTime`, so a user with
+  several memberships still makes one `GET /restaurant`), `useUpdateRestaurant` (whole-resource PUT: the five edited
+  fields plus slug, time zone, e-mail, country, locales and `version` from the cached read; invalidates
+  `['restaurant']` and `['restaurant','onboarding']`), `useBookingSettings` (`['restaurant','booking-settings']`),
+  `useUpdateConfirmationMode` (every field read, only `confirmationMode` replaced). A failed request is an
+  `ApiProblemError` (from `@/features/setup/apiProblem`, ADR 009) or, with no connection, a plain
+  `Error` without status. `restaurantSchema.ts` mirrors `UpdateRestaurantRequest` (trim, whitespace is empty, limits
+  120/200/100/20, E.164 phone with spaces stripped). OWNER only edits: five inputs with Salva modifiche / Annulla
+  (save always shown, disabled while pending or offline, Enter on the postal code submits); `400` goes to the field
+  (unknown field: generic alert), `409` refetches and keeps the typed values, `403` shows `ReadOnlyNotice` and
+  invalidates `['me']`, 5xx shows the generic alert with the trace id, a network error shows `OfflineBanner`. Regole
+  follows the design: the "Conferma" segmented control only marks the choice dirty; "Modifiche non salvate" with
+  Salva modifiche / Annulla appear while it differs from the server, `409` shows the server value again. Other
+  roles read the values as text. Both screens have an always-mounted polite live region (`restaurant-status`,
+  `rules-status`) and a single `role="alert"` form error.
+- **Orari (chapter 03, `src/features/settings/`):** `/settings/hours` renders `HoursScreen`: Monday to Sunday
+  (`hours-day-<n>`), each day with its shifts in start order (`hours-shift-<id>`: name, area name, `start–lastSeating`,
+  the interval or the FIXED seating times, "finisce dopo mezzanotte", "Non attivo") or "Chiuso". `shiftsApi.ts`:
+  `useShifts` (`['shifts']`, 5 min `staleTime`), `useCreateShifts` (one `POST` per selected day, strictly sequential,
+  never rejects: resolves one `created | failed` entry per day, invalidates `['shifts']` and
+  `['restaurant','onboarding']` when at least one was created), `usePatchShift` (body plus `version`), `useDeleteShift`.
+  `shiftSchema.ts` mirrors `CreateShiftRequest` (name <= 40, days >= 1, 24 h `HH:mm`, ROLLING interval 15/30/45, FIXED
+  >= 1 unique seating, duration 15-720 and covers >= 1 optional). `ShiftForm` (one `FormSheet`, react-hook-form with
+  `zodResolver(shiftSchema)`): create picks several days; after a partial failure the sheet stays open, created days are
+  unchecked, failed ones stay checked and `hours-form-error` names both lists; saving again posts only the failed days.
+  Edit changes one shift (days are a single choice); the delete confirmation replaces the content of the same sheet.
+  Time fields take digits and insert the colon (numeric keyboard). `SEATINGS_OVERLAP` is shown inside the seatings group,
+  `SHIFT_OVERLAP` and other failures in the alert, `409 CONCURRENT_MODIFICATION` refetches and keeps the input, `404`
+  closes the sheet. Contract gap: `PatchShiftRequest` has no `areaId`, so the area picker is read-only when editing
+  (and an emptied duration or maximum covers cannot be cleared by PATCH). Polite live region `hours-status`.
 
 ### Responsive shell
 
@@ -255,6 +323,10 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
 | Render error | error boundary per route with "Ricarica" |
 
 - Every `code` has an i18n message; unknown codes fall back to the generic one.
+- Setup screens (chapter 03) read failures as `ApiProblemError` from
+  `@/features/setup/apiProblem` (ADR 009); any other error counts as a network failure
+  (`OfflineBanner`). A `429` on a setup endpoint is handled like an unknown error: the contract
+  documents it only on `/auth/**`.
 - Toasts for action results ("Prenotazione confermata"), inline states for screen data.
 - Forms (Login, Sign-up, resend) share the same patterns: field errors with `aria-invalid`, a
   form-level alert, a synchronous in-flight guard against double submit, success messages in
@@ -297,7 +369,26 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
 - Shared components (design review, section 6): `StatusChip`, `SegmentedControl`, `Chip`,
   `ReservationRow`, `KpiTile`, `BottomSheet`/`Dialog`, `SettingsRow`, `RequestCard`,
   `CounterCard`, and the state components `LoadingState`, `ErrorState`, `EmptyState`,
-  `OfflineBanner`, `ReadOnlyNotice`.
+  `OfflineBanner`, `ReadOnlyNotice` (uses `Icon`).
+- Setup building blocks (chapter 03): `FormSheet` (`title`, `onClose`, `actions`; mounted only
+  while open, inside a transparent React Native `Modal` (ADR 007) so it covers the whole app, tab bar
+  included (on the web react-native-web portals it to `body`; inside the screen the tab bar
+  would paint over it, QA A-1); bottom sheet below 1024 px, centred dialog from 1024 px
+  (centred in the window, sidebar included), testIDs `form-sheet`, `form-sheet-bottom|dialog`,
+  `form-sheet-scrim`; web: `role=dialog`, `aria-modal`, Esc closes through the component's own
+  keydown listener (`Modal.onRequestClose` is passed on native only: react-native-web's Modal
+  also closes on keyup Esc, which would be a second close), focus moves in and returns to the
+  opener); `SegmentedControl` (`label`, `options`, `value`, `onChange`, `disabled`; radiogroup,
+  arrow keys on web, 44 pt targets; on the web it also sets `aria-checked` / `aria-disabled`,
+  because react-native-web 0.21 does not turn `accessibilityState` into ARIA attributes, ADR 008;
+  the `ShiftForm` day checkboxes and area radios do the same. `TabBar` and `Sidebar` still use
+  only `accessibilityState`, so the current tab is not announced on the web: chapter 04
+  fix-up). On the web react-native-web's `Modal` adds an outer `role="dialog"` without a name
+  around the named sheet dialog (chapter 04 fix-up); tests find the sheet by role and name or
+  by `form-sheet`.
+- `useRole()` (`src/features/auth/useRole.ts`): `{ role, canEdit, isLoading }`. One membership in
+  `GET /me`: its role; several: the one matching `GET /restaurant` (`['restaurant']`, requested
+  only then). `canEdit` is true only for OWNER; unknown, loading or failed means false.
 
 ## Infrastructure
 
@@ -316,7 +407,8 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   API behind the reverse proxy). No value is committed.
 - Project setup (task 01-01): Expo SDK 58, Expo Router, TypeScript `strict`, path alias `@/`
   for `src/`. Scripts: `start`, `web` (dev server on port 5173, `expo start --web --port 5173`),
-  `lint` (ESLint with `eslint-config-expo`), `typecheck` (`tsc --noEmit`), `test` (Jest with the
+  `lint` (ESLint with `eslint-config-expo`, then `format:check`), `format` and `format:check`
+  (Prettier), `typecheck` (`tsc --noEmit`), `test` (`scripts/test.sh` around Jest with the
   `jest-expo` preset, React Native Testing Library, MSW), `api:generate`
   (`openapi-typescript docs/api-contract/openapi.yaml -o src/api/schema.d.ts`).
   Playwright (`npx playwright test`, tests in `e2e/`) starts the web dev server itself and runs
@@ -340,10 +432,30 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   exposes as `testEnvironment` (jest-expo has no `exports` map, no public environment entry and
   no option to keep Node's network globals); re-check it on every jest-expo upgrade. Its
   `customExportConditions` (`node`) apply to all packages in Jest, not only MSW.
-- Jest prints "A worker process has failed to exit gracefully" because
-  `src/features/auth/queryClient.test.tsx` creates QueryClients that are never cleared: their
-  5-minute garbage-collection timers keep the worker alive (fix in the test: clear the clients
-  in `afterEach`). Open since task 02b-06, not a runner setting.
+- Jest must exit by itself (ADR 010). `npm test` runs `scripts/test.sh`, which passes its arguments to
+  Jest and fails when the output contains "failed to exit gracefully" or "Jest did not exit one
+  second after" (Jest only warns, the exit code stays 0). `--forceExit` is never used. Cause
+  found in task 03-11 with `async_hooks`: TanStack Query mutations have their own 5-minute
+  `gcTime`, so a `QueryClient` whose `mutations` options lack `gcTime: Infinity` leaves one
+  timer per mutation after the test. The shared helpers `src/test/{renderWithSession,
+  queryWrapper,renderRoutes}.tsx` and the own clients of `src/features/floor/api.test.tsx` and
+  `src/features/onboarding/api.test.tsx` all set `mutations: { gcTime: Infinity }`, and
+  `scripts/test.sh` fails `npm test` (and CI) if the warning comes back. Find a
+  handle with `npx jest --detectOpenHandles <path>`; it did not report this one, a `-i` run with
+  an `async_hooks` hook on `Timeout` did.
+- Automated checks (task 03-11), all run by `npm run lint` and in CI:
+  - Formatting: Prettier 3 (`.prettierrc`: `printWidth` 100, all other options default),
+    `.prettierignore` (generated API types, glyph map, build and report folders, `.claude/`,
+    markdown and `docs/`). `npm run format` writes, `npm run format:check` verifies, and
+    `npm run lint` runs ESLint and then `format:check`.
+  - Style literals (`eslint.config.js`, `no-restricted-syntax`, files under `src/` and `app/`,
+    not `src/theme/`, `src/test/` or tests): no number literal (other than 0 and a border width
+    of 1) for spacing, size, radius, font, opacity or position keys, no `#`/`rgb(`/`hsl(`
+    colour literal and no named colour in `color` / `*Color` keys. Percentages and `flex` are
+    allowed.
+  - API problem error (`no-restricted-syntax`, tests included): `ApiProblemError`,
+    `isNetworkError` and `traceIdOf` can be imported or re-exported only from
+    `@/features/setup/apiProblem` (or `./apiProblem` inside `setup/`) (ADR 009).
 - `npm audit` shows 20 moderate findings, all dev tooling: `glob` and `minimatch` ranges pinned
   by Jest (`test-exclude`) and by `expo` (`@expo/fingerprint`); the only fixes offered are
   downgrades (`jest@30.4.2`, `expo@52`) and are not applied.
@@ -352,14 +464,27 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
 - Web build output is `single` (one `index.html`, client-side routing), which gives the SPA
   fallback required above; the export command and hosting are chapter 06.
 - Fonts and icons: bundled packages `@expo-google-fonts/{alata,instrument-sans,spline-sans-mono}`,
-  `expo-font` and `@expo/vector-icons` (`MaterialIcons`, all 48 icon names used by the design
-  exist); loading is done in the root layout (task 01-05).
+  `expo-font` and `@expo/vector-icons` (`MaterialIcons` is no longer used anywhere, replaced by Material Symbols
+  Outlined below via `Icon`, which is built on its `createIconSet`); loading is done in the root layout (task 01-05).
+- Icons, Material Symbols Outlined (task 03-01, ADR 004 point 4 amended): package
+  `@expo-google-fonts/material-symbols-outlined` (400 Regular, unfilled; only the 976 KB TTF is
+  bundled). The package has no glyph map, so `src/assets/icons/materialSymbolsOutlined.glyphMap.json`
+  (name to code point, generated from the font cmap by
+  `scripts/generate-material-symbols-glyphmap.py`) is committed. The `Icon` wrapper (`src/components/Icon.tsx`, 03-02, decorative, `IconName` type) builds
+  `createIconSet(glyphMap, 'MaterialSymbolsOutlined', require(<ttf>))` from `@expo/vector-icons`,
+  which loads the font itself on first mount: `app/_layout.tsx` needs no change. Glyph names are
+  snake case (`table_restaurant`, `visibility_off`), not kebab case as in `MaterialIcons`. A Jest
+  test checks that every glyph of the app and the designs is in the map.
+- `scripts/seed-local.sh` (task 03-01): local-only script that creates a published restaurant on
+  the local backend (see `docs/backend-testing.md`); never run in CI.
 - HTTPS only outside local; CSP on the web host (recommended by ADR 001).
 - Backend settings: `CORS_ALLOWED_ORIGINS` and `MANAGER_APP_BASE_URL` set to
   `https://holdmytable.devarchitect.it`.
 - CI (task 01-09): `.github/workflows/ci.yml` runs on pull requests to `main` and pushes to
   `main` (superseded runs on the same ref are cancelled; `contents: read`, no secrets, Node 26
-  with npm cache). Job `checks`: `npm ci`, lint, typecheck, test, `npm audit --audit-level=high`,
+  with npm cache). Job `checks`: `npm ci`, lint (ESLint and the Prettier check),
+  `shellcheck scripts/test.sh`, typecheck, `npm test` (fails on a Jest worker leak),
+  `npm audit --audit-level=high`,
   then `npm run api:generate` and `git diff --exit-code src/api/` (committed types match the
   contract). Job `e2e`: installs the Playwright browsers and runs `npx playwright test` on all
   five projects; the HTML report is uploaded as an artifact on failure. Make both jobs required

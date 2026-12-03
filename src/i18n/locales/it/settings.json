@@ -1,7 +1,125 @@
 {
-  "index": { "title": "Impostazioni" },
-  "restaurant": { "title": "Locale" },
-  "rules": { "title": "Regole di prenotazione" },
-  "hours": { "title": "Orari e chiusure" },
-  "account": { "title": "Account" }
+  "index": {
+    "title": "Impostazioni",
+    "rows": {
+      "restaurant": "Locale",
+      "rules": "Regole di prenotazione",
+      "hours": "Orari e chiusure",
+      "floor": "Sala",
+      "account": "Account"
+    }
+  },
+  "restaurant": {
+    "emptyValue": "–",
+    "title": "Locale",
+    "form": {
+      "name": "Nome del locale",
+      "phone": "Telefono",
+      "addressLine": "Indirizzo",
+      "city": "Città",
+      "postalCode": "CAP"
+    },
+    "actions": {
+      "save": "Salva modifiche",
+      "cancel": "Annulla"
+    },
+    "saved": "Modifiche salvate",
+    "errors": {
+      "nameRequired": "Inserisci il nome del locale.",
+      "nameTooLong": "Il nome può avere al massimo 120 caratteri.",
+      "phoneRequired": "Inserisci il numero di telefono.",
+      "phoneInvalid": "Usa il formato internazionale, ad esempio +39 02 1234 5678.",
+      "addressLineRequired": "Inserisci l'indirizzo.",
+      "addressLineTooLong": "L'indirizzo può avere al massimo 200 caratteri.",
+      "cityRequired": "Inserisci la città.",
+      "cityTooLong": "La città può avere al massimo 100 caratteri.",
+      "postalCodeRequired": "Inserisci il CAP.",
+      "postalCodeTooLong": "Il CAP può avere al massimo 20 caratteri."
+    }
+  },
+  "rules": {
+    "title": "Regole di prenotazione",
+    "confirmation": {
+      "title": "Conferma",
+      "label": "Modalità di conferma delle prenotazioni",
+      "options": {
+        "AUTO": "Automatica",
+        "MANUAL": "Manuale"
+      }
+    },
+    "actions": {
+      "save": "Salva modifiche",
+      "cancel": "Annulla"
+    },
+    "unsaved": "Modifiche non salvate",
+    "saved": "Modifiche salvate"
+  },
+  "hours": {
+    "title": "Orari e chiusure",
+    "add": "Aggiungi turno",
+    "closed": "Chiuso",
+    "empty": {
+      "title": "Nessun turno"
+    },
+    "saved": "Turno salvato",
+    "deleted": "Turno eliminato",
+    "shift": {
+      "edit": "Modifica",
+      "every": "ogni {{minutes}} min",
+      "afterMidnight": "finisce dopo mezzanotte",
+      "inactive": "Non attivo"
+    },
+    "mode": {
+      "ROLLING": "Orari a intervalli",
+      "FIXED": "Orari fissi"
+    },
+    "form": {
+      "createTitle": "Nuovo turno",
+      "editTitle": "Modifica turno",
+      "name": "Nome del turno",
+      "days": "Giorni",
+      "start": "Inizio (HH:mm)",
+      "lastSeating": "Ultimo ingresso (HH:mm)",
+      "mode": "Tipo di orari",
+      "interval": "Intervallo tra gli orari",
+      "intervalOption": "{{minutes}} min",
+      "seatings": "Orari di ingresso",
+      "seatingInput": "Nuovo orario (HH:mm)",
+      "addSeating": "Aggiungi orario",
+      "removeSeating": "Rimuovi {{time}}",
+      "duration": "Durata del tavolo in minuti (facoltativo)",
+      "maxCovers": "Coperti massimi (facoltativo)",
+      "area": "Sala",
+      "allAreas": "Tutto il locale",
+      "active": "Turno attivo",
+      "save": "Salva",
+      "cancel": "Annulla",
+      "delete": "Elimina turno",
+      "partialFailure": "Turni creati per: {{created}}. Non creati per: {{failed}}.",
+      "allFailed": "Turni non creati per: {{failed}}."
+    },
+    "delete": {
+      "title": "Elimina turno",
+      "confirm": "Elimina definitivamente",
+      "message": "Eliminare il turno {{name}}? L'azione non si può annullare."
+    },
+    "errors": {
+      "SHIFT_OVERLAP": "Il turno si sovrappone a un altro turno dello stesso giorno.",
+      "SEATINGS_OVERLAP": "Gli orari di ingresso sono troppo vicini rispetto alla durata del tavolo.",
+      "nameRequired": "Inserisci il nome del turno.",
+      "nameTooLong": "Il nome può avere al massimo 40 caratteri.",
+      "daysRequired": "Scegli almeno un giorno.",
+      "startInvalid": "Usa il formato 24 ore HH:mm, per esempio 19:00.",
+      "lastSeatingInvalid": "Usa il formato 24 ore HH:mm, per esempio 21:30.",
+      "intervalInvalid": "Scegli un intervallo di 15, 30 o 45 minuti.",
+      "seatingsRequired": "Aggiungi almeno un orario di ingresso.",
+      "seatingInvalid": "Usa il formato 24 ore HH:mm, per esempio 19:00.",
+      "seatingsDuplicate": "Ogni orario può comparire una sola volta.",
+      "durationInvalid": "La durata deve essere tra 15 e 720 minuti.",
+      "maxCoversInvalid": "Inserisci un numero intero di almeno 1."
+    }
+  },
+  "account": {
+    "title": "Account"
+  }
 }

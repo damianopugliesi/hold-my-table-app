@@ -42,12 +42,11 @@ export function mockRefreshSignedOut(): void {
 
 /** Resolves once the launch screen is gone, i.e. the session bootstrap has answered. */
 export async function sessionReady(): Promise<void> {
-  await waitFor(() =>
-    expect(screen.queryByLabelText(i18n.t("launch.label"))).toBeNull(),
-  );
+  await waitFor(() => expect(screen.queryByLabelText(i18n.t("launch.label"))).toBeNull());
 }
 
 export const ME_URL = "http://localhost:8080/api/v1/manager/me";
+export const ONBOARDING_URL = "http://localhost:8080/api/v1/manager/restaurant/onboarding";
 
 /** The `GET /me` body of a signed-in owner (see `mockMe`). */
 export function meBody(emailVerified = true, email = "owner@example.test") {
@@ -64,6 +63,9 @@ export function meBody(emailVerified = true, email = "owner@example.test") {
 /**
  * Answers `GET /me` (the shell now reads it for the e-mail banner and the sidebar footer). Route
  * tests that render the (app) layout call it, because unhandled requests fail the test.
+ * It also answers `GET /restaurant/onboarding` with a PUBLISHED restaurant (task 03-04: the shell
+ * reads the checklist for the Onboarding tab and the redirect), so existing route tests see no
+ * redirect and no extra tab. A later `mockSetupApi({ onboarding })` or `server.use` overrides it.
  */
 export function mockMe(
   emailVerified = true,
@@ -71,9 +73,15 @@ export function mockMe(
   resolver?: () => Response | Promise<Response>,
 ): void {
   server.use(
-    http.get(
-      ME_URL,
-      resolver ?? (() => HttpResponse.json(meBody(emailVerified, email))),
+    http.get(ME_URL, resolver ?? (() => HttpResponse.json(meBody(emailVerified, email)))),
+    http.get(ONBOARDING_URL, () =>
+      HttpResponse.json({
+        complete: true,
+        steps: { profile: true, emailVerified: true, hasTable: true, hasShift: true },
+        missingSteps: [],
+        published: true,
+        publishedAt: "2026-12-01T09:00:00Z",
+      }),
     ),
   );
 }

@@ -23,6 +23,7 @@ import {
   mockRefreshSignedOut,
   sessionReady,
 } from "@/test/sessionHandlers";
+import { mockSetupApi } from "@/test/setupHandlers";
 import { setWidth } from "@/test/viewport";
 
 jest.mock("expo-font", () => ({
@@ -38,14 +39,8 @@ const authRoutes: [string, string][] = [
 
 const appRoutes: [string, string][] = [
   ["/", "Oggi"],
-  ["/onboarding", "Onboarding"],
-  ["/layout", "Sala"],
   ["/reservations/new", "Nuova prenotazione"],
   ["/reservations/K7M2QX", "Dettaglio prenotazione"],
-  ["/settings", "Impostazioni"],
-  ["/settings/restaurant", "Locale"],
-  ["/settings/rules", "Regole di prenotazione"],
-  ["/settings/hours", "Orari e chiusure"],
   ["/settings/account", "Account"],
 ];
 
@@ -98,6 +93,61 @@ describe("phase 1 routes", () => {
     });
   });
 
+  // Task 03-06: /layout is the real floor screen, no longer a placeholder.
+  describe("/layout (floor screen)", () => {
+    beforeEach(() => {
+      mockSetupApi();
+    });
+
+    it("renders the floor screen inside the tab bar shell on a phone", async () => {
+      await renderRouter("./app", { initialUrl: "/layout" });
+      await sessionReady();
+      expect(await screen.findByTestId("floor-screen")).toBeTruthy();
+      expect(screen.getByTestId("tab-bar")).toBeTruthy();
+      expect(screen.getByTestId("app-shell-content")).toBeTruthy();
+    });
+
+    it("renders the floor screen inside the sidebar shell on a desktop", async () => {
+      await setWidth(1280);
+      await renderRouter("./app", { initialUrl: "/layout" });
+      await sessionReady();
+      expect(await screen.findByTestId("floor-screen")).toBeTruthy();
+      expect(screen.getByTestId("sidebar")).toBeTruthy();
+      expect(screen.queryByTestId("tab-bar")).toBeNull();
+    });
+  });
+
+  // Tasks 03-04, 03-05, 03-07: these are real screens, no longer placeholders.
+  describe.each([
+    ["/onboarding", "onboarding-screen", "Onboarding"],
+    ["/settings", "settings-screen", "Impostazioni"],
+    ["/settings/restaurant", "restaurant-screen", "Locale"],
+    ["/settings/rules", "rules-screen", "Regole di prenotazione"],
+    ["/settings/hours", "hours-screen", "Orari e chiusure"],
+  ])("%s (real screen)", (url, testID, title) => {
+    beforeEach(() => {
+      mockSetupApi();
+    });
+
+    it("shows the screen with its header inside the tab bar shell on a phone", async () => {
+      await renderRouter("./app", { initialUrl: url });
+      await sessionReady();
+      expect(await screen.findByTestId(testID)).toBeTruthy();
+      expect(screen.getByRole("header", { name: title })).toBeTruthy();
+      expect(screen.getByTestId("tab-bar")).toBeTruthy();
+      expect(screen.getByTestId("app-shell-content")).toBeTruthy();
+    });
+
+    it("shows the screen inside the sidebar shell on a desktop", async () => {
+      await setWidth(1280);
+      await renderRouter("./app", { initialUrl: url });
+      await sessionReady();
+      expect(await screen.findByTestId(testID)).toBeTruthy();
+      expect(screen.getByTestId("sidebar")).toBeTruthy();
+      expect(screen.queryByTestId("tab-bar")).toBeNull();
+    });
+  });
+
   it("passes code = K7M2QX to the detail route", async () => {
     const router = await renderRouter("./app", {
       initialUrl: "/reservations/K7M2QX",
@@ -114,14 +164,12 @@ describe("phase 1 routes", () => {
     expect(screen.queryByTestId("tab-bar")).toBeNull();
   });
 
-  it.each([
-    "/reset-password",
-    "/reservations",
-    "/reservations/K7M2QX/edit",
-    "/settings/widget",
-  ])("shows not-found for %s", async (url) => {
-    await renderRouter("./app", { initialUrl: url });
-    await sessionReady();
-    expect(screen.getByText("Pagina non trovata")).toBeTruthy();
-  });
+  it.each(["/reset-password", "/reservations", "/reservations/K7M2QX/edit", "/settings/widget"])(
+    "shows not-found for %s",
+    async (url) => {
+      await renderRouter("./app", { initialUrl: url });
+      await sessionReady();
+      expect(screen.getByText("Pagina non trovata")).toBeTruthy();
+    },
+  );
 });

@@ -17,20 +17,15 @@ export function problemCode(error: unknown): string | null {
 }
 
 /** `errors[]` of a VALIDATION_ERROR problem. openapi-fetch has already consumed the body. */
-export function fieldErrors(
-  error: unknown,
-): { field: string; message: string }[] {
+export function fieldErrors(error: unknown): { field: string; message: string }[] {
   const list =
-    typeof error === "object" && error !== null
-      ? (error as { errors?: unknown }).errors
-      : null;
+    typeof error === "object" && error !== null ? (error as { errors?: unknown }).errors : null;
   if (!Array.isArray(list)) return [];
   const out: { field: string; message: string }[] = [];
   for (const item of list) {
     if (typeof item !== "object" || item === null) continue;
     const { field, message } = item as { field?: unknown; message?: unknown };
-    if (typeof field === "string" && typeof message === "string")
-      out.push({ field, message });
+    if (typeof field === "string" && typeof message === "string") out.push({ field, message });
   }
   return out;
 }

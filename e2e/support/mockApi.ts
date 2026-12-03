@@ -34,6 +34,24 @@
  *  - `GET /api/v1/manager/me` (task 02-08, the shell reads it): 200 `MeResponse` with
  *    `email: MOCK_EMAIL` and `emailVerified` from the options (default true). A request without
  *    `Authorization: Bearer ...` is answered 401 UNAUTHORIZED and recorded in `violations`.
+ *  - `GET /api/v1/manager/restaurant/onboarding` (task 03-04, the shell reads it for the Onboarding
+ *    tab and the redirect from `/`): 200 `OnboardingResponse`. By default the restaurant is
+ *    PUBLISHED and complete, so every existing test sees no redirect and no extra tab; pass
+ *    `published: false` for an unpublished one (profile and emailVerified done, no table, no shift,
+ *    `missingSteps: ['hasTable', 'hasShift']`). `POST /restaurant/publish` answers the published
+ *    body and flips the state for the next reads (only when the checklist is complete, else 422
+ *    `ONBOARDING_INCOMPLETE`). `GET /areas` and `GET /tables` answer `[]` (the floor screen of
+ *    task 03-06 reads them, `session.spec.ts` opens `/layout`). Both `GET /me` and the checklist
+ *    need a Bearer token like `/me`. `/me` now has ONE OWNER membership (`MOCK_RESTAURANT_NAME`).
+ *  - `POST /areas` (task 03-13, the area sheet of /layout): 201 `AreaView` built from the body
+ *    (`AreaResponse` in docs/api-contract/openapi.yaml: id, name, kind, bookableOnline, sortOrder,
+ *    version; defaults `bookableOnline: true`, `sortOrder: 0`, `version: 0`). Every call is
+ *    counted in `areaCreateCalls`. After a create, `GET /areas` returns the created areas (so a
+ *    refetch shows them); before any create it stays `[]`, so existing specs are unchanged.
+ *  - `GET` and `PUT /restaurant/booking-settings` (task 03-13, the Regole screen reads and saves
+ *    them; the contract has PUT, no PATCH): `BookingSettingsResponse` with `confirmationMode:
+ *    'AUTO'` and the other required fields at fixed values. PUT stores the sent
+ *    `confirmationMode`, bumps `version` and answers the new body. Both need a Bearer token.
  *  - Any other request to the API origin is answered 501 and recorded in `unhandled`
  *    ("METHOD url"). The fixture in ./fixtures.ts fails the test if `unhandled` or
  *    `violations` is not empty, so an endpoint the app starts calling is never silently
@@ -55,6 +73,8 @@ export const API_PREFIX = "/api/v1/manager";
 export const MOCK_EMAIL = "manager@example.test";
 export const MOCK_PASSWORD = "correct horse battery staple";
 export const MOCK_WEAK_PASSWORD = "weak";
+export const MOCK_RESTAURANT_ID = "22222222-2222-4222-8222-222222222222";
+export const MOCK_RESTAURANT_NAME = "Trattoria Mock";
 export const MOCK_WEAK_PASSWORD_MESSAGE = "password is too weak";
 
 export type MockApiOptions = {
@@ -65,6 +85,11 @@ export type MockApiOptions = {
   refreshDelayMs?: number;
   /** `emailVerified` of `GET /me`. Default true. */
   emailVerified?: boolean;
+  /**
+   * `published` of `GET /restaurant/onboarding`. Default true (complete and published: no redirect
+   * to /onboarding, no Onboarding tab). False: profile and e-mail done, no table, no shift.
+   */
+  published?: boolean;
   /**
    * `Secure` attribute of the refresh cookie. Default true (production is https). The fixture
    * passes false on WebKit (webkit and iphone projects): WebKit never sends Secure cookies to
@@ -93,6 +118,12 @@ export type MockApi = {
   readonly logoutCalls: number;
   /** GET /me calls answered 200. */
   readonly meCalls: number;
+  /** GET /restaurant/onboarding calls answered 200. */
+  readonly onboardingCalls: number;
+  /** POST /restaurant/publish calls seen in this test. */
+  readonly publishCalls: number;
+  /** POST /areas calls seen in this test. */
+  readonly areaCreateCalls: number;
   /** JSON bodies of every accepted POST /auth/register (201). */
   readonly registerBodies: readonly Record<string, unknown>[];
   /** JSON bodies of every POST /auth/verify-email/resend. */
@@ -146,11 +177,7 @@ function cookieValue(header: string | undefined, name: string): string | null {
   return null;
 }
 
-function refreshCookie(
-  value: string,
-  secure: boolean,
-  maxAge = 30 * 24 * 3600,
-): string {
+function refreshCookie(value: string, secure: boolean, maxAge = 30 * 24 * 3600): string {
   return `refresh_token=${value}; HttpOnly;${secure ? " Secure;" : ""} SameSite=Strict; Path=${API_PREFIX}; Max-Age=${maxAge}`;
 }
 
@@ -163,13 +190,9 @@ export async function installMockApi(
   const secure = options.secureCookie ?? true;
   const cookieFromJar = options.cookieFromJar ?? false;
 
-  async function presentedCookie(
-    headers: Record<string, string>,
-  ): Promise<string | null> {
+  async function presentedCookie(headers: Record<string, string>): Promise<string | null> {
     if (!cookieFromJar) return cookieValue(headers.cookie, "refresh_token");
-    const jar = await context.cookies(
-      `${API_ORIGIN}${API_PREFIX}/auth/refresh`,
-    );
+    const jar = await context.cookies(`${API_ORIGIN}${API_PREFIX}/auth/refresh`);
     return jar.find((c) => c.name === "refresh_token")?.value ?? null;
   }
 
@@ -187,6 +210,50 @@ export async function installMockApi(
   let refreshCalls = 0;
   let logoutCalls = 0;
   let meCalls = 0;
+  let onboardingCalls = 0;
+  let publishCalls = 0;
+  let areaCreateCalls = 0;
+  const areas: Record<string, unknown>[] = [];
+  const bookingSettings = {
+    confirmationMode: "AUTO",
+    defaultDurationMin: 90,
+    minPartySize: 1,
+    maxPartySize: 10,
+    bookingWindowDays: 60,
+    minAdvanceMin: 60,
+    cancelCutoffMin: 120,
+    pendingTtlMin: 30,
+    reminderChannels: ["EMAIL"],
+    reminderOffsetsMin: [1440],
+    paymentPolicy: "NONE",
+    noShowFeeCents: null,
+    noShowFeeCurrency: "EUR",
+    guaranteeMinPartySize: 6,
+    cardHoldMin: 15,
+    version: 1,
+  };
+  let published = options.published ?? true;
+  const emailVerifiedNow = () => options.emailVerified ?? true;
+  const onboardingBody = () => {
+    const hasTable = published;
+    const hasShift = published;
+    const steps = {
+      profile: true,
+      emailVerified: emailVerifiedNow(),
+      hasTable,
+      hasShift,
+    };
+    const missingSteps = (Object.keys(steps) as (keyof typeof steps)[]).filter(
+      (key) => !steps[key],
+    );
+    return {
+      complete: missingSteps.length === 0,
+      steps,
+      missingSteps,
+      published,
+      publishedAt: published ? "2026-12-01T09:00:00Z" : null,
+    };
+  };
   let reusedAnswers = 0;
   let currentRefreshToken: string | null = null;
   let inFlight = 0;
@@ -239,10 +306,7 @@ export async function installMockApi(
     };
   }
 
-  async function answerRefresh(
-    route: Route,
-    headers: Record<string, string>,
-  ): Promise<void> {
+  async function answerRefresh(route: Route, headers: Record<string, string>): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, refreshDelayMs));
     const presented = await presentedCookie(headers);
     if (presented !== null && live.has(presented)) {
@@ -276,8 +340,7 @@ export async function installMockApi(
         headers: {
           ...CORS_HEADERS,
           "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
-          "access-control-allow-headers":
-            "content-type,authorization,x-client,idempotency-key",
+          "access-control-allow-headers": "content-type,authorization,x-client,idempotency-key",
           "access-control-max-age": "600",
         },
       });
@@ -337,9 +400,7 @@ export async function installMockApi(
             status: 400,
             code: "VALIDATION_ERROR",
             traceId: "mock-validation",
-            errors: [
-              { field: "password", message: MOCK_WEAK_PASSWORD_MESSAGE },
-            ],
+            errors: [{ field: "password", message: MOCK_WEAK_PASSWORD_MESSAGE }],
           }),
         });
         return;
@@ -353,10 +414,7 @@ export async function installMockApi(
       return;
     }
 
-    if (
-      method === "POST" &&
-      path === `${API_PREFIX}/auth/verify-email/resend`
-    ) {
+    if (method === "POST" && path === `${API_PREFIX}/auth/verify-email/resend`) {
       resendBodies.push(request.postDataJSON() as Record<string, unknown>);
       await route.fulfill({
         status: 202,
@@ -382,19 +440,111 @@ export async function installMockApi(
           fullName: "Mock Manager",
           locale: "it",
           emailVerified: options.emailVerified ?? true,
-          memberships: [],
+          memberships: [
+            {
+              restaurantId: MOCK_RESTAURANT_ID,
+              restaurantName: MOCK_RESTAURANT_NAME,
+              restaurantSlug: "trattoria-mock",
+              role: "OWNER",
+            },
+          ],
         }),
       });
+      return;
+    }
+
+    if (
+      (method === "GET" &&
+        [
+          `${API_PREFIX}/restaurant/onboarding`,
+          `${API_PREFIX}/areas`,
+          `${API_PREFIX}/tables`,
+        ].includes(path)) ||
+      (method === "POST" &&
+        [`${API_PREFIX}/restaurant/publish`, `${API_PREFIX}/areas`].includes(path)) ||
+      [
+        ["GET", `${API_PREFIX}/restaurant/booking-settings`],
+        ["PUT", `${API_PREFIX}/restaurant/booking-settings`],
+      ].some(([m, p]) => m === method && p === path)
+    ) {
+      if (!(headers.authorization ?? "").startsWith("Bearer ")) {
+        violations.push(`${method} ${path} without a Bearer token`);
+        await route.fulfill(problem(401, "UNAUTHORIZED"));
+        return;
+      }
+      const json = (status: number, body: unknown) =>
+        route.fulfill({
+          status,
+          headers: { ...CORS_HEADERS, "content-type": "application/json" },
+          body: JSON.stringify(body),
+        });
+      if (path.endsWith("/restaurant/booking-settings")) {
+        if (method === "PUT") {
+          const sent = request.postDataJSON() as { confirmationMode?: string };
+          bookingSettings.confirmationMode =
+            sent.confirmationMode ?? bookingSettings.confirmationMode;
+          bookingSettings.version += 1;
+        }
+        await json(200, bookingSettings);
+        return;
+      }
+      if (method === "POST" && path.endsWith("/areas")) {
+        areaCreateCalls += 1;
+        const sent = request.postDataJSON() as Record<string, unknown>;
+        const area = {
+          id: `33333333-3333-4333-8333-${String(areas.length + 1).padStart(12, "0")}`,
+          name: sent.name,
+          kind: sent.kind,
+          bookableOnline: sent.bookableOnline ?? true,
+          sortOrder: sent.sortOrder ?? 0,
+          version: 0,
+        };
+        areas.push(area);
+        await json(201, area);
+        return;
+      }
+      if (path.endsWith("/areas")) {
+        await json(200, areas);
+        return;
+      }
+      if (path.endsWith("/tables")) {
+        await json(200, []);
+        return;
+      }
+      if (method === "POST") {
+        publishCalls += 1;
+        const body = onboardingBody();
+        if (!body.complete) {
+          await route.fulfill({
+            status: 422,
+            headers: {
+              ...CORS_HEADERS,
+              "content-type": "application/problem+json",
+            },
+            body: JSON.stringify({
+              type: "about:blank",
+              title: "ONBOARDING_INCOMPLETE",
+              status: 422,
+              code: "ONBOARDING_INCOMPLETE",
+              traceId: "mock-onboarding-incomplete",
+              missingSteps: body.missingSteps,
+            }),
+          });
+          return;
+        }
+        published = true;
+        await json(200, onboardingBody());
+        return;
+      }
+      onboardingCalls += 1;
+      await json(200, onboardingBody());
       return;
     }
 
     if (method === "POST" && path === `${API_PREFIX}/auth/logout`) {
       logoutCalls += 1;
       const presented = await presentedCookie(headers);
-      const fam =
-        presented === null
-          ? undefined
-          : (live.get(presented) ?? used.get(presented));
+      const fam = presented === null ? undefined : (live.get(presented) ?? used.get(presented));
       if (fam !== undefined) revoked.add(fam);
       // Commit the removal before answering: Chromium applies a fulfilled Set-Cookie late.
       await context.clearCookies({ name: "refresh_token" });
@@ -454,6 +604,15 @@ export async function installMockApi(
     },
     get meCalls() {
       return meCalls;
+    },
+    get onboardingCalls() {
+      return onboardingCalls;
+    },
+    get publishCalls() {
+      return publishCalls;
+    },
+    get areaCreateCalls() {
+      return areaCreateCalls;
     },
     issuedAccessTokens,
     registerBodies,

@@ -19,9 +19,7 @@ function verificationError(failure: VerificationFailure): VerificationError {
   return Object.assign(new Error(failure.kind), { failure });
 }
 
-export function isVerificationError(
-  error: unknown,
-): error is VerificationError {
+export function isVerificationError(error: unknown): error is VerificationError {
   return error instanceof Error && "failure" in error;
 }
 

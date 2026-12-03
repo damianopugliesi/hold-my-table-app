@@ -1,12 +1,12 @@
-import type { ReactNode } from 'react';
-import { router, usePathname } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import type { ReactNode } from "react";
+import { router, usePathname } from "expo-router";
+import { StyleSheet, View } from "react-native";
 
-import { useBreakpoint, useTheme } from '@/theme';
+import { useBreakpoint, useTheme } from "@/theme";
 
-import { getNavItems } from './navItems';
-import { Sidebar } from './Sidebar';
-import { TabBar } from './TabBar';
+import { getNavItems } from "./navItems";
+import { Sidebar } from "./Sidebar";
+import { TabBar } from "./TabBar";
 
 type Props = {
   children: ReactNode;
@@ -21,19 +21,19 @@ export function AppShell({ children, showOnboarding = false, sidebarFooter }: Pr
   const pathname = usePathname();
   const { colors, sizes } = useTheme();
   const items = getNavItems({ showOnboarding });
-  const expanded = breakpoint === 'expanded';
+  const expanded = breakpoint === "expanded";
 
   const styles = StyleSheet.create({
     root: {
       flex: 1,
-      flexDirection: expanded ? 'row' : 'column',
+      flexDirection: expanded ? "row" : "column",
       backgroundColor: colors.background,
     },
     content: { flex: 1 },
     contentCompact: {
-      width: '100%',
+      width: "100%",
       maxWidth: sizes.compactContentMaxWidth,
-      alignSelf: 'center',
+      alignSelf: "center",
     },
   });
 

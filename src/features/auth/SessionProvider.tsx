@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from "@tanstack/react-query";
 import {
   createContext,
   useCallback,
@@ -7,13 +7,13 @@ import {
   useRef,
   useState,
   type ReactNode,
-} from 'react';
-import { Platform } from 'react-native';
+} from "react";
+import { Platform } from "react-native";
 
-import { refreshSession } from './refresh';
-import { tokenStore, type ClearReason } from './tokenStore';
+import { refreshSession } from "./refresh";
+import { tokenStore, type ClearReason } from "./tokenStore";
 
-export type SessionStatus = 'checking' | 'signedIn' | 'signedOut' | 'offline';
+export type SessionStatus = "checking" | "signedIn" | "signedOut" | "offline";
 
 export type TokenResponse = { accessToken: string; tokenType?: string; expiresIn: number };
 
@@ -41,7 +41,7 @@ function isAboutToExpire(): boolean {
 /** Owns the session state: silent sign-in on mount, refresh scheduling, sign-out cleanup. */
 export function SessionProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
-  const [status, setStatus] = useState<SessionStatus>('checking');
+  const [status, setStatus] = useState<SessionStatus>("checking");
   const [signOutReason, setSignOutReason] = useState<ClearReason | null>(null);
   const mounted = useRef(true);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -49,14 +49,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const bootstrap = useCallback(() => {
     void refreshSession().then((result) => {
       if (!mounted.current) return;
-      if (result.kind === 'ok') setStatus('signedIn');
-      else if (result.kind === 'unauthorized') setStatus('signedOut');
-      else setStatus('offline');
+      if (result.kind === "ok") setStatus("signedIn");
+      else if (result.kind === "unauthorized") setStatus("signedOut");
+      else setStatus("offline");
     });
   }, []);
 
   const retry = useCallback(() => {
-    setStatus('checking');
+    setStatus("checking");
     bootstrap();
   }, [bootstrap]);
 
@@ -64,8 +64,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const refreshExisting = useCallback((schedule: (delay: number) => void) => {
     void refreshSession().then((result) => {
       if (!mounted.current || tokenStore.get() === null) return;
-      if (result.kind === 'unauthorized') tokenStore.clear('expired');
-      else if (result.kind === 'network') schedule(RETRY_DELAY_MS);
+      if (result.kind === "unauthorized") tokenStore.clear("expired");
+      else if (result.kind === "network") schedule(RETRY_DELAY_MS);
     });
   }, []);
 
@@ -85,24 +85,24 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (token === null) {
         cancelTimer();
         setSignOutReason(reason);
-        setStatus('signedOut');
+        setStatus("signedOut");
         queryClient.clear();
         return;
       }
       setSignOutReason(null);
-      setStatus('signedIn');
+      setStatus("signedIn");
       const expiresAt = tokenStore.getExpiresAt() ?? Date.now();
       schedule(Math.max(MIN_REFRESH_DELAY_MS, expiresAt - Date.now() - REFRESH_AHEAD_MS));
     });
 
     const onWake = () => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
       if (tokenStore.get() !== null && isAboutToExpire()) refreshExisting(schedule);
     };
-    const web = Platform.OS === 'web' && typeof document !== 'undefined';
+    const web = Platform.OS === "web" && typeof document !== "undefined";
     if (web) {
-      document.addEventListener('visibilitychange', onWake);
-      window.addEventListener('focus', onWake);
+      document.addEventListener("visibilitychange", onWake);
+      window.addEventListener("focus", onWake);
     }
 
     bootstrap();
@@ -112,8 +112,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       unsubscribe();
       cancelTimer();
       if (web) {
-        document.removeEventListener('visibilitychange', onWake);
-        window.removeEventListener('focus', onWake);
+        document.removeEventListener("visibilitychange", onWake);
+        window.removeEventListener("focus", onWake);
       }
     };
   }, [bootstrap, queryClient, refreshExisting]);

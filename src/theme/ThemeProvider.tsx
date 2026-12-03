@@ -1,12 +1,12 @@
-import { createContext, useMemo, useSyncExternalStore } from 'react';
-import type { ReactNode } from 'react';
-import { Appearance } from 'react-native';
+import { createContext, useMemo, useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
+import { Appearance } from "react-native";
 
-import { colors, motion, radii, sizes, spacing, typography } from './tokens';
-import type { ColorTokens } from './tokens';
+import { colors, motion, radii, sizes, spacing, typography } from "./tokens";
+import type { ColorTokens } from "./tokens";
 
 export type Theme = {
-  scheme: 'light' | 'dark';
+  scheme: "light" | "dark";
   colors: ColorTokens;
   typography: typeof typography;
   spacing: typeof spacing;
@@ -31,7 +31,7 @@ type Props = { children: ReactNode };
 /** Provides the theme following the system colour scheme; null/unspecified falls back to light. */
 export function ThemeProvider({ children }: Props) {
   const system = useSyncExternalStore(subscribe, getSnapshot);
-  const scheme = system === 'dark' ? 'dark' : 'light';
+  const scheme = system === "dark" ? "dark" : "light";
 
   const theme = useMemo<Theme>(
     () => ({
@@ -46,7 +46,5 @@ export function ThemeProvider({ children }: Props) {
     [scheme],
   );
 
-  return (
-    <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>
-  );
+  return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
 }

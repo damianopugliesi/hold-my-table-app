@@ -75,8 +75,7 @@ describe("refreshSession", () => {
     let credentials: RequestCredentials | undefined;
     const spy = {
       onRequest({ request }: { request: Request }) {
-        if (request.url.endsWith("/auth/refresh"))
-          credentials = request.credentials;
+        if (request.url.endsWith("/auth/refresh")) credentials = request.credentials;
       },
     };
     refreshClient.use(spy);
@@ -115,12 +114,7 @@ describe("refreshSession", () => {
   });
 
   it("returns unauthorized with an undefined code when the 401 body is not a Problem", async () => {
-    server.use(
-      mswHttp.post(
-        REFRESH_URL,
-        () => new HttpResponse("nope", { status: 401 }),
-      ),
-    );
+    server.use(mswHttp.post(REFRESH_URL, () => new HttpResponse("nope", { status: 401 })));
 
     const result = await refreshSession();
 
@@ -137,22 +131,19 @@ describe("refreshSession", () => {
     expect(tokenStore.get()).toBe("old-token");
   });
 
-  it.each([429, 500, 503])(
-    "returns network and keeps the token on a %i",
-    async (status) => {
-      tokenStore.set("old-token", 900);
-      server.use(
-        mswHttp.post(REFRESH_URL, () =>
-          problem(status, status === 429 ? "RATE_LIMITED" : "INTERNAL_ERROR"),
-        ),
-      );
+  it.each([429, 500, 503])("returns network and keeps the token on a %i", async (status) => {
+    tokenStore.set("old-token", 900);
+    server.use(
+      mswHttp.post(REFRESH_URL, () =>
+        problem(status, status === 429 ? "RATE_LIMITED" : "INTERNAL_ERROR"),
+      ),
+    );
 
-      const result = await refreshSession();
+    const result = await refreshSession();
 
-      expect(result).toEqual({ kind: "network" });
-      expect(tokenStore.get()).toBe("old-token");
-    },
-  );
+    expect(result).toEqual({ kind: "network" });
+    expect(tokenStore.get()).toBe("old-token");
+  });
 
   it("shares one request between concurrent callers", async () => {
     let calls = 0;

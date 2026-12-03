@@ -44,4 +44,9 @@ uses Material Symbols Outlined; the project uses `@expo/vector-icons` `MaterialI
   `Pressable` with a shared style; the e2e focus check must then compare focused and
   unfocused styles (chapter 06 note).
 - Switching to Material Symbols Outlined (decided 2026-12-03, point 4) needs a new dependency
-  (devops) and a check of every glyph name, including `checklist`.
+  (devops) and a check of every glyph name, including `checklist`. Done in chapter 03 (tasks
+  03-01, 03-02, 03-08): `@expo-google-fonts/material-symbols-outlined`, the `Icon` wrapper and
+  a Jest check of every glyph name.
+- On the web react-native-web 0.21 does not expose `accessibilityState.selected` (point 2):
+  the current tab is not announced until `TabBar` and `Sidebar` also pass `aria-*` props
+  (ADR 008, chapter 04 fix-up).

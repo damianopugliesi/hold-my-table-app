@@ -33,10 +33,7 @@ export function useResendVerificationFlow() {
         },
         onSuccess: () => setSent(true),
         onError: (error) => {
-          if (
-            isVerificationError(error) &&
-            error.failure.kind === "rateLimited"
-          )
+          if (isVerificationError(error) && error.failure.kind === "rateLimited")
             cooldown.start(error.failure.retryAfterSeconds);
           else
             setFailure(

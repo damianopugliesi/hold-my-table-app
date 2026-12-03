@@ -32,7 +32,6 @@ import { SessionProvider } from "./SessionProvider";
 import { tokenStore, type ClearReason } from "./tokenStore";
 import { useSession } from "./useSession";
 
-
 let queryClient: QueryClient;
 
 function unauthorized() {

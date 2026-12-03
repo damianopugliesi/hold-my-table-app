@@ -1,9 +1,3 @@
-import { useTranslation } from "react-i18next";
+import { OnboardingScreen } from "@/features/onboarding/OnboardingScreen";
 
-import { PlaceholderScreen } from "@/components/PlaceholderScreen";
-import { i18n } from "@/i18n";
-
-export default function OnboardingRoute() {
-  const { t } = useTranslation("onboarding", { i18n });
-  return <PlaceholderScreen title={t("title")} />;
-}
+export default OnboardingScreen;

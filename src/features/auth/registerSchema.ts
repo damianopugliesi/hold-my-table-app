@@ -14,9 +14,7 @@ export const registerMessageKeys = [
 
 export type RegisterMessageKey = (typeof registerMessageKeys)[number];
 
-export function isRegisterMessageKey(
-  value: unknown,
-): value is RegisterMessageKey {
+export function isRegisterMessageKey(value: unknown): value is RegisterMessageKey {
   return registerMessageKeys.some((key) => key === value);
 }
 
@@ -29,19 +27,13 @@ const name = (required: RegisterMessageKey, tooLong: RegisterMessageKey) =>
  * password is only "required" and never trimmed: strength rules belong to the server.
  */
 export const registerSchema = z.object({
-  fullName: name(
-    "register.errors.fullNameRequired",
-    "register.errors.fullNameTooLong",
-  ),
+  fullName: name("register.errors.fullNameRequired", "register.errors.fullNameTooLong"),
   email: z
     .string()
     .trim()
     .min(1, "register.errors.emailRequired")
     .pipe(
-      z
-        .string()
-        .max(254, "register.errors.emailTooLong")
-        .email("register.errors.emailInvalid"),
+      z.string().max(254, "register.errors.emailTooLong").email("register.errors.emailInvalid"),
     ),
   password: z.string().min(1, "register.errors.passwordRequired"),
   restaurantName: name(

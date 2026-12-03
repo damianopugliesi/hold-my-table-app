@@ -19,10 +19,7 @@ import { withRefreshLock } from "./tabSync.native";
 
 describe("tabSync.native", () => {
   const g = globalThis as unknown as Record<string, unknown>;
-  const savedChannel = Object.getOwnPropertyDescriptor(
-    globalThis,
-    "BroadcastChannel",
-  );
+  const savedChannel = Object.getOwnPropertyDescriptor(globalThis, "BroadcastChannel");
   let channelCtor: jest.Mock;
   let locksRequest: jest.Mock;
   let navigatorLocksDescriptor: PropertyDescriptor | undefined;
@@ -49,11 +46,9 @@ describe("tabSync.native", () => {
 
   afterEach(() => {
     const nav = g.navigator as object;
-    if (navigatorLocksDescriptor)
-      Object.defineProperty(nav, "locks", navigatorLocksDescriptor);
+    if (navigatorLocksDescriptor) Object.defineProperty(nav, "locks", navigatorLocksDescriptor);
     else delete (nav as Record<string, unknown>).locks;
-    if (savedChannel)
-      Object.defineProperty(globalThis, "BroadcastChannel", savedChannel);
+    if (savedChannel) Object.defineProperty(globalThis, "BroadcastChannel", savedChannel);
     else delete g.BroadcastChannel;
   });
 

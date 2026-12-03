@@ -21,18 +21,10 @@ type LoginText = Record<string, string> & { errors: Record<string, string> };
 const text = it.login as unknown as LoginText;
 
 test("auth.json has the login strings the form needs", () => {
-  for (const key of [
-    "emailLabel",
-    "passwordLabel",
-    "submit",
-    "expiredNotice",
-  ] as const) {
+  for (const key of ["emailLabel", "passwordLabel", "submit", "expiredNotice"] as const) {
     expect(text[key], `auth.json login.${key}`).toBeTruthy();
   }
-  expect(
-    text.errors.invalidCredentials,
-    "login.errors.invalidCredentials",
-  ).toBeTruthy();
+  expect(text.errors.invalidCredentials, "login.errors.invalidCredentials").toBeTruthy();
 });
 
 test.use({ viewport: { width: 1280, height: 800 }, signedIn: false });
@@ -46,9 +38,7 @@ test("signed-out user opens /settings, signs in and returns to /settings", async
   await expect(page.getByTestId("sidebar")).toHaveCount(0);
 
   await page.getByLabel(text.emailLabel).fill(MOCK_EMAIL);
-  await page
-    .getByLabel(text.passwordLabel, { exact: true })
-    .fill(MOCK_PASSWORD);
+  await page.getByLabel(text.passwordLabel, { exact: true }).fill(MOCK_PASSWORD);
   await page.getByRole("button", { name: text.submit }).click();
 
   await expect(page.getByTestId("sidebar")).toBeVisible();
@@ -62,10 +52,7 @@ test("signed-out user opens /settings, signs in and returns to /settings", async
   expect(api.reusedAnswers).toBe(0);
 
   const dump = await page.evaluate(() =>
-    JSON.stringify([
-      ...Object.entries(localStorage),
-      ...Object.entries(sessionStorage),
-    ]),
+    JSON.stringify([...Object.entries(localStorage), ...Object.entries(sessionStorage)]),
   );
   for (const token of api.issuedAccessTokens) {
     expect(dump).not.toContain(token);

@@ -49,9 +49,7 @@ function protectedMe(accepted: string, seenAuth: (string | null)[]) {
   return mswHttp.get(`${BASE}/me`, ({ request }) => {
     const auth = request.headers.get("authorization");
     seenAuth.push(auth);
-    return auth === `Bearer ${accepted}`
-      ? HttpResponse.json(me)
-      : problem(401, "UNAUTHORIZED");
+    return auth === `Bearer ${accepted}` ? HttpResponse.json(me) : problem(401, "UNAUTHORIZED");
   });
 }
 
@@ -175,8 +173,7 @@ describe("authMiddleware on apiClient", () => {
         ),
       );
 
-      const { data, error, response } =
-        await apiClient.GET("/api/v1/manager/me");
+      const { data, error, response } = await apiClient.GET("/api/v1/manager/me");
 
       expect(error).toBeUndefined();
       expect(response.status).toBe(200);
@@ -239,26 +236,19 @@ describe("authMiddleware on apiClient", () => {
     it("does not refresh on a 401 from login (wrong credentials)", async () => {
       const refreshes = { n: 0 };
       server.use(
-        mswHttp.post(`${BASE}/auth/login`, () =>
-          problem(401, "INVALID_CREDENTIALS"),
-        ),
+        mswHttp.post(`${BASE}/auth/login`, () => problem(401, "INVALID_CREDENTIALS")),
         mswHttp.post(
           `${BASE}/auth/refresh`,
           counted(() => tokens("x"), refreshes),
         ),
       );
 
-      const { response, error } = await apiClient.POST(
-        "/api/v1/manager/auth/login",
-        {
-          body: { email: "a@b.it", password: "wrong" },
-        },
-      );
+      const { response, error } = await apiClient.POST("/api/v1/manager/auth/login", {
+        body: { email: "a@b.it", password: "wrong" },
+      });
 
       expect(response.status).toBe(401);
-      expect((error as { code?: string } | undefined)?.code).toBe(
-        "INVALID_CREDENTIALS",
-      );
+      expect((error as { code?: string } | undefined)?.code).toBe("INVALID_CREDENTIALS");
       expect(refreshes.n).toBe(0);
     });
 
@@ -280,9 +270,7 @@ describe("authMiddleware on apiClient", () => {
       );
 
       expect(refreshes.n).toBe(1);
-      expect(results.map((r) => r.response.status)).toEqual([
-        200, 200, 200, 200, 200,
-      ]);
+      expect(results.map((r) => r.response.status)).toEqual([200, 200, 200, 200, 200]);
       expect(seen.filter((auth) => auth === "Bearer fresh")).toHaveLength(5);
       expect(seen.filter((auth) => auth === "Bearer stale")).toHaveLength(5);
     });
@@ -312,9 +300,7 @@ describe("authMiddleware on apiClient", () => {
         const { response, error } = await apiClient.GET("/api/v1/manager/me");
 
         expect(response.status).toBe(401);
-        expect((error as { code?: string } | undefined)?.code).toBe(
-          "UNAUTHORIZED",
-        );
+        expect((error as { code?: string } | undefined)?.code).toBe("UNAUTHORIZED");
         expect(meCalls.n).toBe(1);
         expect(refreshes.n).toBe(1);
         expect(tokenStore.get()).toBeNull();
@@ -339,9 +325,7 @@ describe("authMiddleware on apiClient", () => {
         Array.from({ length: 5 }, () => apiClient.GET("/api/v1/manager/me")),
       );
 
-      expect(results.map((r) => r.response.status)).toEqual([
-        401, 401, 401, 401, 401,
-      ]);
+      expect(results.map((r) => r.response.status)).toEqual([401, 401, 401, 401, 401]);
       expect(refreshes.n).toBe(1);
       expect(events).toEqual([{ token: null, reason: "reused" }]);
     });
@@ -453,9 +437,7 @@ describe("authMiddleware on apiClient", () => {
             tokenStore.set("newer", 900);
             return problem(401, "UNAUTHORIZED");
           }
-          return auth === "Bearer newer"
-            ? HttpResponse.json(me)
-            : problem(401, "UNAUTHORIZED");
+          return auth === "Bearer newer" ? HttpResponse.json(me) : problem(401, "UNAUTHORIZED");
         }),
         mswHttp.post(
           `${BASE}/auth/refresh`,
@@ -502,9 +484,7 @@ describe("authMiddleware on apiClient", () => {
     it("uses the registered refresh lock when it refreshes", async () => {
       tokenStore.set("stale", 900);
       const seen: (string | null)[] = [];
-      const lock = jest.fn<ReturnType<RefreshLock>, Parameters<RefreshLock>>(
-        (run) => run(),
-      );
+      const lock = jest.fn<ReturnType<RefreshLock>, Parameters<RefreshLock>>((run) => run());
       setRefreshLock(lock);
       server.use(
         protectedMe("fresh", seen),
@@ -588,9 +568,7 @@ describe("authMiddleware on apiClient", () => {
       tokenStore.set("stale-2", 900);
       server.use(
         mswHttp.get(`${BASE}/me`, () => problem(401, "UNAUTHORIZED")),
-        mswHttp.post(`${BASE}/auth/refresh`, () =>
-          problem(401, "TOKEN_EXPIRED"),
-        ),
+        mswHttp.post(`${BASE}/auth/refresh`, () => problem(401, "TOKEN_EXPIRED")),
       );
       await apiClient.GET("/api/v1/manager/me");
 
@@ -598,23 +576,18 @@ describe("authMiddleware on apiClient", () => {
     });
 
     it("never passes a token or Authorization value to console.*", async () => {
-      const spies = (["log", "info", "warn", "error", "debug"] as const).map(
-        (method) =>
-          jest.spyOn(console, method).mockImplementation(() => undefined),
+      const spies = (["log", "info", "warn", "error", "debug"] as const).map((method) =>
+        jest.spyOn(console, method).mockImplementation(() => undefined),
       );
       tokenStore.set("secret-stale-token", 900);
       server.use(
         protectedMe("secret-fresh-token", []),
-        mswHttp.post(`${BASE}/auth/refresh`, () =>
-          tokens("secret-fresh-token"),
-        ),
+        mswHttp.post(`${BASE}/auth/refresh`, () => tokens("secret-fresh-token")),
       );
       await apiClient.GET("/api/v1/manager/me");
       server.use(
         mswHttp.get(`${BASE}/me`, () => problem(401, "UNAUTHORIZED")),
-        mswHttp.post(`${BASE}/auth/refresh`, () =>
-          problem(401, "TOKEN_REUSED"),
-        ),
+        mswHttp.post(`${BASE}/auth/refresh`, () => problem(401, "TOKEN_REUSED")),
       );
       await apiClient.GET("/api/v1/manager/me");
       tokenStore.clear("logout");

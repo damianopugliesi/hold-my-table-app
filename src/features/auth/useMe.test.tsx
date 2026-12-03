@@ -52,10 +52,9 @@ describe("useMe", () => {
     mockRefreshSignedIn();
     const calls = mockMeRecordingAuth();
     const { client, Wrapper } = setup();
-    const { result, unmount } = await renderHook(
-      () => ({ me: useMe(), session: useSession() }),
-      { wrapper: Wrapper },
-    );
+    const { result, unmount } = await renderHook(() => ({ me: useMe(), session: useSession() }), {
+      wrapper: Wrapper,
+    });
 
     await waitFor(() => expect(result.current.me.data).toBeDefined());
     expect(result.current.session.status).toBe("signedIn");
@@ -79,14 +78,11 @@ describe("useMe", () => {
     mockRefreshSignedOut();
     const calls = mockMeRecordingAuth();
     const { client, Wrapper } = setup();
-    const { result, unmount } = await renderHook(
-      () => ({ me: useMe(), session: useSession() }),
-      { wrapper: Wrapper },
-    );
+    const { result, unmount } = await renderHook(() => ({ me: useMe(), session: useSession() }), {
+      wrapper: Wrapper,
+    });
 
-    await waitFor(() =>
-      expect(result.current.session.status).toBe("signedOut"),
-    );
+    await waitFor(() => expect(result.current.session.status).toBe("signedOut"));
     await new Promise((resolve) => setTimeout(resolve, 0));
     jest.advanceTimersByTime(1_000);
     expect(calls).toEqual([]);
@@ -102,24 +98,20 @@ describe("useMe", () => {
       release = resolve;
     });
     server.use(
-      http.post(
-        "http://localhost:8080/api/v1/manager/auth/refresh",
-        async () => {
-          await gate;
-          return HttpResponse.json({
-            accessToken: "test-access",
-            tokenType: "Bearer",
-            expiresIn: 900,
-          });
-        },
-      ),
+      http.post("http://localhost:8080/api/v1/manager/auth/refresh", async () => {
+        await gate;
+        return HttpResponse.json({
+          accessToken: "test-access",
+          tokenType: "Bearer",
+          expiresIn: 900,
+        });
+      }),
     );
     const calls = mockMeRecordingAuth();
     const { client, Wrapper } = setup();
-    const { result, unmount } = await renderHook(
-      () => ({ me: useMe(), session: useSession() }),
-      { wrapper: Wrapper },
-    );
+    const { result, unmount } = await renderHook(() => ({ me: useMe(), session: useSession() }), {
+      wrapper: Wrapper,
+    });
 
     expect(result.current.session.status).toBe("checking");
     expect(result.current.me.fetchStatus).toBe("idle");

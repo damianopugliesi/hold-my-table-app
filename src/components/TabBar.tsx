@@ -1,14 +1,14 @@
-import { useContext } from 'react';
-import { MaterialIcons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useTranslation } from 'react-i18next';
-import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { useContext } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 
-import { i18n } from '@/i18n';
-import { useTheme } from '@/theme';
+import { i18n } from "@/i18n";
+import { useTheme } from "@/theme";
 
-import { isNavItemActive } from './navItems';
-import type { NavItem } from './navItems';
+import { Icon } from "./Icon";
+import { isNavItemActive } from "./navItems";
+import type { NavItem } from "./navItems";
 
 type Props = {
   items: NavItem[];
@@ -18,13 +18,13 @@ type Props = {
 
 /** Bottom tab bar of the compact layout; honours the bottom safe-area inset when a provider exists. */
 export function TabBar({ items, pathname, onNavigate }: Props) {
-  const { t } = useTranslation('common', { i18n });
+  const { t } = useTranslation("common", { i18n });
   const { colors, typography, spacing, sizes } = useTheme();
   const insets = useContext(SafeAreaInsetsContext);
 
   const styles = StyleSheet.create({
     bar: {
-      flexDirection: 'row',
+      flexDirection: "row",
       backgroundColor: colors.surfaceContainerLowest,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: colors.outlineVariant,
@@ -35,8 +35,8 @@ export function TabBar({ items, pathname, onNavigate }: Props) {
       flex: 1,
       minHeight: sizes.touchTarget,
       minWidth: sizes.touchTarget,
-      alignItems: 'center',
-      justifyContent: 'center',
+      alignItems: "center",
+      justifyContent: "center",
       gap: spacing.gutterXs,
     },
     label: { ...typography.labelSm },
@@ -57,7 +57,7 @@ export function TabBar({ items, pathname, onNavigate }: Props) {
             onPress={() => onNavigate(item.route)}
             style={styles.tab}
           >
-            <MaterialIcons name={item.icon} size={sizes.iconMd} color={color} />
+            <Icon name={item.icon} size={sizes.iconMd} color={color} />
             <Text style={[styles.label, { color }]}>{label}</Text>
           </Pressable>
         );

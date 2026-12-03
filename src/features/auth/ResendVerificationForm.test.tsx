@@ -28,13 +28,7 @@
  *    exactly one request (a ref guard, not only `isPending`).
  *  - Touch targets (button and input) of at least sizes.touchTarget.
  */
-import {
-  act,
-  fireEvent,
-  renderRouter,
-  screen,
-  within,
-} from "expo-router/testing-library";
+import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
 import { HttpResponse } from "msw";
 import { StyleSheet } from "react-native";
 
@@ -59,12 +53,8 @@ jest.mock("expo-font", () => ({
 
 const EMAIL = "Owner@Example.test";
 
-const translate = i18n.t as unknown as (
-  key: string,
-  options?: Record<string, unknown>,
-) => string;
-const t = (key: string, options?: Record<string, unknown>) =>
-  translate(`auth:${key}`, options);
+const translate = i18n.t as unknown as (key: string, options?: Record<string, unknown>) => string;
+const t = (key: string, options?: Record<string, unknown>) => translate(`auth:${key}`, options);
 
 const routes = {
   _layout: RootLayout,
@@ -75,17 +65,14 @@ const routes = {
 const rateLimited = (seconds: string) => () =>
   problem(429, "RATE_LIMITED", { headers: { "Retry-After": seconds } });
 
-
 async function openForm() {
   mockRefreshSignedOut();
   await renderRouter(routes, { initialUrl: "/verify-email" });
   await sessionReady();
   await screen.findByLabelText(t("verifyEmail.resend.emailLabel"));
 }
-const emailInput = () =>
-  screen.getByLabelText(t("verifyEmail.resend.emailLabel"));
-const submitButton = () =>
-  screen.getByRole("button", { name: t("verifyEmail.resend.submit") });
+const emailInput = () => screen.getByLabelText(t("verifyEmail.resend.emailLabel"));
+const submitButton = () => screen.getByRole("button", { name: t("verifyEmail.resend.submit") });
 const region = () => screen.getByTestId("resend-verification-confirmation");
 
 afterEach(async () => {
@@ -116,21 +103,16 @@ describe("ResendVerificationForm strings", () => {
         seconds: 42,
       }),
     ).toContain("42");
-    expect(
-      translate("auth:verifyEmail.resend.cooldown", { lng, seconds: 42 }),
-    ).toContain("42");
+    expect(translate("auth:verifyEmail.resend.cooldown", { lng, seconds: 42 })).toContain("42");
   });
 
   it("it and en have the same verifyEmail.resend keys", () => {
     const flat = (o: object, p = ""): string[] =>
       Object.entries(o).flatMap(([k, v]) =>
-        typeof v === "object" && v !== null
-          ? flat(v, `${p}${k}.`)
-          : [`${p}${k}`],
+        typeof v === "object" && v !== null ? flat(v, `${p}${k}.`) : [`${p}${k}`],
       );
     const pick = (o: object) =>
-      (o as unknown as { verifyEmail: { resend?: object } }).verifyEmail
-        .resend ?? {};
+      (o as unknown as { verifyEmail: { resend?: object } }).verifyEmail.resend ?? {};
     expect(flat(pick(enAuth)).length).toBeGreaterThan(0);
     expect(flat(pick(enAuth)).sort()).toEqual(flat(pick(itAuth)).sort());
   });
@@ -150,13 +132,8 @@ describe("ResendVerificationForm", () => {
   it("has touch targets of at least sizes.touchTarget", async () => {
     await openForm();
     for (const el of [emailInput(), submitButton()]) {
-      const s = StyleSheet.flatten(el.props.style as never) as Record<
-        string,
-        number | undefined
-      >;
-      expect(Math.max(s.height ?? 0, s.minHeight ?? 0)).toBeGreaterThanOrEqual(
-        sizes.touchTarget,
-      );
+      const s = StyleSheet.flatten(el.props.style as never) as Record<string, number | undefined>;
+      expect(Math.max(s.height ?? 0, s.minHeight ?? 0)).toBeGreaterThanOrEqual(sizes.touchTarget);
     }
   });
 
@@ -167,9 +144,7 @@ describe("ResendVerificationForm", () => {
     await fireEvent.changeText(emailInput(), `  ${EMAIL}  `);
     await fireEvent.press(submitButton());
 
-    expect(
-      await within(region()).findByText(t("verifyEmail.resend.resent")),
-    ).toBeTruthy();
+    expect(await within(region()).findByText(t("verifyEmail.resend.resent"))).toBeTruthy();
     expect(calls).toEqual([{ email: EMAIL }]);
     expect(region().props.accessibilityLiveRegion).toBe("polite");
     expect(screen).toHavePathname("/verify-email");
@@ -292,28 +267,20 @@ describe("ResendVerificationForm", () => {
 
     const cooldown = screen.getByTestId("resend-verification-cooldown");
     expect(
-      within(cooldown).getByText(
-        t("verifyEmail.resend.cooldown", { seconds: 20 }),
-      ),
+      within(cooldown).getByText(t("verifyEmail.resend.cooldown", { seconds: 20 })),
     ).toBeTruthy();
-    expect(
-      within(alert).queryByTestId("resend-verification-cooldown"),
-    ).toBeNull();
+    expect(within(alert).queryByTestId("resend-verification-cooldown")).toBeNull();
     for (const prop of ["accessibilityRole", "role"]) {
       expect(cooldown.props[prop]).not.toBe("alert");
     }
-    expect(["none", undefined]).toContain(
-      cooldown.props.accessibilityLiveRegion,
-    );
+    expect(["none", undefined]).toContain(cooldown.props.accessibilityLiveRegion);
 
     await fireEvent.press(submitButton());
     await act(async () => {
       jest.advanceTimersByTime(5_000);
     });
     expect(
-      within(screen.getByTestId("resend-verification-error")).getByText(
-        alertText,
-      ),
+      within(screen.getByTestId("resend-verification-error")).getByText(alertText),
     ).toBeTruthy();
     expect(
       within(screen.getByTestId("resend-verification-cooldown")).getByText(
@@ -345,9 +312,7 @@ describe("ResendVerificationForm", () => {
     await fireEvent.press(submitButton());
 
     const alert = await screen.findByTestId("resend-verification-error");
-    expect(
-      within(alert).getByText(t("verifyEmail.resend.errors.offline")),
-    ).toBeTruthy();
+    expect(within(alert).getByText(t("verifyEmail.resend.errors.offline"))).toBeTruthy();
     expect(isDisabled(submitButton())).toBe(false);
     expect(region().children).toHaveLength(0);
   });
@@ -359,9 +324,7 @@ describe("ResendVerificationForm", () => {
     await fireEvent.press(submitButton());
 
     const alert = await screen.findByTestId("resend-verification-error");
-    expect(
-      within(alert).getByText(t("verifyEmail.resend.errors.generic")),
-    ).toBeTruthy();
+    expect(within(alert).getByText(t("verifyEmail.resend.errors.generic"))).toBeTruthy();
     expect(isDisabled(submitButton())).toBe(false);
   });
 });

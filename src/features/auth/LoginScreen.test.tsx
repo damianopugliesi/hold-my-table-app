@@ -67,23 +67,13 @@
  *    emailTooLong, passwordRequired, passwordTooLong, invalidCredentials, rateLimited (uses
  *    {{seconds}}), offline, generic} and `login.cooldown` (uses {{seconds}}).
  */
-import {
-  act,
-  fireEvent,
-  renderRouter,
-  screen,
-  within,
-} from "expo-router/testing-library";
+import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
 import { HttpResponse, http } from "msw";
 import { StyleSheet, Text } from "react-native";
 
 import { i18n } from "@/i18n";
 import { server } from "@/test/server";
-import {
-  mockMe,
-  mockRefreshSignedOut,
-  sessionReady,
-} from "@/test/sessionHandlers";
+import { mockMe, mockRefreshSignedOut, sessionReady } from "@/test/sessionHandlers";
 import { sizes } from "@/theme";
 import { isDisabled } from "@/test/a11y";
 import { tokens } from "@/test/authHandlers";
@@ -108,12 +98,8 @@ const EMAIL = "manager@example.test";
 const PASSWORD = "correct horse battery staple";
 
 // Loosely typed on purpose: the keys do not exist in the typed resources until the task is done.
-const translate = i18n.t as unknown as (
-  key: string,
-  options?: Record<string, unknown>,
-) => string;
-const t = (key: string, options?: Record<string, unknown>) =>
-  translate(`auth:${key}`, options);
+const translate = i18n.t as unknown as (key: string, options?: Record<string, unknown>) => string;
+const t = (key: string, options?: Record<string, unknown>) => translate(`auth:${key}`, options);
 
 const routes = {
   _layout: RootLayout,
@@ -149,8 +135,7 @@ async function openLogin(url = "/login") {
 
 const emailInput = () => screen.getByLabelText(t("login.emailLabel"));
 const passwordInput = () => screen.getByLabelText(t("login.passwordLabel"));
-const submitButton = () =>
-  screen.getByRole("button", { name: t("login.submit") });
+const submitButton = () => screen.getByRole("button", { name: t("login.submit") });
 
 async function fill(email = EMAIL, password = PASSWORD) {
   await fireEvent.changeText(emailInput(), email);
@@ -204,26 +189,18 @@ describe("LoginScreen content", () => {
     await openLogin();
     expect(passwordInput().props.secureTextEntry).toBe(true);
 
-    await fireEvent.press(
-      screen.getByRole("button", { name: t("login.showPassword") }),
-    );
+    await fireEvent.press(screen.getByRole("button", { name: t("login.showPassword") }));
     expect(passwordInput().props.secureTextEntry).toBe(false);
-    expect(
-      screen.queryByRole("button", { name: t("login.showPassword") }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: t("login.showPassword") })).toBeNull();
 
-    await fireEvent.press(
-      screen.getByRole("button", { name: t("login.hidePassword") }),
-    );
+    await fireEvent.press(screen.getByRole("button", { name: t("login.hidePassword") }));
     expect(passwordInput().props.secureTextEntry).toBe(true);
   });
 
   it("keeps what was typed when the password is toggled", async () => {
     await openLogin();
     await fill();
-    await fireEvent.press(
-      screen.getByRole("button", { name: t("login.showPassword") }),
-    );
+    await fireEvent.press(screen.getByRole("button", { name: t("login.showPassword") }));
     expect(passwordInput().props.value).toBe(PASSWORD);
     expect(emailInput().props.value).toBe(EMAIL);
   });
@@ -232,10 +209,7 @@ describe("LoginScreen content", () => {
     await openLogin();
     const min = sizes.touchTarget;
     const dims = (el: { props: { style?: unknown } }) => {
-      const s = StyleSheet.flatten(el.props.style as never) as Record<
-        string,
-        number | undefined
-      >;
+      const s = StyleSheet.flatten(el.props.style as never) as Record<string, number | undefined>;
       return {
         h: Math.max(s.height ?? 0, s.minHeight ?? 0),
         w: Math.max(s.width ?? 0, s.minWidth ?? 0),
@@ -279,20 +253,14 @@ describe("LoginScreen strings", () => {
       expect(i18n.exists(key, { ns: "auth", lng })).toBe(true);
       expect(translate(`auth:${key}`, { lng, seconds: 5 }).trim()).not.toBe("");
     }
-    expect(
-      translate("auth:login.errors.rateLimited", { lng, seconds: 42 }),
-    ).toContain("42");
-    expect(translate("auth:login.cooldown", { lng, seconds: 42 })).toContain(
-      "42",
-    );
+    expect(translate("auth:login.errors.rateLimited", { lng, seconds: 42 })).toContain("42");
+    expect(translate("auth:login.cooldown", { lng, seconds: 42 })).toContain("42");
   });
 
   it("it and en have the same login keys", () => {
     const flat = (o: object, p = ""): string[] =>
       Object.entries(o).flatMap(([k, v]) =>
-        typeof v === "object" && v !== null
-          ? flat(v, `${p}${k}.`)
-          : [`${p}${k}`],
+        typeof v === "object" && v !== null ? flat(v, `${p}${k}.`) : [`${p}${k}`],
       );
     expect(flat(enAuth.login).sort()).toEqual(flat(itAuth.login).sort());
   });
@@ -372,13 +340,9 @@ describe("LoginScreen submit, errors", () => {
     await fill();
     await submit();
 
-    const message = await screen.findByText(
-      t("login.errors.invalidCredentials"),
-    );
+    const message = await screen.findByText(t("login.errors.invalidCredentials"));
     expect(message).toBeTruthy();
-    expect(
-      screen.getAllByText(t("login.errors.invalidCredentials")),
-    ).toHaveLength(1);
+    expect(screen.getAllByText(t("login.errors.invalidCredentials"))).toHaveLength(1);
     expect(
       within(screen.getByTestId("login-form-error")).getByText(
         t("login.errors.invalidCredentials"),
@@ -428,17 +392,11 @@ describe("LoginScreen submit, errors", () => {
     await submit();
 
     const emailError = await screen.findByTestId("login-email-error");
+    expect(within(emailError).getByText("must be a well-formed email address")).toBeTruthy();
     expect(
-      within(emailError).getByText("must be a well-formed email address"),
+      within(screen.getByTestId("login-password-error")).getByText("size must be at most 128"),
     ).toBeTruthy();
-    expect(
-      within(screen.getByTestId("login-password-error")).getByText(
-        "size must be at most 128",
-      ),
-    ).toBeTruthy();
-    expect(
-      within(emailError).queryByText("size must be at most 128"),
-    ).toBeNull();
+    expect(within(emailError).queryByText("size must be at most 128")).toBeNull();
     expect(screen.queryByTestId("login-form-error")).toBeNull();
     expect(emailInput().props.value).toBe(EMAIL);
     expect(passwordInput().props.value).toBe(PASSWORD);
@@ -454,9 +412,7 @@ describe("LoginScreen submit, errors", () => {
     await fill();
     await submit();
 
-    await within(await screen.findByTestId("login-email-error")).findByText(
-      "bad e-mail",
-    );
+    await within(await screen.findByTestId("login-email-error")).findByText("bad e-mail");
     expect(screen.queryByTestId("login-password-error")).toBeNull();
   });
 
@@ -503,16 +459,12 @@ describe("LoginScreen submit, errors", () => {
 
     // The countdown is a separate element, not inside the alert and not a live region.
     const cooldown = screen.getByTestId("login-cooldown");
-    expect(
-      within(cooldown).getByText(t("login.cooldown", { seconds: 30 })),
-    ).toBeTruthy();
+    expect(within(cooldown).getByText(t("login.cooldown", { seconds: 30 }))).toBeTruthy();
     expect(within(alert).queryByTestId("login-cooldown")).toBeNull();
     for (const prop of ["accessibilityRole", "role"]) {
       expect(cooldown.props[prop]).not.toBe("alert");
     }
-    expect(["none", undefined]).toContain(
-      cooldown.props.accessibilityLiveRegion,
-    );
+    expect(["none", undefined]).toContain(cooldown.props.accessibilityLiveRegion);
 
     // Pressing or pressing Enter while waiting sends nothing.
     await submit();
@@ -522,25 +474,17 @@ describe("LoginScreen submit, errors", () => {
       jest.advanceTimersByTime(5_000);
     });
     // The alert text did not change; only the countdown did.
+    expect(within(screen.getByTestId("login-form-error")).getByText(alertText)).toBeTruthy();
+    expect(screen.queryByText(t("login.errors.rateLimited", { seconds: 25 }))).toBeNull();
     expect(
-      within(screen.getByTestId("login-form-error")).getByText(alertText),
-    ).toBeTruthy();
-    expect(
-      screen.queryByText(t("login.errors.rateLimited", { seconds: 25 })),
-    ).toBeNull();
-    expect(
-      within(screen.getByTestId("login-cooldown")).getByText(
-        t("login.cooldown", { seconds: 25 }),
-      ),
+      within(screen.getByTestId("login-cooldown")).getByText(t("login.cooldown", { seconds: 25 })),
     ).toBeTruthy();
 
     await act(async () => {
       jest.advanceTimersByTime(24_000);
     });
     expect(isDisabled(submitButton())).toBe(true);
-    expect(
-      within(screen.getByTestId("login-form-error")).getByText(alertText),
-    ).toBeTruthy();
+    expect(within(screen.getByTestId("login-form-error")).getByText(alertText)).toBeTruthy();
 
     await act(async () => {
       jest.advanceTimersByTime(1_000);
@@ -586,9 +530,7 @@ describe("LoginScreen submit, errors", () => {
 
   it("unmounting during the 429 countdown leaves no timer and no act warning", async () => {
     const errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
-    mockLogin(() =>
-      problem(429, "RATE_LIMITED", { headers: { "Retry-After": "30" } }),
-    );
+    mockLogin(() => problem(429, "RATE_LIMITED", { headers: { "Retry-After": "30" } }));
     await openLogin();
     await fill();
     await submit();
@@ -616,22 +558,17 @@ describe("LoginScreen submit, errors", () => {
           headers: { "Content-Type": "text/plain" },
         }),
     ],
-  ])(
-    "401 with %s is a generic failure, not wrong credentials",
-    async (_name, answer) => {
-      mockLogin(answer);
-      await openLogin();
-      await fill();
-      await submit();
+  ])("401 with %s is a generic failure, not wrong credentials", async (_name, answer) => {
+    mockLogin(answer);
+    await openLogin();
+    await fill();
+    await submit();
 
-      expect(await screen.findByText(t("login.errors.generic"))).toBeTruthy();
-      expect(
-        screen.queryByText(t("login.errors.invalidCredentials")),
-      ).toBeNull();
-      expect(emailInput().props.value).toBe(EMAIL);
-      expect(passwordInput().props.value).toBe(PASSWORD);
-    },
-  );
+    expect(await screen.findByText(t("login.errors.generic"))).toBeTruthy();
+    expect(screen.queryByText(t("login.errors.invalidCredentials"))).toBeNull();
+    expect(emailInput().props.value).toBe(EMAIL);
+    expect(passwordInput().props.value).toBe(PASSWORD);
+  });
 
   it("400 with errors[] only on unknown fields shows the generic form message", async () => {
     mockLogin(() =>
@@ -675,8 +612,7 @@ describe("LoginScreen submit, errors", () => {
 });
 
 describe("LoginScreen aria-invalid", () => {
-  const invalid = (el: { props: Record<string, unknown> }) =>
-    el.props["aria-invalid"] === true;
+  const invalid = (el: { props: Record<string, unknown> }) => el.props["aria-invalid"] === true;
 
   it("marks the field with a client error and clears it when the field is fixed", async () => {
     mockLogin(() => tokens("login-access"));
@@ -731,9 +667,7 @@ describe("LoginScreen client validation", () => {
   it("empty form: both field errors, no request", async () => {
     await expectNoRequest(async () => {});
     expect(
-      within(screen.getByTestId("login-email-error")).getByText(
-        t("login.errors.emailRequired"),
-      ),
+      within(screen.getByTestId("login-email-error")).getByText(t("login.errors.emailRequired")),
     ).toBeTruthy();
     expect(
       within(screen.getByTestId("login-password-error")).getByText(
@@ -745,9 +679,7 @@ describe("LoginScreen client validation", () => {
   it("malformed e-mail: emailInvalid, no request", async () => {
     await expectNoRequest(() => fill("not-an-email", PASSWORD));
     expect(
-      within(screen.getByTestId("login-email-error")).getByText(
-        t("login.errors.emailInvalid"),
-      ),
+      within(screen.getByTestId("login-email-error")).getByText(t("login.errors.emailInvalid")),
     ).toBeTruthy();
     expect(screen.queryByTestId("login-password-error")).toBeNull();
   });

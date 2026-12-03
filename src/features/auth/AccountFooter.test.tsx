@@ -111,9 +111,7 @@ describe("AccountFooter", () => {
       string,
       number | undefined
     >;
-    expect(Math.max(s?.height ?? 0, s?.minHeight ?? 0)).toBeGreaterThanOrEqual(
-      sizes.touchTarget,
-    );
+    expect(Math.max(s?.height ?? 0, s?.minHeight ?? 0)).toBeGreaterThanOrEqual(sizes.touchTarget);
   });
 
   it("signs out with one POST and shows plain /login", async () => {

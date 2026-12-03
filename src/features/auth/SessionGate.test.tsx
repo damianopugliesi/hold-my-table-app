@@ -27,20 +27,11 @@ const launchLabel =
   (
     JSON.parse(
       fs.readFileSync(
-        path.join(
-          __dirname,
-          "..",
-          "..",
-          "i18n",
-          "locales",
-          "it",
-          "common.json",
-        ),
+        path.join(__dirname, "..", "..", "i18n", "locales", "it", "common.json"),
         "utf8",
       ),
     ) as { launch?: { label?: string } }
   ).launch?.label ?? "__missing launch.label__";
-
 
 async function renderGate() {
   const client = new QueryClient();
@@ -115,9 +106,7 @@ describe("SessionGate", () => {
     mockRefresh(() => HttpResponse.error());
     await renderGate();
 
-    expect(
-      await screen.findByRole("button", { name: "Riprova" }),
-    ).toBeOnTheScreen();
+    expect(await screen.findByRole("button", { name: "Riprova" })).toBeOnTheScreen();
     expect(
       screen.getByText("Sei offline. Alcune funzioni non sono disponibili."),
     ).toBeOnTheScreen();

@@ -15,11 +15,7 @@ import { Text } from "react-native";
 import AppLayout from "../../../app/(app)/_layout";
 import RootLayout from "../../../app/_layout";
 
-import {
-  mockMe,
-  mockRefreshSignedIn,
-  sessionReady,
-} from "@/test/sessionHandlers";
+import { mockMe, mockRefreshSignedIn, sessionReady } from "@/test/sessionHandlers";
 import { setWidth } from "@/test/viewport";
 
 jest.mock("expo-font", () => ({
@@ -49,9 +45,7 @@ describe("(app) layout", () => {
     expect(screen.getByText("Page oggi")).toBeTruthy();
     expect(screen.getByTestId("tab-bar")).toBeTruthy();
     expect(screen.queryByTestId("sidebar")).toBeNull();
-    expect(
-      screen.getByRole("tab", { name: "Oggi", selected: true }),
-    ).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Oggi", selected: true })).toBeTruthy();
   });
 
   it("wraps the screens in the sidebar on a desktop", async () => {
@@ -60,9 +54,7 @@ describe("(app) layout", () => {
     await sessionReady();
     expect(screen.getByTestId("sidebar")).toBeTruthy();
     expect(screen.queryByTestId("tab-bar")).toBeNull();
-    expect(
-      screen.getByRole("link", { name: "Oggi", selected: true }),
-    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Oggi", selected: true })).toBeTruthy();
   });
 
   it("does not show the Onboarding entry yet", async () => {
@@ -78,9 +70,7 @@ describe("(app) layout", () => {
     await sessionReady();
     await fireEvent.press(screen.getByRole("tab", { name: "Sala" }));
     expect(screen.getByText("Page sala")).toBeTruthy();
-    expect(
-      screen.getByRole("tab", { name: "Sala", selected: true }),
-    ).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Sala", selected: true })).toBeTruthy();
     await fireEvent.press(screen.getByRole("tab", { name: "Impostazioni" }));
     expect(screen.getByText("Page impostazioni")).toBeTruthy();
     expect(screen.getByTestId("tab-bar")).toBeTruthy();
@@ -91,8 +81,6 @@ describe("(app) layout", () => {
     await renderRouter(routes, { initialUrl: "/settings/rules" });
     await sessionReady();
     expect(screen.getByText("Page regole")).toBeTruthy();
-    expect(
-      screen.getByRole("link", { name: "Impostazioni", selected: true }),
-    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Impostazioni", selected: true })).toBeTruthy();
   });
 });

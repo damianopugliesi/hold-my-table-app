@@ -29,9 +29,7 @@ import { setWidth } from "@/test/viewport";
 
 import { AppShell } from "./AppShell";
 
-function shellRoutes(
-  props: { showOnboarding?: boolean; sidebarFooter?: React.ReactNode } = {},
-) {
+function shellRoutes(props: { showOnboarding?: boolean; sidebarFooter?: React.ReactNode } = {}) {
   const Layout = () => {
     return (
       <ThemeProvider>
@@ -80,45 +78,40 @@ describe("AppShell", () => {
   it.each([
     ["compact", 390, "tab"],
     ["expanded", 1280, "link"],
-  ] as const)(
-    "lists Oggi, Sala, Impostazioni in order (%s)",
-    async (_n, width, role) => {
-      await setWidth(width);
-      await renderRouter(shellRoutes(), { initialUrl: "/" });
-      expect(
-        screen.getAllByRole(role).map((e) => e.props.accessibilityLabel),
-      ).toEqual(["Oggi", "Sala", "Impostazioni"]);
-      expect(screen.queryByText("Prenotazioni")).toBeNull();
-      expect(screen.queryByText("Calendario")).toBeNull();
-    },
-  );
+  ] as const)("lists Oggi, Sala, Impostazioni in order (%s)", async (_n, width, role) => {
+    await setWidth(width);
+    await renderRouter(shellRoutes(), { initialUrl: "/" });
+    expect(screen.getAllByRole(role).map((e) => e.props.accessibilityLabel)).toEqual([
+      "Oggi",
+      "Sala",
+      "Impostazioni",
+    ]);
+    expect(screen.queryByText("Prenotazioni")).toBeNull();
+    expect(screen.queryByText("Calendario")).toBeNull();
+  });
 
   it.each([
     [390, "tab"],
     [1280, "link"],
-  ] as const)(
-    "shows Onboarding only with showOnboarding (width %s)",
-    async (width, role) => {
-      await setWidth(width);
-      await renderRouter(shellRoutes({ showOnboarding: true }), {
-        initialUrl: "/",
-      });
-      expect(
-        screen.getAllByRole(role).map((e) => e.props.accessibilityLabel),
-      ).toEqual(["Oggi", "Sala", "Impostazioni", "Onboarding"]);
-    },
-  );
+  ] as const)("shows Onboarding only with showOnboarding (width %s)", async (width, role) => {
+    await setWidth(width);
+    await renderRouter(shellRoutes({ showOnboarding: true }), {
+      initialUrl: "/",
+    });
+    expect(screen.getAllByRole(role).map((e) => e.props.accessibilityLabel)).toEqual([
+      "Oggi",
+      "Sala",
+      "Impostazioni",
+      "Onboarding",
+    ]);
+  });
 
   it("follows the current route, nested routes included", async () => {
     await setWidth(390);
     await renderRouter(shellRoutes(), { initialUrl: "/settings/rules" });
     expect(screen.getByText("Page regole")).toBeTruthy();
-    expect(
-      screen.getByRole("tab", { name: "Impostazioni", selected: true }),
-    ).toBeTruthy();
-    expect(
-      screen.getByRole("tab", { name: "Oggi", selected: false }),
-    ).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Impostazioni", selected: true })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Oggi", selected: false })).toBeTruthy();
   });
 
   it("navigates and updates the selected entry when an entry is pressed (compact)", async () => {
@@ -126,9 +119,7 @@ describe("AppShell", () => {
     await renderRouter(shellRoutes(), { initialUrl: "/" });
     await fireEvent.press(screen.getByRole("tab", { name: "Sala" }));
     expect(screen.getByText("Page sala")).toBeTruthy();
-    expect(
-      screen.getByRole("tab", { name: "Sala", selected: true }),
-    ).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Sala", selected: true })).toBeTruthy();
   });
 
   it("navigates when an entry is pressed (expanded)", async () => {
@@ -136,32 +127,22 @@ describe("AppShell", () => {
     await renderRouter(shellRoutes(), { initialUrl: "/" });
     await fireEvent.press(screen.getByRole("link", { name: "Impostazioni" }));
     expect(screen.getByText("Page impostazioni")).toBeTruthy();
-    expect(
-      screen.getByRole("link", { name: "Impostazioni", selected: true }),
-    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Impostazioni", selected: true })).toBeTruthy();
   });
 
   it("renders sidebarFooter inside the sidebar when expanded", async () => {
     await setWidth(1280);
-    await renderRouter(
-      shellRoutes({ sidebarFooter: <Text>Utente e logout</Text> }),
-      {
-        initialUrl: "/",
-      },
-    );
-    expect(
-      within(screen.getByTestId("sidebar")).getByText("Utente e logout"),
-    ).toBeTruthy();
+    await renderRouter(shellRoutes({ sidebarFooter: <Text>Utente e logout</Text> }), {
+      initialUrl: "/",
+    });
+    expect(within(screen.getByTestId("sidebar")).getByText("Utente e logout")).toBeTruthy();
   });
 
   it("does not render sidebarFooter in the compact layout", async () => {
     await setWidth(390);
-    await renderRouter(
-      shellRoutes({ sidebarFooter: <Text>Utente e logout</Text> }),
-      {
-        initialUrl: "/",
-      },
-    );
+    await renderRouter(shellRoutes({ sidebarFooter: <Text>Utente e logout</Text> }), {
+      initialUrl: "/",
+    });
     expect(screen.queryByText("Utente e logout")).toBeNull();
   });
 
@@ -173,9 +154,7 @@ describe("AppShell", () => {
     it("centres the content with max width 600 on wider compact screens", async () => {
       await setWidth(900);
       await renderRouter(shellRoutes(), { initialUrl: "/" });
-      const style = StyleSheet.flatten(
-        screen.getByTestId("app-shell-content").props.style,
-      );
+      const style = StyleSheet.flatten(screen.getByTestId("app-shell-content").props.style);
       expect(style.maxWidth).toBe(sizes.compactContentMaxWidth);
       expect(style.width).toBe("100%");
       expect(
@@ -188,12 +167,8 @@ describe("AppShell", () => {
     it("does not cap the content at 600 in the expanded layout", async () => {
       await setWidth(1280);
       await renderRouter(shellRoutes(), { initialUrl: "/" });
-      const style = StyleSheet.flatten(
-        screen.getByTestId("app-shell-content").props.style,
-      );
-      expect(style.maxWidth ?? Infinity).toBeGreaterThan(
-        sizes.compactContentMaxWidth,
-      );
+      const style = StyleSheet.flatten(screen.getByTestId("app-shell-content").props.style);
+      expect(style.maxWidth ?? Infinity).toBeGreaterThan(sizes.compactContentMaxWidth);
     });
   });
 });

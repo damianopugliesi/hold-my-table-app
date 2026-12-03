@@ -1,10 +1,10 @@
-import 'i18next';
+import "i18next";
 
-import type { resources } from './index';
+import type { resources } from "./index";
 
-declare module 'i18next' {
+declare module "i18next" {
   interface CustomTypeOptions {
-    defaultNS: 'common';
-    resources: (typeof resources)['it'];
+    defaultNS: "common";
+    resources: (typeof resources)["it"];
   }
 }

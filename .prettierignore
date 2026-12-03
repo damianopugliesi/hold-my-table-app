@@ -1,0 +1,15 @@
+src/api/
+src/assets/icons/materialSymbolsOutlined.glyphMap.json
+dist/
+.expo/
+web-build/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+.claude/
+stitch_design/
+package-lock.json
+expo-env.d.ts
+*.md
+docs/

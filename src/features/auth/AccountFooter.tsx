@@ -18,11 +18,7 @@ export function AccountFooter() {
   return (
     <View testID="account-footer" style={styles.footer}>
       {me ? (
-        <Text
-          testID="account-footer-email"
-          numberOfLines={1}
-          style={styles.email}
-        >
+        <Text testID="account-footer-email" numberOfLines={1} style={styles.email}>
           {me.email}
         </Text>
       ) : null}

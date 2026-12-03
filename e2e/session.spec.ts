@@ -40,14 +40,9 @@ async function watchForLogin(page: Page) {
   });
   return {
     async expectNeverSeenLogin() {
-      expect(
-        urls.filter((u) => new URL(u).pathname.startsWith("/login")),
-      ).toEqual([]);
+      expect(urls.filter((u) => new URL(u).pathname.startsWith("/login"))).toEqual([]);
       const saw = await page
-        .evaluate(
-          () =>
-            (window as unknown as { __sawLogin?: boolean }).__sawLogin === true,
-        )
+        .evaluate(() => (window as unknown as { __sawLogin?: boolean }).__sawLogin === true)
         .catch(() => false);
       expect(saw, "the Login screen was rendered").toBe(false);
     },
@@ -58,10 +53,7 @@ test.use({ viewport: { width: 1280, height: 800 } });
 
 test.describe("signed in", () => {
   for (const route of ["/", "/layout", "/settings"]) {
-    test(`reload on ${route} stays signed in and never shows Login`, async ({
-      page,
-      api,
-    }) => {
+    test(`reload on ${route} stays signed in and never shows Login`, async ({ page, api }) => {
       const watcher = await watchForLogin(page);
       await page.goto(route);
       await expect(page.getByTestId("sidebar")).toBeVisible();
@@ -142,17 +134,13 @@ test.describe("signed in", () => {
     expect(dump.cookie).not.toContain("refresh_token");
   });
 
-  test("signed in on /login?next=/layout lands on /layout", async ({
-    page,
-  }) => {
+  test("signed in on /login?next=/layout lands on /layout", async ({ page }) => {
     await page.goto("/login?next=%2Flayout");
     await expect(page.getByTestId("sidebar")).toBeVisible();
     expect(new URL(page.url()).pathname).toBe("/layout");
   });
 
-  test("signed in on /login?next=//evil.example lands on /", async ({
-    page,
-  }) => {
+  test("signed in on /login?next=//evil.example lands on /", async ({ page }) => {
     await page.goto("/login?next=//evil.example");
     await expect(page.getByTestId("sidebar")).toBeVisible();
     expect(new URL(page.url()).origin).toBe("http://localhost:5173");

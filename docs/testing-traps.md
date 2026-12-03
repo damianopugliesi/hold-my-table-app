@@ -1,0 +1,46 @@
+# Testing traps
+
+Traps found in this project with RNTL 14, jest-expo, expo-router, MSW and TanStack Query.
+test-engineer reads this file before writing tests; frontend-dev reads it before reporting a
+test as wrong. Add a trap here when a chapter retrospective finds one, not to the agent files.
+
+## Rendering and queries
+
+- Render helpers wrap providers with RNTL's `wrapper` option, so `rerender` keeps them.
+- `getByRole` returns the host element: it has no `onPress`.
+- Find layout containers and groups (radiogroup, list) by testID, interactive elements by
+  role. A role query on a group forces `accessible` on it, which merges its children into one
+  element on iOS and Android (chapter 03, task 03).
+- `toHaveTextContent("…")` matches the whole text exactly: on a container with several texts
+  use `{ exact: false }` or query the single text (chapter 03, tasks 04 and 06).
+- An open modal `FormSheet` hides the screen behind it from queries: query inside
+  `within(getByTestId('form-sheet'))`, or assert the screen after the sheet closes
+  (chapter 03, tasks 06 and 07).
+
+## Async and act
+
+- Await `act`, `fireEvent` and `unmount`.
+- No `Promise.all` of presses with delayed responses (overlapping `act`): prove a same-tick
+  guard on a hook or `onSubmitEditing`, and the disabled state on the button (chapter 02b).
+
+## Timers and leaks
+
+- React Query keeps a gc timer after unmount; mutations have their own 5-minute `gcTime`.
+  A `QueryClient` built in a test sets `mutations: { retry: false, gcTime: Infinity }`, or
+  uses the helpers in `src/test/`. `npm test` fails when a worker does not exit (chapter 03,
+  task 11).
+
+## Network (MSW)
+
+- MSW handlers do not see request credentials or mode: read them from the client instead.
+- Every field you expect in a recorded request body must exist in that request's schema in
+  `docs/api-contract/openapi.yaml` (`Patch*Request` often has fewer fields than the create
+  request). Read bodies only from helpers that record them (`intercept` needs
+  `{ record: true }`) (chapter 03, tasks 06 and 07).
+
+## Routes
+
+- Route tests need the refresh and `/me` handlers (`src/test/sessionHandlers.ts`); signed-in
+  routes also need the onboarding checklist (`mockMe()` answers it).
+- react-native-web 0.21 ignores `accessibilityState`: for states a screen reader must hear on the web
+  (checked, selected, disabled) pass `aria-*` props as well, and assert them in Playwright (`toHaveAttribute`).

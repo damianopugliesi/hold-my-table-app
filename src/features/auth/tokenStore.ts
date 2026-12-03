@@ -3,7 +3,7 @@
  * persisted. The expiry is computed from `expiresIn`; the client never decodes the JWT.
  * Native will use expo-secure-store behind the same interface (ADR 001 point 9).
  */
-export type ClearReason = 'logout' | 'expired' | 'reused' | 'remote';
+export type ClearReason = "logout" | "expired" | "reused" | "remote";
 
 export type TokenStoreEvent = { token: string | null; reason: ClearReason | null };
 

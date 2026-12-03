@@ -16,10 +16,12 @@
  *     pathname and for nested ones ('/settings/rules'), but not for look-alike prefixes
  *     ('/settingsfoo'). A trailing slash is ignored.
  */
-import { MaterialIcons } from "@expo/vector-icons";
+import fs from "node:fs";
+import path from "node:path";
 
 import { i18n } from "@/i18n";
 
+import glyphMap from "../assets/icons/materialSymbolsOutlined.glyphMap.json";
 import { getNavItems, isNavItemActive } from "./navItems";
 
 describe("getNavItems", () => {
@@ -27,11 +29,7 @@ describe("getNavItems", () => {
     const items = getNavItems();
     expect(items.map((i) => i.key)).toEqual(["today", "floor", "settings"]);
     expect(items.map((i) => i.route)).toEqual(["/", "/layout", "/settings"]);
-    expect(items.map((i) => i.labelKey)).toEqual([
-      "nav.today",
-      "nav.floor",
-      "nav.settings",
-    ]);
+    expect(items.map((i) => i.labelKey)).toEqual(["nav.today", "nav.floor", "nav.settings"]);
   });
 
   it("labels resolve from the common namespace", () => {
@@ -49,29 +47,42 @@ describe("getNavItems", () => {
       "settings",
     ]);
     const items = getNavItems({ showOnboarding: true });
-    expect(items.map((i) => i.key)).toEqual([
-      "today",
-      "floor",
-      "settings",
-      "onboarding",
-    ]);
+    expect(items.map((i) => i.key)).toEqual(["today", "floor", "settings", "onboarding"]);
     expect(items[3].route).toBe("/onboarding");
     expect(items[3].labelKey).toBe("nav.onboarding");
   });
 
   it("has no Prenotazioni or Calendario entry", () => {
-    const keys = getNavItems({ showOnboarding: true }).map(
-      (i) => `${i.key}${i.route}`,
-    );
-    expect(keys.join()).not.toMatch(
-      /reservation|calendar|prenotaz|calendario/i,
-    );
+    const keys = getNavItems({ showOnboarding: true }).map((i) => `${i.key}${i.route}`);
+    expect(keys.join()).not.toMatch(/reservation|calendar|prenotaz|calendario/i);
   });
 
-  it("gives every entry a valid MaterialIcons glyph", () => {
+  it("gives every entry a glyph of the Material Symbols Outlined map", () => {
     for (const item of getNavItems({ showOnboarding: true })) {
-      expect(Object.keys(MaterialIcons.glyphMap)).toContain(item.icon);
+      expect(Object.keys(glyphMap)).toContain(item.icon);
     }
+  });
+
+  it("uses the Material Symbols (snake case) names", () => {
+    expect(getNavItems({ showOnboarding: true }).map((i) => i.icon)).toEqual([
+      "today",
+      "table_restaurant",
+      "settings",
+      "checklist",
+    ]);
+  });
+});
+
+describe("shell sources", () => {
+  // ADR 004 point 4 (amended 2026-12-03): no MaterialIcons left in the shell.
+  it.each(["navItems.ts", "TabBar.tsx", "Sidebar.tsx"])("%s does not use MaterialIcons", (file) => {
+    const source = fs.readFileSync(path.join(__dirname, file), "utf8");
+    expect(source).not.toMatch(/MaterialIcons/);
+  });
+
+  it.each(["TabBar.tsx", "Sidebar.tsx"])("%s renders the Icon wrapper", (file) => {
+    const source = fs.readFileSync(path.join(__dirname, file), "utf8");
+    expect(source).toMatch(/from ['"]\.\/Icon['"]/);
   });
 });
 

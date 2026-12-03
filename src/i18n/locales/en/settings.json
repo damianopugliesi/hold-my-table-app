@@ -1,7 +1,125 @@
 {
-  "index": { "title": "Settings" },
-  "restaurant": { "title": "Restaurant" },
-  "rules": { "title": "Booking rules" },
-  "hours": { "title": "Hours and closures" },
-  "account": { "title": "Account" }
+  "index": {
+    "title": "Settings",
+    "rows": {
+      "restaurant": "Restaurant",
+      "rules": "Booking rules",
+      "hours": "Hours and closures",
+      "floor": "Floor",
+      "account": "Account"
+    }
+  },
+  "restaurant": {
+    "emptyValue": "–",
+    "title": "Restaurant",
+    "form": {
+      "name": "Restaurant name",
+      "phone": "Phone",
+      "addressLine": "Address",
+      "city": "City",
+      "postalCode": "Postal code"
+    },
+    "actions": {
+      "save": "Save changes",
+      "cancel": "Cancel"
+    },
+    "saved": "Changes saved",
+    "errors": {
+      "nameRequired": "Enter the restaurant name.",
+      "nameTooLong": "The name can have at most 120 characters.",
+      "phoneRequired": "Enter the phone number.",
+      "phoneInvalid": "Use the international format, for example +39 02 1234 5678.",
+      "addressLineRequired": "Enter the address.",
+      "addressLineTooLong": "The address can have at most 200 characters.",
+      "cityRequired": "Enter the city.",
+      "cityTooLong": "The city can have at most 100 characters.",
+      "postalCodeRequired": "Enter the postal code.",
+      "postalCodeTooLong": "The postal code can have at most 20 characters."
+    }
+  },
+  "rules": {
+    "title": "Booking rules",
+    "confirmation": {
+      "title": "Confirmation",
+      "label": "How bookings are confirmed",
+      "options": {
+        "AUTO": "Automatic",
+        "MANUAL": "Manual"
+      }
+    },
+    "actions": {
+      "save": "Save changes",
+      "cancel": "Cancel"
+    },
+    "unsaved": "Unsaved changes",
+    "saved": "Changes saved"
+  },
+  "hours": {
+    "title": "Hours and closures",
+    "add": "Add shift",
+    "closed": "Closed",
+    "empty": {
+      "title": "No shifts"
+    },
+    "saved": "Shift saved",
+    "deleted": "Shift deleted",
+    "shift": {
+      "edit": "Edit",
+      "every": "every {{minutes}} min",
+      "afterMidnight": "ends after midnight",
+      "inactive": "Inactive"
+    },
+    "mode": {
+      "ROLLING": "Rolling times",
+      "FIXED": "Fixed times"
+    },
+    "form": {
+      "createTitle": "New shift",
+      "editTitle": "Edit shift",
+      "name": "Shift name",
+      "days": "Days",
+      "start": "Start (HH:mm)",
+      "lastSeating": "Last seating (HH:mm)",
+      "mode": "Type of times",
+      "interval": "Interval between times",
+      "intervalOption": "{{minutes}} min",
+      "seatings": "Seating times",
+      "seatingInput": "New time (HH:mm)",
+      "addSeating": "Add time",
+      "removeSeating": "Remove {{time}}",
+      "duration": "Table duration in minutes (optional)",
+      "maxCovers": "Maximum covers (optional)",
+      "area": "Area",
+      "allAreas": "Whole venue",
+      "active": "Shift active",
+      "save": "Save",
+      "cancel": "Cancel",
+      "delete": "Delete shift",
+      "partialFailure": "Shifts created for: {{created}}. Not created for: {{failed}}.",
+      "allFailed": "Shifts not created for: {{failed}}."
+    },
+    "delete": {
+      "title": "Delete shift",
+      "confirm": "Delete for good",
+      "message": "Delete the shift {{name}}? This cannot be undone."
+    },
+    "errors": {
+      "SHIFT_OVERLAP": "The shift overlaps another shift on the same day.",
+      "SEATINGS_OVERLAP": "The seating times are too close for the table duration.",
+      "nameRequired": "Enter the shift name.",
+      "nameTooLong": "The name can have at most 40 characters.",
+      "daysRequired": "Choose at least one day.",
+      "startInvalid": "Use the 24-hour format HH:mm, for example 19:00.",
+      "lastSeatingInvalid": "Use the 24-hour format HH:mm, for example 21:30.",
+      "intervalInvalid": "Choose an interval of 15, 30 or 45 minutes.",
+      "seatingsRequired": "Add at least one seating time.",
+      "seatingInvalid": "Use the 24-hour format HH:mm, for example 19:00.",
+      "seatingsDuplicate": "Each time can appear only once.",
+      "durationInvalid": "The duration must be between 15 and 720 minutes.",
+      "maxCoversInvalid": "Enter a whole number of at least 1."
+    }
+  },
+  "account": {
+    "title": "Account"
+  }
 }

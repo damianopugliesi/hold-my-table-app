@@ -42,13 +42,7 @@
  */
 import { QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react-native";
-import {
-  act,
-  fireEvent,
-  renderRouter,
-  screen,
-  within,
-} from "expo-router/testing-library";
+import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
 import { router as expoRouter } from "expo-router";
 import { HttpResponse, http } from "msw";
 import { StrictMode, type ReactNode } from "react";
@@ -87,12 +81,8 @@ const VERIFY_URL = "http://localhost:8080/api/v1/manager/auth/verify-email";
 const ME_URL = "http://localhost:8080/api/v1/manager/me";
 const TOKEN = "tok-secret-abc123";
 
-const translate = i18n.t as unknown as (
-  key: string,
-  options?: Record<string, unknown>,
-) => string;
-const t = (key: string, options?: Record<string, unknown>) =>
-  translate(`auth:${key}`, options);
+const translate = i18n.t as unknown as (key: string, options?: Record<string, unknown>) => string;
+const t = (key: string, options?: Record<string, unknown>) => translate(`auth:${key}`, options);
 
 const baseRoutes = {
   _layout: RootLayout,
@@ -119,10 +109,8 @@ function mockPost(
   );
   return calls;
 }
-const mockVerify = (
-  resolver: () => Response | Promise<Response> = noContent,
-  calls: Body[] = [],
-) => mockPost(VERIFY_URL, resolver, calls);
+const mockVerify = (resolver: () => Response | Promise<Response> = noContent, calls: Body[] = []) =>
+  mockPost(VERIFY_URL, resolver, calls);
 
 let router: Awaited<ReturnType<typeof renderRouter>>;
 
@@ -135,10 +123,9 @@ async function open(
 ) {
   if (options.signedIn) mockRefreshSignedIn();
   else mockRefreshSignedOut();
-  router = await renderRouter(
-    (options.routes ?? baseRoutes) as typeof baseRoutes,
-    { initialUrl: url },
-  );
+  router = await renderRouter((options.routes ?? baseRoutes) as typeof baseRoutes, {
+    initialUrl: url,
+  });
   await sessionReady();
 }
 
@@ -202,14 +189,10 @@ describe("VerifyEmailScreen strings", () => {
   it("it and en have the same verifyEmail keys (resend included)", () => {
     const flat = (o: object, p = ""): string[] =>
       Object.entries(o).flatMap(([k, v]) =>
-        typeof v === "object" && v !== null
-          ? flat(v, `${p}${k}.`)
-          : [`${p}${k}`],
+        typeof v === "object" && v !== null ? flat(v, `${p}${k}.`) : [`${p}${k}`],
       );
     expect(flat(enAuth.verifyEmail).length).toBeGreaterThan(5);
-    expect(flat(enAuth.verifyEmail).sort()).toEqual(
-      flat(itAuth.verifyEmail).sort(),
-    );
+    expect(flat(enAuth.verifyEmail).sort()).toEqual(flat(itAuth.verifyEmail).sort());
   });
 
   it("the expired title reads 'Il link è scaduto o già usato' in Italian", () => {
@@ -240,9 +223,7 @@ describe("VerifyEmailScreen with a token", () => {
     await open("/verify-email?token=abc");
 
     const verifying = await screen.findByTestId("verify-email-verifying");
-    expect(
-      within(verifying).getByText(t("verifyEmail.verifying")),
-    ).toBeTruthy();
+    expect(within(verifying).getByText(t("verifyEmail.verifying"))).toBeTruthy();
     expect(screen.queryByTestId("verify-email-missing")).toBeNull();
     release();
 
@@ -252,9 +233,7 @@ describe("VerifyEmailScreen with a token", () => {
         name: t("verifyEmail.verified.title"),
       }),
     ).toBeTruthy();
-    expect(
-      within(verified).getByText(t("verifyEmail.verified.body")),
-    ).toBeTruthy();
+    expect(within(verified).getByText(t("verifyEmail.verified.body"))).toBeTruthy();
     await settle();
     expect(calls).toEqual([{ token: "abc" }]);
     expect(screen.queryByTestId("verify-email-verifying")).toBeNull();
@@ -301,12 +280,8 @@ describe("VerifyEmailScreen with a token", () => {
     await open("/verify-email?token=abc");
     await screen.findByTestId("verify-email-verified");
 
-    expect(
-      screen.queryByRole("link", { name: t("verifyEmail.verified.openLink") }),
-    ).toBeNull();
-    await fireEvent.press(
-      screen.getByRole("link", { name: t("verifyEmail.verified.loginLink") }),
-    );
+    expect(screen.queryByRole("link", { name: t("verifyEmail.verified.openLink") })).toBeNull();
+    await fireEvent.press(screen.getByRole("link", { name: t("verifyEmail.verified.loginLink") }));
     expect(await screen.findByText("Page login")).toBeTruthy();
     expect(screen).toHavePathname("/login");
   });
@@ -317,12 +292,8 @@ describe("VerifyEmailScreen with a token", () => {
     await screen.findByTestId("verify-email-verified");
 
     expect(screen).toHavePathname("/verify-email");
-    expect(
-      screen.queryByRole("link", { name: t("verifyEmail.verified.loginLink") }),
-    ).toBeNull();
-    await fireEvent.press(
-      screen.getByRole("link", { name: t("verifyEmail.verified.openLink") }),
-    );
+    expect(screen.queryByRole("link", { name: t("verifyEmail.verified.loginLink") })).toBeNull();
+    await fireEvent.press(screen.getByRole("link", { name: t("verifyEmail.verified.openLink") }));
     expect(await screen.findByText("Page oggi")).toBeTruthy();
     expect(screen).toHavePathname("/");
   });
@@ -353,16 +324,12 @@ describe("VerifyEmailScreen with a token", () => {
         name: t("verifyEmail.expired.title"),
       }),
     ).toBeTruthy();
-    expect(
-      within(expired).getByText(t("verifyEmail.expired.body")),
-    ).toBeTruthy();
+    expect(within(expired).getByText(t("verifyEmail.expired.body"))).toBeTruthy();
     expect(screen.queryByTestId("verify-email-verified")).toBeNull();
     await waitFor(() => expect(screen).toHaveSearchParams({}));
     expect(screen.getByTestId("verify-email-expired")).toBeTruthy();
 
-    const email = within(expired).getByLabelText(
-      t("verifyEmail.resend.emailLabel"),
-    );
+    const email = within(expired).getByLabelText(t("verifyEmail.resend.emailLabel"));
     await fireEvent.changeText(email, "owner@example.test");
     await fireEvent.press(
       within(expired).getByRole("button", {
@@ -370,9 +337,9 @@ describe("VerifyEmailScreen with a token", () => {
       }),
     );
     expect(
-      await within(
-        screen.getByTestId("resend-verification-confirmation"),
-      ).findByText(t("verifyEmail.resend.resent")),
+      await within(screen.getByTestId("resend-verification-confirmation")).findByText(
+        t("verifyEmail.resend.resent"),
+      ),
     ).toBeTruthy();
     expect(resendCalls).toEqual([{ email: "owner@example.test" }]);
     expect(verifyCalls).toHaveLength(1);
@@ -388,12 +355,8 @@ describe("VerifyEmailScreen with a token", () => {
         name: t("verifyEmail.invalid.title"),
       }),
     ).toBeTruthy();
-    expect(
-      within(invalid).getByText(t("verifyEmail.invalid.body")),
-    ).toBeTruthy();
-    expect(
-      within(invalid).getByLabelText(t("verifyEmail.resend.emailLabel")),
-    ).toBeTruthy();
+    expect(within(invalid).getByText(t("verifyEmail.invalid.body"))).toBeTruthy();
+    expect(within(invalid).getByLabelText(t("verifyEmail.resend.emailLabel"))).toBeTruthy();
     expect(screen.queryByTestId("verify-email-expired")).toBeNull();
     await waitFor(() => expect(screen).toHaveSearchParams({}));
     expect(calls).toHaveLength(1);
@@ -405,9 +368,7 @@ describe("VerifyEmailScreen with a token", () => {
 
     const error = await screen.findByTestId("verify-email-error");
     expect(error.props.accessibilityRole ?? error.props.role).toBe("alert");
-    expect(
-      within(error).getByText(t("verifyEmail.errors.generic")),
-    ).toBeTruthy();
+    expect(within(error).getByText(t("verifyEmail.errors.generic"))).toBeTruthy();
     expect(screen.queryByTestId("verify-email-verified")).toBeNull();
     expect(screen.queryByTestId("verify-email-expired")).toBeNull();
     await waitFor(() => expect(screen).toHaveSearchParams({}));
@@ -420,9 +381,7 @@ describe("VerifyEmailScreen with a token", () => {
 
     const offline = await screen.findByTestId("verify-email-offline");
     expect(offline.props.accessibilityRole ?? offline.props.role).toBe("alert");
-    expect(
-      within(offline).getByText(t("verifyEmail.errors.offline")),
-    ).toBeTruthy();
+    expect(within(offline).getByText(t("verifyEmail.errors.offline"))).toBeTruthy();
     expect(screen.queryByTestId("verify-email-error")).toBeNull();
     await settle();
     expect(calls).toHaveLength(1);
@@ -432,18 +391,14 @@ describe("VerifyEmailScreen with a token", () => {
     mockVerify(() => HttpResponse.error());
     await open("/verify-email?token=abc");
     const offline = await screen.findByTestId("verify-email-offline");
-    expect(
-      within(offline).getByRole("button", { name: t("verifyEmail.retry") }),
-    ).toBeTruthy();
+    expect(within(offline).getByRole("button", { name: t("verifyEmail.retry") })).toBeTruthy();
   });
 
   it("generic error: no retry button", async () => {
     mockVerify(() => problem(500, "INTERNAL_ERROR"));
     await open("/verify-email?token=abc");
     await screen.findByTestId("verify-email-error");
-    expect(
-      screen.queryByRole("button", { name: t("verifyEmail.retry") }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: t("verifyEmail.retry") })).toBeNull();
   });
 
   it("offline, retry, 204: posts the same token once more and shows verified", async () => {
@@ -453,9 +408,7 @@ describe("VerifyEmailScreen with a token", () => {
     await waitFor(() => expect(screen).toHaveSearchParams({}));
 
     mockVerify(noContent, calls);
-    await fireEvent.press(
-      screen.getByRole("button", { name: t("verifyEmail.retry") }),
-    );
+    await fireEvent.press(screen.getByRole("button", { name: t("verifyEmail.retry") }));
 
     expect(await screen.findByTestId("verify-email-verified")).toBeTruthy();
     await settle();
@@ -470,14 +423,10 @@ describe("VerifyEmailScreen with a token", () => {
     await screen.findByTestId("verify-email-offline");
 
     mockVerify(() => problem(410, "TOKEN_EXPIRED"), calls);
-    await fireEvent.press(
-      screen.getByRole("button", { name: t("verifyEmail.retry") }),
-    );
+    await fireEvent.press(screen.getByRole("button", { name: t("verifyEmail.retry") }));
 
     const expired = await screen.findByTestId("verify-email-expired");
-    expect(
-      within(expired).getByLabelText(t("verifyEmail.resend.emailLabel")),
-    ).toBeTruthy();
+    expect(within(expired).getByLabelText(t("verifyEmail.resend.emailLabel"))).toBeTruthy();
     expect(calls).toHaveLength(2);
     expect(screen.queryByTestId("verify-email-offline")).toBeNull();
   });
@@ -487,17 +436,13 @@ describe("VerifyEmailScreen with a token", () => {
     await open("/verify-email?token=abc");
     await screen.findByTestId("verify-email-offline");
 
-    await fireEvent.press(
-      screen.getByRole("button", { name: t("verifyEmail.retry") }),
-    );
+    await fireEvent.press(screen.getByRole("button", { name: t("verifyEmail.retry") }));
     await settle();
     expect(screen.getByTestId("verify-email-offline")).toBeTruthy();
     expect(calls).toHaveLength(2);
 
     mockVerify(noContent, calls);
-    await fireEvent.press(
-      screen.getByRole("button", { name: t("verifyEmail.retry") }),
-    );
+    await fireEvent.press(screen.getByRole("button", { name: t("verifyEmail.retry") }));
     await screen.findByTestId("verify-email-verified");
     expect(calls).toHaveLength(3);
   });
@@ -570,9 +515,7 @@ describe("VerifyEmailScreen without a token", () => {
         name: t("verifyEmail.missing.title"),
       }),
     ).toBeTruthy();
-    expect(
-      within(missing).getByText(t("verifyEmail.missing.body")),
-    ).toBeTruthy();
+    expect(within(missing).getByText(t("verifyEmail.missing.body"))).toBeTruthy();
     expect(screen.queryByTestId("verify-email-verifying")).toBeNull();
     await settle();
     expect(verifyCalls).toEqual([]);
@@ -586,9 +529,9 @@ describe("VerifyEmailScreen without a token", () => {
         name: t("verifyEmail.resend.submit"),
       }),
     );
-    await within(
-      screen.getByTestId("resend-verification-confirmation"),
-    ).findByText(t("verifyEmail.resend.resent"));
+    await within(screen.getByTestId("resend-verification-confirmation")).findByText(
+      t("verifyEmail.resend.resent"),
+    );
     expect(resendCalls).toEqual([{ email: "owner@example.test" }]);
     expect(verifyCalls).toEqual([]);
   });
@@ -658,18 +601,14 @@ describe("a successful verification invalidates ['me']", () => {
     });
 
     await waitFor(() =>
-      expect(screen.getByTestId("me-probe").children.join("")).toBe(
-        "verified:false",
-      ),
+      expect(screen.getByTestId("me-probe").children.join("")).toBe("verified:false"),
     );
     expect(meCalls).toBe(1);
 
     release();
     await screen.findByTestId("verify-email-verified");
     await waitFor(() =>
-      expect(screen.getByTestId("me-probe").children.join("")).toBe(
-        "verified:true",
-      ),
+      expect(screen.getByTestId("me-probe").children.join("")).toBe("verified:true"),
     );
     expect(meCalls).toBe(2);
   });
@@ -692,9 +631,7 @@ describe("a successful verification invalidates ['me']", () => {
     mockVerify(() => problem(410, "TOKEN_EXPIRED"));
     function MeProbe() {
       const { data } = useMe();
-      return (
-        <Text testID="me-probe">{data === undefined ? "none" : "ok"}</Text>
-      );
+      return <Text testID="me-probe">{data === undefined ? "none" : "ok"}</Text>;
     }
     await open("/verify-email?token=abc", {
       signedIn: true,
@@ -750,9 +687,9 @@ describe("useVerifyEmail", () => {
     const attempt = async (resolver: () => Response, kind: string) => {
       mockVerify(resolver);
       await act(async () => {
-        await expect(
-          result.current.mutateAsync({ token: "abc" }),
-        ).rejects.toMatchObject({ failure: { kind } });
+        await expect(result.current.mutateAsync({ token: "abc" })).rejects.toMatchObject({
+          failure: { kind },
+        });
       });
     };
 

@@ -10,7 +10,7 @@
  *
  * Decisions: the sidebar is a 240 px wide column (sizes.sidebarWidth = 240, new token to add to
  * src/theme/tokens.ts). Entries are Pressables with role "link" (navigation, as opposed to the
- * tab bar's "tab"), accessibilityLabel = translated label, visible label, MaterialIcons icon,
+ * tab bar's "tab"), accessibilityLabel = translated label, visible label, Material Symbols icon,
  * accessibilityState { selected } for the active one, minHeight >= sizes.touchTarget,
  * keyboard-focusable. The container has testID "sidebar" and accessibilityRole "navigation",
  * and is NOT `accessible` (it would collapse the links into one screen-reader element).
@@ -18,24 +18,12 @@
 import { fireEvent, screen, within } from "@testing-library/react-native";
 import { StyleSheet, Text } from "react-native";
 
+import glyphMap from "../assets/icons/materialSymbolsOutlined.glyphMap.json";
 import { sizes } from "@/theme";
 
 import { renderWithTheme } from "../test/renderWithTheme";
 import { getNavItems } from "./navItems";
 import { Sidebar } from "./Sidebar";
-
-// The real icon font is not loaded in Jest (glyphs render empty): the icon component is replaced
-// by a Text that exposes its glyph name, so the test can assert which MaterialIcons glyph is used.
-jest.mock("@expo/vector-icons", () => {
-  const { Text } =
-    jest.requireActual<typeof import("react-native")>("react-native");
-  return {
-    ...jest.requireActual("@expo/vector-icons"),
-    MaterialIcons: ({ name }: { name: string }) => (
-      <Text testID="icon">{name}</Text>
-    ),
-  };
-});
 
 function renderSidebar(props: {
   pathname: string;
@@ -57,11 +45,7 @@ describe("Sidebar", () => {
   it("renders Oggi, Sala, Impostazioni as links in order", async () => {
     await renderSidebar({ pathname: "/" });
     const links = screen.getAllByRole("link");
-    expect(links.map((l) => l.props.accessibilityLabel)).toEqual([
-      "Oggi",
-      "Sala",
-      "Impostazioni",
-    ]);
+    expect(links.map((l) => l.props.accessibilityLabel)).toEqual(["Oggi", "Sala", "Impostazioni"]);
     expect(screen.queryByText("Prenotazioni")).toBeNull();
     expect(screen.queryByText("Calendario")).toBeNull();
   });
@@ -81,15 +65,9 @@ describe("Sidebar", () => {
 
   it("marks the active entry as selected, including on nested routes", async () => {
     await renderSidebar({ pathname: "/settings/rules" });
-    expect(
-      screen.getByRole("link", { name: "Impostazioni", selected: true }),
-    ).toBeTruthy();
-    expect(
-      screen.getByRole("link", { name: "Oggi", selected: false }),
-    ).toBeTruthy();
-    expect(
-      screen.getByRole("link", { name: "Sala", selected: false }),
-    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Impostazioni", selected: true })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Oggi", selected: false })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Sala", selected: false })).toBeTruthy();
   });
 
   it("calls onNavigate with the route of the pressed entry", async () => {
@@ -120,18 +98,20 @@ describe("Sidebar", () => {
     expect(screen.queryByText("Mario Rossi")).toBeNull();
   });
 
-  it("uses the MaterialIcons glyph of each item", async () => {
+  it("renders the Material Symbols glyph of each item (icons are hidden from assistive tech)", async () => {
     await renderSidebar({ pathname: "/" });
-    const names = screen.getAllByTestId("icon").map((i) => i.props.children);
-    expect(names).toEqual(getNavItems().map((i) => i.icon));
+    for (const item of getNavItems()) {
+      const glyph = String.fromCodePoint((glyphMap as Record<string, number>)[item.icon]);
+      expect(screen.getAllByText(glyph, { includeHiddenElements: true })).toHaveLength(1);
+    }
   });
 
   it("gives every entry a touch target of at least sizes.touchTarget and keeps it focusable", async () => {
     await renderSidebar({ pathname: "/" });
     for (const link of screen.getAllByRole("link")) {
-      expect(
-        StyleSheet.flatten(link.props.style).minHeight,
-      ).toBeGreaterThanOrEqual(sizes.touchTarget);
+      expect(StyleSheet.flatten(link.props.style).minHeight).toBeGreaterThanOrEqual(
+        sizes.touchTarget,
+      );
       expect(link.props.focusable).not.toBe(false);
     }
   });

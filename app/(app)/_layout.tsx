@@ -1,11 +1,26 @@
-import { Redirect, Stack, useGlobalSearchParams, usePathname } from 'expo-router';
-import { useState } from 'react';
+import { Redirect, Stack, useGlobalSearchParams, usePathname } from "expo-router";
+import { useState } from "react";
 
-import { AppShell } from '@/components/AppShell';
-import { AccountFooter } from '@/features/auth/AccountFooter';
-import { buildLoginHref } from '@/features/auth/nextParam';
-import { UnverifiedEmailBanner } from '@/features/auth/UnverifiedEmailBanner';
-import { useSession } from '@/features/auth/useSession';
+import { AppShell } from "@/components/AppShell";
+import { AccountFooter } from "@/features/auth/AccountFooter";
+import { buildLoginHref } from "@/features/auth/nextParam";
+import { UnverifiedEmailBanner } from "@/features/auth/UnverifiedEmailBanner";
+import { useSession } from "@/features/auth/useSession";
+import { useOnboardingNavigation } from "@/features/onboarding/api";
+
+/** Rendered only with a session: the checklist read must not run while signed out. */
+function SignedInShell() {
+  const pathname = usePathname();
+  const { showOnboardingTab, redirectToOnboarding } = useOnboardingNavigation();
+  // Only the home path is redirected: every other route stays reachable (no hard wall).
+  if (pathname === "/" && redirectToOnboarding) return <Redirect href="/onboarding" />;
+  return (
+    <AppShell showOnboarding={showOnboardingTab} sidebarFooter={<AccountFooter />}>
+      <UnverifiedEmailBanner />
+      <Stack screenOptions={{ headerShown: false }} />
+    </AppShell>
+  );
+}
 
 export default function AppLayout() {
   const { status, signOutReason } = useSession();
@@ -15,14 +30,9 @@ export default function AppLayout() {
   // the href is computed once, on the first signed-out render.
   const [loginHref, setLoginHref] = useState<string | null>(null);
 
-  if (status !== 'signedOut') {
+  if (status !== "signedOut") {
     if (loginHref !== null) setLoginHref(null);
-    return (
-      <AppShell sidebarFooter={<AccountFooter />}>
-        <UnverifiedEmailBanner />
-        <Stack screenOptions={{ headerShown: false }} />
-      </AppShell>
-    );
+    return <SignedInShell />;
   }
 
   if (loginHref === null) {
@@ -33,7 +43,7 @@ export default function AppLayout() {
       }
     }
     const search = query.toString();
-    setLoginHref(buildLoginHref(pathname, search ? `?${search}` : '', signOutReason));
+    setLoginHref(buildLoginHref(pathname, search ? `?${search}` : "", signOutReason));
     return null;
   }
   // The href is built at runtime, so it cannot match the typed routes.

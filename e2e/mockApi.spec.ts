@@ -13,10 +13,7 @@ import { expect, test } from "@playwright/test";
 
 import { API_ORIGIN, installMockApi, MOCK_EMAIL } from "./support/mockApi";
 
-test("aborts and records requests to other origins", async ({
-  page,
-  context,
-}) => {
+test("aborts and records requests to other origins", async ({ page, context }) => {
   const api = await installMockApi(context, { signedIn: false });
   await page.goto("/");
 
@@ -33,16 +30,11 @@ test("aborts and records requests to other origins", async ({
   });
 
   expect(outcome).toBe("aborted");
-  expect(api.externalRequests).toEqual([
-    "POST https://other-origin.example/leak",
-  ]);
+  expect(api.externalRequests).toEqual(["POST https://other-origin.example/leak"]);
   expect(api.unhandled).toEqual([]);
 });
 
-test("does not treat the app or the API origin as external", async ({
-  page,
-  context,
-}) => {
+test("does not treat the app or the API origin as external", async ({ page, context }) => {
   const api = await installMockApi(context, { signedIn: false });
   await page.goto("/");
 
@@ -76,15 +68,11 @@ test("idle() rejects with a clear error when a refresh stays in flight past the 
   await expect.poll(() => api.refreshCalls).toBeGreaterThanOrEqual(1);
 
   const started = Date.now();
-  await expect(api.idle(100, 300)).rejects.toThrow(
-    /idle\(\) timed out after 300 ms/,
-  );
+  await expect(api.idle(100, 300)).rejects.toThrow(/idle\(\) timed out after 300 ms/);
   expect(Date.now() - started).toBeLessThan(2_000);
 });
 
-test("idle() resolves when nothing happens for quietMs", async ({
-  context,
-}) => {
+test("idle() resolves when nothing happens for quietMs", async ({ context }) => {
   const api = await installMockApi(context, { signedIn: false });
   await api.idle(0, 1_000);
 });
@@ -133,33 +121,23 @@ test.describe("logout and /me (task 02-08)", () => {
     await page.goto("/login"); // any page of the app origin, the fetches are same-site CORS
   }
 
-  test("logout clears the refresh cookie and revokes the family", async ({
-    page,
-    context,
-  }) => {
+  test("logout clears the refresh cookie and revokes the family", async ({ page, context }) => {
     const api = await installMockApi(context, { signedIn: true });
     await onAppOrigin(page);
     await api.idle();
-    expect(
-      (await context.cookies()).some((c) => c.name === "refresh_token"),
-    ).toBe(true);
+    expect((await context.cookies()).some((c) => c.name === "refresh_token")).toBe(true);
 
     const answer = await call(page, "POST", LOGOUT);
 
     expect(answer.status).toBe(204);
     expect(api.logoutCalls).toBe(1);
-    expect(
-      (await context.cookies()).some((c) => c.name === "refresh_token"),
-    ).toBe(false);
+    expect((await context.cookies()).some((c) => c.name === "refresh_token")).toBe(false);
     const refreshed = await call(page, "POST", REFRESH);
     expect(refreshed).toMatchObject({ status: 401, code: "UNAUTHORIZED" });
     expect(api.reusedAnswers).toBe(0);
   });
 
-  test("logout with no cookie is still a 204 and is counted", async ({
-    page,
-    context,
-  }) => {
+  test("logout with no cookie is still a 204 and is counted", async ({ page, context }) => {
     const api = await installMockApi(context, { signedIn: false });
     await onAppOrigin(page);
 
@@ -187,10 +165,7 @@ test.describe("logout and /me (task 02-08)", () => {
     expect(api.violations).toEqual(["GET /me without a Bearer token"]);
   });
 
-  test("emailVerified: false is honoured by GET /me", async ({
-    page,
-    context,
-  }) => {
+  test("emailVerified: false is honoured by GET /me", async ({ page, context }) => {
     await installMockApi(context, { signedIn: false, emailVerified: false });
     await onAppOrigin(page);
 

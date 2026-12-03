@@ -1,3 +1,81 @@
 {
-  "title": "Sala"
+  "title": "Sala",
+  "empty": {
+    "title": "Nessuna area configurata",
+    "message": "Crea la prima area (sala, esterno o bancone) per aggiungere i tavoli."
+  },
+  "area": {
+    "add": "Aggiungi area",
+    "menu": "Azioni area",
+    "tableCount": "{{count}} tavoli",
+    "tableCount_one": "{{count}} tavolo",
+    "noTables": "Nessun tavolo in quest'area.",
+    "kind": {
+      "INDOOR": "Sala",
+      "OUTDOOR": "Esterno",
+      "COUNTER": "Bancone"
+    },
+    "form": {
+      "createTitle": "Nuova area",
+      "editTitle": "Modifica area",
+      "name": "Nome",
+      "kind": "Tipo di area",
+      "bookableOnline": "Prenotabile online"
+    },
+    "delete": {
+      "title": "Elimina area",
+      "message": "Eliminare l'area \"{{name}}\"? L'operazione non si può annullare.",
+      "confirm": "Elimina area"
+    }
+  },
+  "table": {
+    "add": "Aggiungi tavolo",
+    "menu": "Azioni tavolo",
+    "seats": "{{min}}–{{max}} posti",
+    "counterSeats": "{{seats}} posti",
+    "maxPerParty": "max {{max}} per gruppo",
+    "inactive": "Non attivo",
+    "kind": {
+      "TABLE": "Tavolo",
+      "COUNTER": "Bancone condiviso"
+    },
+    "form": {
+      "createTitle": "Nuovo tavolo",
+      "editTitle": "Modifica tavolo",
+      "area": "Area",
+      "label": "Etichetta",
+      "kind": "Tipo",
+      "minSeats": "Posti min",
+      "maxSeats": "Posti max",
+      "maxPartySize": "Max persone per gruppo",
+      "active": "Attivo",
+      "forceApply": "Applica comunque"
+    },
+    "delete": {
+      "title": "Elimina tavolo",
+      "message": "Eliminare il tavolo \"{{label}}\"? L'operazione non si può annullare.",
+      "confirm": "Elimina tavolo"
+    }
+  },
+  "menu": {
+    "edit": "Modifica",
+    "delete": "Elimina"
+  },
+  "form": {
+    "save": "Salva",
+    "cancel": "Annulla"
+  },
+  "status": {
+    "saved": "Modifiche salvate.",
+    "deleted": "Elemento eliminato."
+  },
+  "errors": {
+    "required": "Campo obbligatorio",
+    "tooLong": "Massimo {{max}} caratteri",
+    "seatsRange": "Inserisci un numero intero da 1 a 200",
+    "partyRange": "Inserisci un numero intero da 1",
+    "minGreaterThanMax": "I posti minimi non possono superare i massimi",
+    "AREA_IN_USE": "L'area ha ancora tavoli o turni: eliminali o spostali prima di eliminare l'area.",
+    "TABLE_HAS_FUTURE_RESERVATIONS": "Il tavolo ha prenotazioni future: la modifica o l'eliminazione le coinvolge."
+  }
 }

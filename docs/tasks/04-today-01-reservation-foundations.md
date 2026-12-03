@@ -2,7 +2,7 @@
 
 - Chapter: 04-today
 - Owner: test-engineer (tests first, and the shared helper file), then frontend-dev
-- Status: todo
+- Status: done (frontend-dev; awaiting review)
 - Design: status chips in `stitch_design/oggi_*` (all four Oggi files); `docs/design/tokens.md`
   "Reservation status colors" and "Status → chip mapping"
 - Patterns to reuse: `Icon`, theme tokens through `useTheme()`, the online subscription already
@@ -59,7 +59,7 @@ None (helpers only mock `GET /dashboard/today`, `GET /reservations`,
 
 ## Backend check
 
-None (no API call). The status table is the contract's `applyReservationAction` table.
+Not applicable: no endpoint (no API call; cloud session, local backend not reachable anyway). The status table is the contract's `applyReservationAction` table.
 
 ## Out of scope
 

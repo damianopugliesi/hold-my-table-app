@@ -9,8 +9,10 @@
  *  - each screen renders <PlaceholderScreen title={t(...)}/> (header role) with the Italian title.
  *  - (auth) routes render without AppShell; (app) routes render inside it (testIDs "tab-bar" on a
  *    phone, "sidebar" on a desktop).
- *  - the detail placeholder shows only its title; the `code` param is verified through the
- *    router state (getSearchParams), so the dynamic segment must be named [code].
+ *  - "/reservations/K7M2QX" is the real ReservationDetailScreen (task 04-04): checked in its own
+ *    block with the search and setup handlers, by testID (`reservation-detail` or
+ *    `reservation-not-found`), no title asserted. The `code` param is verified through the router
+ *    state (getSearchParams), so the dynamic segment must be named [code].
  *  - "/" is the real TodayScreen (task 04-03, testID "today-screen"), checked in its own block with
  *    the dashboard and setup handlers; it is not a placeholder any more.
  *  - phase 2 paths (e.g. /calendar) fall into app/+not-found.tsx.
@@ -25,7 +27,7 @@ import {
   mockRefreshSignedOut,
   sessionReady,
 } from "@/test/sessionHandlers";
-import { mockDashboard } from "@/test/reservationHandlers";
+import { mockDashboard, mockReservationSearch, reservationItem } from "@/test/reservationHandlers";
 import { mockSetupApi } from "@/test/setupHandlers";
 import { setWidth } from "@/test/viewport";
 
@@ -42,7 +44,6 @@ const authRoutes: [string, string][] = [
 
 const appRoutes: [string, string][] = [
   ["/reservations/new", "Nuova prenotazione"],
-  ["/reservations/K7M2QX", "Dettaglio prenotazione"],
   ["/settings/account", "Account"],
 ];
 
@@ -175,12 +176,46 @@ describe("phase 1 routes", () => {
     });
   });
 
-  it("passes code = K7M2QX to the detail route", async () => {
-    const router = await renderRouter("./app", {
-      initialUrl: "/reservations/K7M2QX",
+  // Task 04-04: the detail route is the real ReservationDetailScreen, no longer a placeholder.
+  describe("/reservations/K7M2QX (detail screen)", () => {
+    const url = "/reservations/K7M2QX";
+
+    beforeEach(() => {
+      mockSetupApi();
+      mockReservationSearch(() => ({ items: [reservationItem({ code: "K7M2QX" })] }));
     });
-    await sessionReady();
-    expect(router.getSearchParams()).toMatchObject({ code: "K7M2QX" });
+
+    it("renders the detail inside the tab bar shell on a phone", async () => {
+      await renderRouter("./app", { initialUrl: url });
+      await sessionReady();
+      expect(await screen.findByTestId("reservation-detail")).toBeTruthy();
+      expect(screen.getByTestId("tab-bar")).toBeTruthy();
+      expect(screen.getByTestId("app-shell-content")).toBeTruthy();
+    });
+
+    it("renders the detail inside the sidebar shell on a desktop", async () => {
+      await setWidth(1280);
+      await renderRouter("./app", { initialUrl: url });
+      await sessionReady();
+      expect(await screen.findByTestId("reservation-detail")).toBeTruthy();
+      expect(screen.getByTestId("sidebar")).toBeTruthy();
+      expect(screen.queryByTestId("tab-bar")).toBeNull();
+    });
+
+    it("renders the not-found state inside the shell when no reservation has the code", async () => {
+      mockReservationSearch(() => ({ items: [] }));
+      await renderRouter("./app", { initialUrl: url });
+      await sessionReady();
+      expect(await screen.findByTestId("reservation-not-found")).toBeTruthy();
+      expect(screen.getByTestId("app-shell-content")).toBeTruthy();
+    });
+
+    it("passes code = K7M2QX to the detail route", async () => {
+      const router = await renderRouter("./app", { initialUrl: url });
+      await sessionReady();
+      expect(await screen.findByTestId("reservation-detail")).toBeTruthy();
+      expect(router.getSearchParams()).toMatchObject({ code: "K7M2QX" });
+    });
   });
 
   it("shows not-found for a phase 2 path", async () => {

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { ViewProps, ViewStyle } from "react-native";
 import { useTranslation } from "react-i18next";
 
@@ -32,6 +32,9 @@ const webDocument = () =>
 /**
  * Edit form container, mounted only while open: bottom sheet below 1024 px, centred dialog from
  * 1024 px. Scrim, close button and Esc close it; focus moves in and returns to the opener.
+ * Rendered in a transparent `Modal`, so it covers the whole app (tab bar included) on every
+ * platform; on the web react-native-web portals it to `body` (a sheet inside the screen would
+ * be trapped in that screen's stacking context and the tab bar would paint over it).
  */
 export function FormSheet({ title, onClose, actions, children }: Props) {
   const { t } = useTranslation("common", { i18n });
@@ -120,40 +123,50 @@ export function FormSheet({ title, onClose, actions, children }: Props) {
     : {};
 
   return (
-    <View testID="form-sheet" accessibilityViewIsModal style={styles.root}>
-      <Pressable
-        testID="form-sheet-scrim"
-        accessible={false}
-        onPress={onClose}
-        style={styles.scrim}
-      />
-      <View
-        testID={dialog ? "form-sheet-dialog" : "form-sheet-bottom"}
-        ref={(node) => {
-          panelRef.current = node as unknown as Focusable | null;
-        }}
-        accessibilityLabel={title}
-        style={styles.panel}
-        {...(panelWeb as ViewProps)}
-      >
-        <View style={styles.header}>
-          <Text accessibilityRole="header" style={styles.title}>
-            {title}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("sheet.close")}
-            onPress={onClose}
-            style={styles.close}
-          >
-            <Icon name="close" color={colors.onSurfaceVariant} />
-          </Pressable>
+    // Web: Esc is handled by the keydown listener above; react-native-web's Modal also closes on
+    // keyup Esc through onRequestClose, which would be a second close, so only native gets it
+    // (Android back button).
+    <Modal
+      transparent
+      animationType="none"
+      onRequestClose={isWeb ? undefined : onClose}
+      supportedOrientations={["portrait", "landscape"]}
+    >
+      <View testID="form-sheet" accessibilityViewIsModal style={styles.root}>
+        <Pressable
+          testID="form-sheet-scrim"
+          accessible={false}
+          onPress={onClose}
+          style={styles.scrim}
+        />
+        <View
+          testID={dialog ? "form-sheet-dialog" : "form-sheet-bottom"}
+          ref={(node) => {
+            panelRef.current = node as unknown as Focusable | null;
+          }}
+          accessibilityLabel={title}
+          style={styles.panel}
+          {...(panelWeb as ViewProps)}
+        >
+          <View style={styles.header}>
+            <Text accessibilityRole="header" style={styles.title}>
+              {title}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("sheet.close")}
+              onPress={onClose}
+              style={styles.close}
+            >
+              <Icon name="close" color={colors.onSurfaceVariant} />
+            </Pressable>
+          </View>
+          <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+            {children}
+          </ScrollView>
+          {actions === undefined ? null : <View style={styles.actions}>{actions}</View>}
         </View>
-        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          {children}
-        </ScrollView>
-        {actions === undefined ? null : <View style={styles.actions}>{actions}</View>}
       </View>
-    </View>
+    </Modal>
   );
 }

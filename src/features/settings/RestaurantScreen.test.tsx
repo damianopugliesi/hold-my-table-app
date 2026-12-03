@@ -660,6 +660,17 @@ describe("RestaurantScreen read-only", () => {
     expect(putsOf(api)).toHaveLength(0);
   });
 
+  it("shows the i18n empty placeholder for an empty value", async () => {
+    mockSetupApi({
+      restaurant: { ...restaurantFixture, phone: null, addressLine: null, city: null, postalCode: null },
+    });
+    await open({ roles: "MANAGER" });
+    expect(await screen.findByText(restaurantFixture.name ?? "")).toBeOnTheScreen();
+    expect(t("settings:restaurant.emptyValue").trim()).not.toBe("");
+    expect(t("settings:restaurant.emptyValue")).not.toBe("settings:restaurant.emptyValue");
+    expect(screen.getAllByText(t("settings:restaurant.emptyValue"))).toHaveLength(4);
+  });
+
   it("a MANAGER of the restaurant in use (several memberships) is read-only", async () => {
     mockSetupApi({ restaurant: { ...restaurantFixture, id: OTHER_RESTAURANT_ID } });
     await open({ roles: ["OWNER", "MANAGER"] });

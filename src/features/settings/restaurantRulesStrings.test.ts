@@ -17,6 +17,7 @@ const KEYS = [
   "restaurant.actions.save",
   "restaurant.actions.cancel",
   "restaurant.saved",
+  "restaurant.emptyValue",
   "restaurant.errors.nameRequired",
   "restaurant.errors.nameTooLong",
   "restaurant.errors.phoneRequired",

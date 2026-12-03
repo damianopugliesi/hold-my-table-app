@@ -11,10 +11,10 @@
  *  - `/layout` (and any path other than `/`) is not redirected while unpublished.
  *  - A published restaurant stays on `/` and shows no Onboarding entry.
  */
-import common from "../src/i18n/locales/it/common.json";
-import { MOCK_EMAIL, MOCK_PASSWORD, MOCK_RESTAURANT_NAME } from "./support/mockApi";
 import auth from "../src/i18n/locales/it/auth.json";
+import common from "../src/i18n/locales/it/common.json";
 import { expect, test } from "./support/fixtures";
+import { MOCK_EMAIL, MOCK_PASSWORD, MOCK_RESTAURANT_NAME } from "./support/mockApi";
 
 const login = auth.login as unknown as Record<string, string>;
 

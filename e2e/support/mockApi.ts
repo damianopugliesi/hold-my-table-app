@@ -43,6 +43,15 @@
  *    `ONBOARDING_INCOMPLETE`). `GET /areas` and `GET /tables` answer `[]` (the floor screen of
  *    task 03-06 reads them, `session.spec.ts` opens `/layout`). Both `GET /me` and the checklist
  *    need a Bearer token like `/me`. `/me` now has ONE OWNER membership (`MOCK_RESTAURANT_NAME`).
+ *  - `POST /areas` (task 03-13, the area sheet of /layout): 201 `AreaView` built from the body
+ *    (`AreaResponse` in docs/api-contract/openapi.yaml: id, name, kind, bookableOnline, sortOrder,
+ *    version; defaults `bookableOnline: true`, `sortOrder: 0`, `version: 0`). Every call is
+ *    counted in `areaCreateCalls`. After a create, `GET /areas` returns the created areas (so a
+ *    refetch shows them); before any create it stays `[]`, so existing specs are unchanged.
+ *  - `GET` and `PUT /restaurant/booking-settings` (task 03-13, the Regole screen reads and saves
+ *    them; the contract has PUT, no PATCH): `BookingSettingsResponse` with `confirmationMode:
+ *    'AUTO'` and the other required fields at fixed values. PUT stores the sent
+ *    `confirmationMode`, bumps `version` and answers the new body. Both need a Bearer token.
  *  - Any other request to the API origin is answered 501 and recorded in `unhandled`
  *    ("METHOD url"). The fixture in ./fixtures.ts fails the test if `unhandled` or
  *    `violations` is not empty, so an endpoint the app starts calling is never silently
@@ -113,6 +122,8 @@ export type MockApi = {
   readonly onboardingCalls: number;
   /** POST /restaurant/publish calls seen in this test. */
   readonly publishCalls: number;
+  /** POST /areas calls seen in this test. */
+  readonly areaCreateCalls: number;
   /** JSON bodies of every accepted POST /auth/register (201). */
   readonly registerBodies: readonly Record<string, unknown>[];
   /** JSON bodies of every POST /auth/verify-email/resend. */
@@ -201,6 +212,26 @@ export async function installMockApi(
   let meCalls = 0;
   let onboardingCalls = 0;
   let publishCalls = 0;
+  let areaCreateCalls = 0;
+  const areas: Record<string, unknown>[] = [];
+  const bookingSettings = {
+    confirmationMode: "AUTO",
+    defaultDurationMin: 90,
+    minPartySize: 1,
+    maxPartySize: 10,
+    bookingWindowDays: 60,
+    minAdvanceMin: 60,
+    cancelCutoffMin: 120,
+    pendingTtlMin: 30,
+    reminderChannels: ["EMAIL"],
+    reminderOffsetsMin: [1440],
+    paymentPolicy: "NONE",
+    noShowFeeCents: null,
+    noShowFeeCurrency: "EUR",
+    guaranteeMinPartySize: 6,
+    cardHoldMin: 15,
+    version: 1,
+  };
   let published = options.published ?? true;
   const emailVerifiedNow = () => options.emailVerified ?? true;
   const onboardingBody = () => {
@@ -429,7 +460,12 @@ export async function installMockApi(
           `${API_PREFIX}/areas`,
           `${API_PREFIX}/tables`,
         ].includes(path)) ||
-      (method === "POST" && path === `${API_PREFIX}/restaurant/publish`)
+      (method === "POST" &&
+        [`${API_PREFIX}/restaurant/publish`, `${API_PREFIX}/areas`].includes(path)) ||
+      [
+        ["GET", `${API_PREFIX}/restaurant/booking-settings`],
+        ["PUT", `${API_PREFIX}/restaurant/booking-settings`],
+      ].some(([m, p]) => m === method && p === path)
     ) {
       if (!(headers.authorization ?? "").startsWith("Bearer ")) {
         violations.push(`${method} ${path} without a Bearer token`);
@@ -442,7 +478,36 @@ export async function installMockApi(
           headers: { ...CORS_HEADERS, "content-type": "application/json" },
           body: JSON.stringify(body),
         });
-      if (path.endsWith("/areas") || path.endsWith("/tables")) {
+      if (path.endsWith("/restaurant/booking-settings")) {
+        if (method === "PUT") {
+          const sent = request.postDataJSON() as { confirmationMode?: string };
+          bookingSettings.confirmationMode =
+            sent.confirmationMode ?? bookingSettings.confirmationMode;
+          bookingSettings.version += 1;
+        }
+        await json(200, bookingSettings);
+        return;
+      }
+      if (method === "POST" && path.endsWith("/areas")) {
+        areaCreateCalls += 1;
+        const sent = request.postDataJSON() as Record<string, unknown>;
+        const area = {
+          id: `33333333-3333-4333-8333-${String(areas.length + 1).padStart(12, "0")}`,
+          name: sent.name,
+          kind: sent.kind,
+          bookableOnline: sent.bookableOnline ?? true,
+          sortOrder: sent.sortOrder ?? 0,
+          version: 0,
+        };
+        areas.push(area);
+        await json(201, area);
+        return;
+      }
+      if (path.endsWith("/areas")) {
+        await json(200, areas);
+        return;
+      }
+      if (path.endsWith("/tables")) {
         await json(200, []);
         return;
       }
@@ -545,6 +610,9 @@ export async function installMockApi(
     },
     get publishCalls() {
       return publishCalls;
+    },
+    get areaCreateCalls() {
+      return areaCreateCalls;
     },
     issuedAccessTokens,
     registerBodies,

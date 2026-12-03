@@ -22,21 +22,12 @@ import {
   registerSchema,
   type RegisterValues,
 } from "./registerSchema";
-import {
-  isVerificationError,
-  useRegister,
-  useResendVerification,
-} from "./verificationApi";
+import { useResendVerificationFlow } from "./useResendVerificationFlow";
+import { isVerificationError, useRegister } from "./verificationApi";
 
 type FieldName = keyof RegisterValues;
 type FieldErrors = Partial<Record<FieldName, string>>;
 type FailureKind = "offline" | "generic";
-
-function failureKind(error: unknown): FailureKind {
-  return isVerificationError(error) && error.failure.kind === "offline"
-    ? "offline"
-    : "generic";
-}
 
 /** Sign-up form (spec screen 2); after a 201 it asks the user to check the inbox. */
 export function RegisterScreen() {
@@ -44,7 +35,7 @@ export function RegisterScreen() {
   const { colors, typography, spacing, sizes, radii } = useTheme();
   const expanded = useBreakpoint() === "expanded";
   const register = useRegister();
-  const resend = useResendVerification();
+  const resend = useResendVerificationFlow();
 
   const [showPassword, setShowPassword] = useState(false);
   const [formFailure, setFormFailure] = useState<
@@ -53,13 +44,9 @@ export function RegisterScreen() {
   const [serverErrors, setServerErrors] = useState<FieldErrors>({});
   // Kept in component state only: the e-mail never goes in the URL.
   const [sentTo, setSentTo] = useState<string | null>(null);
-  const [resent, setResent] = useState(false);
-  const [resendFailure, setResendFailure] = useState<FailureKind | null>(null);
   const formCooldown = useCooldown();
-  const resendCooldown = useCooldown();
-  // The refs guard synchronously: `isPending` only updates after React re-renders.
+  // Synchronous guard: `isPending` only updates after React re-renders.
   const inFlight = useRef(false);
-  const resendInFlight = useRef(false);
   const emailRef = useRef<ElementRef<typeof TextInput>>(null);
   const passwordRef = useRef<ElementRef<typeof TextInput>>(null);
   const restaurantRef = useRef<ElementRef<typeof TextInput>>(null);
@@ -75,7 +62,7 @@ export function RegisterScreen() {
   });
 
   const blocked = register.isPending || formCooldown.active;
-  const resendBlocked = resend.isPending || resendCooldown.active;
+  const { cooldown: resendCooldown, blocked: resendBlocked } = resend;
 
   const onValid = (values: RegisterValues) => {
     if (blocked || inFlight.current) return;
@@ -120,27 +107,7 @@ export function RegisterScreen() {
   const submit = () => handleSubmit(onValid)();
 
   const onResend = () => {
-    if (sentTo === null || resendBlocked || resendInFlight.current) return;
-    resendInFlight.current = true;
-    setResent(false);
-    setResendFailure(null);
-    resend.mutate(
-      { email: sentTo },
-      {
-        onSettled: () => {
-          resendInFlight.current = false;
-        },
-        onSuccess: () => setResent(true),
-        onError: (error) => {
-          if (
-            isVerificationError(error) &&
-            error.failure.kind === "rateLimited"
-          )
-            resendCooldown.start(error.failure.retryAfterSeconds);
-          else setResendFailure(failureKind(error));
-        },
-      },
-    );
+    if (sentTo !== null) resend.resend(sentTo);
   };
 
   const fieldMessage = (message: string | undefined) => {
@@ -170,8 +137,8 @@ export function RegisterScreen() {
   const resendError =
     resendCooldown.initial !== null
       ? t("register.errors.rateLimited", { seconds: resendCooldown.initial })
-      : resendFailure !== null
-        ? t(`register.errors.${resendFailure}`)
+      : resend.failure !== null
+        ? t(`register.errors.${resend.failure}`)
         : undefined;
 
   const styles = StyleSheet.create({
@@ -379,13 +346,17 @@ export function RegisterScreen() {
                 </Text>
               </View>
 
-              {resent ? (
-                <View accessibilityLiveRegion="polite">
+              {/* Always mounted and empty until success: a live region created already filled may not be announced. */}
+              <View
+                testID="register-resend-status"
+                accessibilityLiveRegion="polite"
+              >
+                {resend.sent ? (
                   <Text style={styles.confirmation}>
                     {t("register.success.resent")}
                   </Text>
-                </View>
-              ) : null}
+                ) : null}
+              </View>
 
               {resendError ? (
                 <View

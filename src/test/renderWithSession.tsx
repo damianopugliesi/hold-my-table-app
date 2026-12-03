@@ -3,7 +3,8 @@
  * with the silent refresh and `GET /me` answered (role per `roles`, see `mockMeWithRole`). Setup
  * screens that call `useRole` need exactly this. Call `mockSetupApi` for the endpoints the screen
  * reads. `meGate` holds the `GET /me` answer back until the promise resolves (loading role).
- * The QueryClient does not retry and never garbage-collects (no timer left after unmount).
+ * The QueryClient does not retry and never garbage-collects queries or mutations (a mutation's
+ * default 5 minute gc timer would keep the Jest worker from exiting).
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
@@ -36,7 +37,7 @@ export async function renderWithSession(
   const client = new QueryClient({
     defaultOptions: {
       queries: { retry: false, gcTime: Infinity },
-      mutations: { retry: false },
+      mutations: { retry: false, gcTime: Infinity },
     },
   });
   const view = await renderWithTheme(

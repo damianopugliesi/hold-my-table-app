@@ -10,7 +10,7 @@ export function createQueryWrapper() {
   const client = new QueryClient({
     defaultOptions: {
       queries: { retry: false, gcTime: Infinity },
-      mutations: { retry: false },
+      mutations: { retry: false, gcTime: Infinity },
     },
   });
   const Wrapper = ({ children }: { children: ReactNode }) => (

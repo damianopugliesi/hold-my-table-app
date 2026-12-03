@@ -6,9 +6,9 @@
   "scripts": {
     "start": "expo start",
     "web": "expo start --web --port 5173",
-    "lint": "eslint .",
+    "lint": "eslint . && npm run format:check",
     "typecheck": "tsc --noEmit",
-    "test": "jest",
+    "test": "bash scripts/test.sh",
     "api:generate": "openapi-typescript docs/api-contract/openapi.yaml -o src/api/schema.d.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

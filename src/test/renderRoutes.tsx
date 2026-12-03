@@ -50,7 +50,7 @@ export async function renderRoutesWithSession(
   const client = new QueryClient({
     defaultOptions: {
       queries: { retry: false, gcTime: Infinity },
-      mutations: { retry: false },
+      mutations: { retry: false, gcTime: Infinity },
     },
   });
   function TestRoot() {

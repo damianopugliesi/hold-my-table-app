@@ -26,7 +26,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - name: Shellcheck the test wrapper
+        run: shellcheck scripts/test.sh
       - run: npm run typecheck
+      # scripts/test.sh fails when Jest reports a worker that did not exit gracefully.
       - run: npm test
       - run: npm audit --audit-level=high
       - name: Regenerate the API types and check they are committed

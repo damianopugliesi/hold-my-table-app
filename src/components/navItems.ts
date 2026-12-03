@@ -1,4 +1,4 @@
-import type { MaterialIcons } from '@expo/vector-icons';
+import type { IconName } from './Icon';
 
 export type NavItemKey = 'today' | 'floor' | 'settings' | 'onboarding';
 
@@ -7,12 +7,12 @@ export type NavItem = {
   route: '/' | '/layout' | '/settings' | '/onboarding';
   // Namespace common
   labelKey: 'nav.today' | 'nav.floor' | 'nav.settings' | 'nav.onboarding';
-  icon: keyof typeof MaterialIcons.glyphMap;
+  icon: IconName;
 };
 
 const PHASE_1_ITEMS: NavItem[] = [
   { key: 'today', route: '/', labelKey: 'nav.today', icon: 'today' },
-  { key: 'floor', route: '/layout', labelKey: 'nav.floor', icon: 'table-restaurant' },
+  { key: 'floor', route: '/layout', labelKey: 'nav.floor', icon: 'table_restaurant' },
   { key: 'settings', route: '/settings', labelKey: 'nav.settings', icon: 'settings' },
 ];
 

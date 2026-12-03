@@ -12,7 +12,7 @@
  *    accessible View would collapse the tabs into one screen-reader element); every entry is a Pressable with role "tab",
  *    accessibilityLabel = translated label (common:nav.*), visible label text, and
  *    accessibilityState { selected } (true only for the active entry).
- *  - each entry shows a MaterialIcons icon named item.icon.
+ *  - each entry shows a Material Symbols icon named item.icon.
  *  - each entry has minHeight >= sizes.touchTarget and minWidth >= sizes.touchTarget
  *    (a Pressable is keyboard-focusable on web; `focusable` must not be false).
  *  - bottom padding honours the safe-area inset (react-native-safe-area-context).
@@ -21,24 +21,12 @@ import { fireEvent, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import glyphMap from "../assets/icons/materialSymbolsOutlined.glyphMap.json";
 import { sizes } from "@/theme";
 
 import { renderWithTheme } from "../test/renderWithTheme";
 import { getNavItems } from "./navItems";
 import { TabBar } from "./TabBar";
-
-// The real icon font is not loaded in Jest (glyphs render empty): the icon component is replaced
-// by a Text that exposes its glyph name, so the test can assert which MaterialIcons glyph is used.
-jest.mock("@expo/vector-icons", () => {
-  const { Text } =
-    jest.requireActual<typeof import("react-native")>("react-native");
-  return {
-    ...jest.requireActual("@expo/vector-icons"),
-    MaterialIcons: ({ name }: { name: string }) => (
-      <Text testID="icon">{name}</Text>
-    ),
-  };
-});
 
 const frame = { x: 0, y: 0, width: 390, height: 844 };
 
@@ -115,10 +103,16 @@ describe("TabBar", () => {
     expect(onNavigate).toHaveBeenLastCalledWith("/layout");
   });
 
-  it("uses the MaterialIcons glyph of each item", async () => {
+  it("renders the Material Symbols glyph of each item (icons are hidden from assistive tech)", async () => {
     await renderBar({ pathname: "/" });
-    const names = screen.getAllByTestId("icon").map((i) => i.props.children);
-    expect(names).toEqual(getNavItems().map((i) => i.icon));
+    for (const item of getNavItems()) {
+      const glyph = String.fromCodePoint(
+        (glyphMap as Record<string, number>)[item.icon],
+      );
+      expect(
+        screen.getAllByText(glyph, { includeHiddenElements: true }),
+      ).toHaveLength(1);
+    }
   });
 
   it("gives every entry a touch target of at least sizes.touchTarget", async () => {

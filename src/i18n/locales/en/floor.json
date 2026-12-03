@@ -1,3 +1,81 @@
 {
-  "title": "Floor"
+  "title": "Floor",
+  "empty": {
+    "title": "No areas set up",
+    "message": "Create the first area (room, outdoor or counter) to add tables."
+  },
+  "area": {
+    "add": "Add area",
+    "menu": "Area actions",
+    "tableCount": "{{count}} tables",
+    "tableCount_one": "{{count}} table",
+    "noTables": "No tables in this area.",
+    "kind": {
+      "INDOOR": "Room",
+      "OUTDOOR": "Outdoor",
+      "COUNTER": "Counter"
+    },
+    "form": {
+      "createTitle": "New area",
+      "editTitle": "Edit area",
+      "name": "Name",
+      "kind": "Area type",
+      "bookableOnline": "Bookable online"
+    },
+    "delete": {
+      "title": "Delete area",
+      "message": "Delete the area \"{{name}}\"? This cannot be undone.",
+      "confirm": "Delete area"
+    }
+  },
+  "table": {
+    "add": "Add table",
+    "menu": "Table actions",
+    "seats": "{{min}}–{{max}} seats",
+    "counterSeats": "{{seats}} seats",
+    "maxPerParty": "max {{max}} per party",
+    "inactive": "Inactive",
+    "kind": {
+      "TABLE": "Table",
+      "COUNTER": "Shared counter"
+    },
+    "form": {
+      "createTitle": "New table",
+      "editTitle": "Edit table",
+      "area": "Area",
+      "label": "Label",
+      "kind": "Type",
+      "minSeats": "Min seats",
+      "maxSeats": "Max seats",
+      "maxPartySize": "Max people per party",
+      "active": "Active",
+      "forceApply": "Apply anyway"
+    },
+    "delete": {
+      "title": "Delete table",
+      "message": "Delete the table \"{{label}}\"? This cannot be undone.",
+      "confirm": "Delete table"
+    }
+  },
+  "menu": {
+    "edit": "Edit",
+    "delete": "Delete"
+  },
+  "form": {
+    "save": "Save",
+    "cancel": "Cancel"
+  },
+  "status": {
+    "saved": "Changes saved.",
+    "deleted": "Item deleted."
+  },
+  "errors": {
+    "required": "Required",
+    "tooLong": "At most {{max}} characters",
+    "seatsRange": "Enter a whole number from 1 to 200",
+    "partyRange": "Enter a whole number from 1",
+    "minGreaterThanMax": "Minimum seats cannot exceed maximum seats",
+    "AREA_IN_USE": "The area still has tables or shifts: remove or move them before deleting the area.",
+    "TABLE_HAS_FUTURE_RESERVATIONS": "The table has future reservations: this change or deletion affects them."
+  }
 }

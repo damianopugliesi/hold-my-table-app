@@ -120,6 +120,23 @@ translates its title and renders `PlaceholderScreen`.
   `403 EMAIL_NOT_VERIFIED`, `403 FORBIDDEN` (read-only notice, invalidates `['me']`), 5xx (generic message and
   traceId) and network errors (`OfflineBanner`). `/settings` is `SettingsScreen`: five section rows that push their
   routes, no top tab bar (design review B7).
+- **Sala (chapter 03, `src/features/floor/`):** `/layout` renders `FloorScreen`: areas by `sortOrder`, each with its
+  tables (icon by area kind, table count, seats; shared counter "10 posti · max 4 per gruppo"; inactive tables
+  marked). `api.ts`: `useAreas` / `useTables` (`['areas']`, `['tables']`, `staleTime` 5 min, optional `enabled`
+  so the screen waits for the open session), create / patch / delete hooks (not optimistic; each success
+  invalidates its key and `['restaurant','onboarding']`, area delete also `['tables']`, and settles after the
+  refetch), `ApiProblemError` (status, `code`, `traceId`, `errors`), `classifyFailure` (non-API error = offline).
+  OWNER only: add buttons and a menu per row (Modifica / Elimina, inline under the row); other roles and the role
+  loading phase get no controls and `ReadOnlyNotice`. `AreaForm`, `TableForm` and their delete confirmations
+  (`AreaDeleteConfirm`, `TableDeleteConfirm`, same files) open in `FormSheet` (react-hook-form + zod, `aria-invalid`,
+  one `role=alert` `floor-form-error`, synchronous in-flight guard, save disabled while pending). Editing a table
+  never sends `areaId` or `kind` (not in the contract's PATCH). Errors: `400` on the field, `409
+  CONCURRENT_MODIFICATION` (refetch first, then the message, input kept, next save has the new `version`),
+  `TABLE_HAS_FUTURE_RESERVATIONS` on PATCH offers "Applica comunque" (`force=true`, once), a delete refused with
+  `AREA_IN_USE` / `TABLE_HAS_FUTURE_RESERVATIONS` closes the sheet and shows the reason in a screen-level alert,
+  `404` closes the sheet and refetches, `403` shows the notice and invalidates `['me']`, a network error shows an
+  `OfflineBanner` inside the sheet (the sheet's `accessibilityViewIsModal` hides the screen behind it). Saved and
+  deleted are announced in the always-mounted polite region `floor-status`. No combinations ("Unisci tavoli").
 
 ### Responsive shell
 

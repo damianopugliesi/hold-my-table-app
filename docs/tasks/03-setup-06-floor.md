@@ -2,7 +2,7 @@
 
 - Chapter: 03-setup
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done
 - Design: `stitch_design/sala_hold_my_table`, `sala_light_hold_my_table`,
   `sala_mobile_hold_my_table`, `sala_mobile_light_hold_my_table` (list grouped by area, sheet
   "Modifica tavolo"); area sheet from design review M9

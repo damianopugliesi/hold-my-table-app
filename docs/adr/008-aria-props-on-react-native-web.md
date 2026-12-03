@@ -20,8 +20,8 @@ attributes, so a screen reader cannot tell which option is selected. The same ho
    is passed as an `aria-*` prop as well, next to `accessibilityState`, which stays for
    native.
 2. The `aria-*` props are added only when `Platform.OS === "web"`, through a small typed
-   object (for example `type WebAriaProps = { "aria-checked"?: boolean; "aria-disabled"?:
-   boolean }`) spread on the element, so the React Native prop types stay strict and native
+   object spread on the element (`WebAriaProps` in `ShiftForm.tsx`, with optional
+   `aria-checked` and `aria-disabled`), so the React Native prop types stay strict and native
    receives nothing new.
 3. Such states are asserted in Playwright with `toHaveAttribute` (e.g.
    `e2e/setupSheets.spec.ts`, Regole radios), not in Jest, which cannot see the DOM

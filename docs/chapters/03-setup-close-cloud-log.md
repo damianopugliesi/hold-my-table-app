@@ -106,3 +106,23 @@ who relays the PR draft to the user and runs the retrospective.
   (03-08b…10b), slim agents (03-12); the ADRs and automated checks are listed, as chapter 01
   and 02 listed theirs.
 - Date: the chapter file gives due date 2026-12-08; the entry uses the close date 2026-12-03.
+
+### 2026-12-03, step 7: PR description draft
+
+- `docs/chapters/03-setup-pr.md`: title proposal, what changes, how to test (prerequisites
+  and preflight from `docs/backend-testing.md`, `scripts/seed-local.sh`, `npm run web`,
+  eight steps at 375 px and 1280 px based on the QA journey J1–J9 and the 03-13 recheck,
+  Expo Go as optional best effort), risks (native `Modal` not run on a device, BD-02
+  cascade delete, open area 13 log check, BD-03, chapter 04 gaps, the large formatting
+  commit). Ends with the requested `🤖 Generated with …` line. No PR template in `.github/`.
+- Decisions and things the local lead should check before relaying it:
+  - Expo Go: v1 is web only, native session storage (`expo-secure-store`, ADR 001) is not
+    built and the phone cannot reach `localhost`, so the draft marks Expo Go as optional and
+    names `EXPO_PUBLIC_API_BASE_URL=http://<Mac LAN address>:8080` (a shell variable, no
+    `.env`). Not tried here (no device, no backend in the cloud).
+  - A phone browser on the LAN address is refused by the backend's CORS (`local` profile
+    allows only `http://localhost:5173`), so the draft says to use device emulation for
+    375 px.
+  - The session attribution line that cloud sessions normally add after the 🤖 line was not
+    added: the task asked to end with the 🤖 line.
+- ADR 008: one code span split across lines reworded (Prettier markdown check, below).

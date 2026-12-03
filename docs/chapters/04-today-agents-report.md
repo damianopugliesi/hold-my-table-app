@@ -20,8 +20,18 @@ decisions.
 | 10 | 02 | lead | progress line written from frontend-dev's text; checks | `ae14e87`; lint 0 err, typecheck, Jest 1568; reread `reservations/api.ts` | ok |
 | 11 | 02 | reviewer | review 02 (parallel with run 12, both read-only) | verdict | APPROVED round 1 |
 | 12 | 07 | reviewer | review 07 (parallel with run 11) | verdict | REJECTED round 1 (ADR 008 stale) |
-| 13 | 07 | frontend-dev | fix review note 1 (ADR 008) (parallel with run 14) | | |
-| 14 | 03 | test-engineer | failing tests Oggi screen, ReservationRow, e2e mock + spec (parallel with run 13) | | |
+| 13 | 07 | frontend-dev | fix review note 1 (ADR 008) (parallel with run 14) | `0b20c51` (ADR 008 + progress line suffix) | ok |
+| 14 | 03 | test-engineer | failing tests Oggi screen, ReservationRow, e2e mock + spec (parallel with run 13) | `b2df6e6` (2 Jest files, e2e mock/fixtures/mockApi.spec, `e2e/today.spec.ts`) | Jest missing modules; e2e 195 green + 30 new failing as expected |
+| 15 | 07 | reviewer | re-review 07 | verdict | APPROVED round 2 |
+| 16 | 03 | frontend-dev | implement TodayScreen, ReservationRow, route (parallel with run 17) | `6cc3237` (3 source + i18n + task file); screenshots 375/1280 light/dark | own suites green; full Jest 1 failure caused by the change (phase1Routes "/"); e2e 225/225 |
+| 17 | 08 | test-engineer | failing tests A-3, A-5, A-6, e2e spec, mock shifts (parallel with run 16) | `3469b47` (5 Jest files incl. existing tests re-queried, `e2e/setupFixups.spec.ts`, mock, helpers `src/test/names.ts`, `focusSpy.tsx`) | 23 Jest + 20 e2e failing as expected |
+| 18 | 03 | test-engineer | update the stale "/" case of `phase1Routes.test.tsx` (parallel with run 19) | `c116fd0` | 35/35 |
+| 19 | 08 | frontend-dev | implement A-3, A-5, A-6 (parallel with run 18) | `b253473`, `fa36e4f` fix; `c957572` docs; 16 screenshots | Jest 1612, e2e 255/255 |
+| 20 | 03, 08 | lead | progress lines (`4a4088b`, 08 line) and checks | lint 0 err, typecheck, Jest 90 / 1612; `git show --stat` of 5 commits | ok |
+| 21 | 03 | reviewer | review 03 | verdict | APPROVED round 1 |
+| 22 | 08 | reviewer | review 08 | verdict | APPROVED round 1 |
+| 23 | 04 | test-engineer | failing tests detail view, e2e search mock + spec (parallel with run 24) | | |
+| 24 | 08 | frontend-dev | fix one-file review note (ShiftForm comment) (parallel with run 23) | | |
 
 ## Details per task
 
@@ -85,6 +95,50 @@ decisions.
   that names the fixed defect).
 - Lead decision without the user: running two reviewers at the same time (both read-only).
   Possible cause of the flake above; from now on reviewers run one at a time.
+
+### 03 Oggi screen
+
+- test-engineer (run 14): no throwaway implementation this time (lead instruction after run 6),
+  so its Jest assertions never ran against real code before frontend-dev; none turned out
+  wrong. Did not test the "Timeline servizio · <shift>" title and range (no stable key, would
+  have guessed layout). Missed that `src/test/routes/phase1Routes.test.tsx` asserted the old
+  placeholder header of "/": the plan did not list it either (planning gap: a task that
+  replaces a placeholder must list the route tests that assert it).
+- frontend-dev (run 16): stopped correctly on the stale route test instead of changing it or
+  adding a visible "Oggi" title against the design; the lead sent it to test-engineer (run 18,
+  one-file legitimate update, reviewer confirmed). Ran `npm run format` over the whole tree,
+  which may have reformatted test files the parallel test-engineer (run 17) was writing; it
+  did not stage them; no visible harm (run 17 committed its own files, reviewer of 08 found
+  them consistent). Lead then told every agent to run prettier only on its own files.
+  Declared design differences (accepted by reviewer): no weekday in the date (`formatDate` has
+  none), row list instead of the desktop table, shared SegmentedControl look. "In ritardo"
+  contrast measured 5.8:1 / 9.7:1 (closes the 01 reviewer note).
+- reviewer (run 21): APPROVED round 1. It said it did not check the chapter's "Shared
+  conventions" one by one (its agent file requires it); the lead accepted the verdict because
+  frontend-dev listed them and the lead's diff reading found no gap, but asked the next
+  reviewers to do it explicitly. Non-blocking: `ReservationRow` imports `tableLabel` from the
+  today feature (cross-feature, reused by Prenotazioni; import order) → fix-ups (two files);
+  `useAreas`/`useTables` per row (dedupe, stylistic); e2e mock has no areas/tables so
+  screenshots show "T1" not "T1 · Sala" → asked test-engineer of 04 to add them.
+- Open question for the user: the date header without weekday ("3 dicembre 2026") vs design
+  ("Giovedì 3 dicembre"): extend `formatDate` (shared, chapter 01) or accept.
+
+### 08 Setup fix-ups (A-3, A-5, A-6)
+
+- test-engineer (run 17): created shared helpers in `src/test/` (`names.ts`, `focusSpy.tsx`)
+  while task 03 ran in parallel. CLAUDE.md says parallel tasks do not edit `src/test/`: the
+  lead's own prompt allowed "possibly src/test/ setup helpers" → lead error, no conflict
+  happened (03 did not touch `src/test/`). Changed existing Floor / AreaForm / TableForm /
+  HoursScreen / ShiftForm queries from exact names to name prefix / item name because A-6
+  changes the accessible names: 19 existing tests failed until the implementation (reviewer:
+  legitimate contract change, not weakened). Tests require focus and full viewport visibility
+  of the A-5 alert (task allowed "or placed next to the actions"; lead brief asked for both).
+- frontend-dev (run 19): no test changed; new keys `menu.editText` / `menu.deleteText` keep the
+  visible copy while `menu.edit` / `menu.delete` carry the name. Opened 5 of its 16 screenshots.
+- reviewer (run 22): APPROVED round 1. Non-blocking: (1) ShiftForm comment contradicts the
+  effect deps → one file, fixed in-task (run 24); (2) harmless stale ref flag in FloorScreen;
+  (3) programmatic focus on the area row shows no ring after a mouse-driven create (browser
+  default per ADR 004) — a visible ring would need an ADR 004 decision → question for the user.
 
 ## Summary
 

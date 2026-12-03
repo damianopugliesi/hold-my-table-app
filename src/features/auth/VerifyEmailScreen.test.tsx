@@ -507,12 +507,21 @@ describe("VerifyEmailScreen with a token", () => {
     await open("/verify-email?token=abc");
     await screen.findByTestId("verify-email-offline");
 
-    mockVerify(noContent, calls);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    mockVerify(async () => {
+      await gate;
+      return noContent();
+    }, calls);
+    const button = screen.getByRole("button", {
+      name: t("verifyEmail.retry"),
+    });
+    await fireEvent.press(button);
+    await fireEvent.press(button);
     await act(async () => {
-      const button = screen.getByRole("button", {
-        name: t("verifyEmail.retry"),
-      });
-      await Promise.all([fireEvent.press(button), fireEvent.press(button)]);
+      release();
     });
     await screen.findByTestId("verify-email-verified");
     await settle();

@@ -364,11 +364,11 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   `form-sheet-scrim`; web: `role=dialog`, `aria-modal`, Esc closes through the component's own
   keydown listener (`Modal.onRequestClose` is passed on native only: react-native-web's Modal
   also closes on keyup Esc, which would be a second close), focus moves in and returns to the
-  opener); `SegmentedControl` (`label`, `options`, `value`,
-  `onChange`, `disabled`; radiogroup, arrow keys on web, 44 pt targets; on the web it also sets
-  `aria-checked` / `aria-disabled`, because react-native-web 0.21 does not turn
-  `accessibilityState` into ARIA attributes. `TabBar` and `Sidebar` still use only
-  `accessibilityState`, so the current tab is not announced on the web: chapter 04 fix-up).
+  opener); `SegmentedControl` (`label`, `options`, `value`, `onChange`, `disabled`; radiogroup,
+  arrow keys on web, 44 pt targets; on the web it also sets `aria-checked` / `aria-disabled`,
+  because react-native-web 0.21 does not turn `accessibilityState` into ARIA attributes.
+  `TabBar` and `Sidebar` still use only `accessibilityState`, so the current tab is not
+  announced on the web: chapter 04 fix-up).
 - `useRole()` (`src/features/auth/useRole.ts`): `{ role, canEdit, isLoading }`. One membership in
   `GET /me`: its role; several: the one matching `GET /restaurant` (`['restaurant']`, requested
   only then). `canEdit` is true only for OWNER; unknown, loading or failed means false.

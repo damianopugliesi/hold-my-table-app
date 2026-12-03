@@ -95,7 +95,64 @@ chapter close and retrospective.
   `role="dialog"` from react-native-web's Modal is worth a testing-traps note if the reviewer
   flags it.
 
+### 2026-12-03 19:00 UTC, reviewer: verdict
+
+- Asked: review the task's commits against the task, CLAUDE.md and the agents' rules; judgement on
+  Esc handling, the nested unnamed dialog, the 1280 px centring, PUT vs PATCH, budget and docs.
+  Run alone (no other agent writing).
+- Verdict: **APPROVED**, first round, no blocking issues. Reviewer reran lint, typecheck, Jest
+  (79 / 1392, exit 0), `e2e/setupSheets.spec.ts` 10/10 on all five projects, chromium suite 34/34.
+  - Esc: one close per Esc on the web (`onRequestClose` undefined); Android back closes (code
+    only, not run).
+  - Outer unnamed `role="dialog"` from react-native-web's Modal: non-blocking, screen-reader
+    noise; chapter 04 fix-up (e.g. `role="presentation"` on the wrapper if react-native-web
+    allows it).
+  - 1280 px dialog centred in the window: acceptable (normal modal, sidebar under the scrim);
+    local lead's 1280 × 800 screenshot confirms the look.
+  - PUT for booking-settings: correct per contract.
+  - `test:` commit holds test files only; 2 source files; progress.md line matches the diff.
+- Non-blocking notes and what the lead did:
+  1. Task Status still `todo`: set to `done` by the lead.
+  2. `docs/architecture.md` FormSheet/SegmentedControl bullet unevenly wrapped: one file, so fixed
+     in this task by the lead (reflow only, no wording change).
+  3. Scrim over the tab bar on a real device with browser chrome: check by eye (local lead).
+  4. TabBar/Sidebar `aria-current` and the nested dialog: chapter 04 fix-ups.
+
+### Final status
+
+- Status: **done** (task file Status `done`, reviewer APPROVED in one round, no rejections).
+- Commits on `chapter/03-setup` after `a9e2c64`:
+  - `2b0f1ad` docs: task 03-13 cloud log, setup and baseline (lead)
+  - `4632e3c` test: e2e for sheet above the tab bar and aria-checked radios (test-engineer)
+  - `c5cd478` docs: task 03-13 cloud log, test-engineer run (lead)
+  - `33f4abd` fix: render FormSheet in a Modal above the tab bar (frontend-dev)
+  - `5872329` fix: expose aria-checked on SegmentedControl radios on the web (frontend-dev)
+  - `6dc08b2` docs: FormSheet mounting, aria-* on react-native-web, progress line (frontend-dev)
+  - `d57bbb6` docs: task 03-13 cloud log, frontend-dev run and lead checks (lead)
+  - this commit: review fix-up (architecture.md reflow), task status done, final log (lead)
+- Checks (lead, after frontend-dev; reviewer independently): lint 0 errors / 2 pre-existing
+  warnings, Prettier clean; typecheck exit 0; Jest 79 suites / 1392 tests; Playwright 170 passed
+  on chromium, firefox, webkit, iphone, android.
+- Retrospective input (summary):
+  - Cloud: use the `hold-my-table-app` environment (allows `cdn.playwright.dev`); consider saving
+    a setup script there (`npm ci`, `npx playwright install chromium webkit firefox`, with
+    `install-deps webkit` if missing). The old "only installed browsers" rule is no longer needed.
+  - Planning: check HTTP methods against the contract before writing a task (PATCH vs PUT).
+  - Task text over-specified a Playwright error message ("intercepts pointer events"); describe
+    the behaviour, not the message.
+  - Agents: no rule about rewriting history; frontend-dev amended its own unpushed commits.
+    Suggest "never rewrite a commit once it is pushed" in frontend-dev/test-engineer.
+  - testing-traps candidate: react-native-web `Modal` adds an unnamed outer `role="dialog"`;
+    find sheets by role and name (the e2e already does).
+  - No agent model overridden; no reviewer run beside a writer; no rule broken.
+
 ## Open items for the local lead
 
 - All "lead check" acceptance items above (375 × 812 and 1280 × 800 in the browser, J5 and J6
   against the local backend, backend log check).
+- Look by eye on a real phone browser that the scrim covers the tab bar fully with browser chrome.
+- 1280 × 800: confirm the dialog centred in the window (sidebar under the scrim) is acceptable.
+- Dark mode and the Sala table, Orari and Locale sheets were not shot in the cloud.
+- Chapter 04 fix-ups to record: TabBar/Sidebar `aria-current`/`aria-selected` on the web; unnamed
+  outer `role="dialog"` of react-native-web's Modal.
+- Then the rest of `/close-chapter` (docs, changelog, PR draft) and the retrospective.

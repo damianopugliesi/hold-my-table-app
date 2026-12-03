@@ -2,7 +2,7 @@
 
 - Chapter: 03-setup
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: todo
+- Status: done
 - Design: none (behaviour fix; the sheet keeps its current look)
 - Patterns to reuse: `FormSheet` and `SegmentedControl` (task 03-03), e2e fake API
   `e2e/support/mockApi.ts`, report `docs/chapters/03-setup-qa-report.md` (A-1, A-2)

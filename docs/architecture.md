@@ -337,9 +337,17 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   request to another origin, and fail the test on unhandled calls. On WebKit the mock cookie
   is not `Secure` and is read from the context jar. The real backend and Mailpit are checked
   per task and per chapter as described in `docs/backend-testing.md` (ADR 006, point 5).
-- Warning: `src/test/environment.js` requires a private jest-expo path
-  (`jest-expo/src/preset/nativeEnvironment`); re-check it on every jest-expo upgrade. Its
+- Warning: `src/test/environment.js` extends the environment that `jest-expo/jest-preset`
+  exposes as `testEnvironment` (jest-expo has no `exports` map, no public environment entry and
+  no option to keep Node's network globals); re-check it on every jest-expo upgrade. Its
   `customExportConditions` (`node`) apply to all packages in Jest, not only MSW.
+- Jest prints "A worker process has failed to exit gracefully" because
+  `src/features/auth/queryClient.test.tsx` creates QueryClients that are never cleared: their
+  5-minute garbage-collection timers keep the worker alive (fix in the test: clear the clients
+  in `afterEach`). Open since task 02b-06, not a runner setting.
+- `npm audit` shows 20 moderate findings, all dev tooling: `glob` and `minimatch` ranges pinned
+  by Jest (`test-exclude`) and by `expo` (`@expo/fingerprint`); the only fixes offered are
+  downgrades (`jest@30.4.2`, `expo@52`) and are not applied.
 - The Playwright `webServer` runs `npm run web` with `CI=1`, so Expo never waits for a prompt
   or opens a browser.
 - Web build output is `single` (one `index.html`, client-side routing), which gives the SPA

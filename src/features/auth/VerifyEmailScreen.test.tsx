@@ -780,6 +780,47 @@ describe("the verify-email outcome does not outlive the screen (02b-05)", () => 
     expect(calls).toHaveLength(1);
   });
 
+  it("leaving mid-request, a late 204 still refreshes ['me'] (the invalidation survives the unmount)", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    mockVerify(async () => {
+      await gate;
+      return noContent();
+    });
+    await open("/verify-email?token=abc", { signedIn: true });
+    await screen.findByTestId("verify-email-verifying");
+
+    // Count GET /me from here on (registered after open, so it takes precedence).
+    let meRequests = 0;
+    mockMe(false, "owner@example.test", () => {
+      meRequests += 1;
+      return HttpResponse.json({
+        id: "11111111-1111-4111-8111-111111111111",
+        email: "owner@example.test",
+        fullName: "Matteo Rossi",
+        locale: "it",
+        emailVerified: false,
+        memberships: [],
+      });
+    });
+
+    // Leave to the app shell, which observes ['me'].
+    await act(async () => {
+      expoRouter.replace("/");
+    });
+    await screen.findByText("Page oggi");
+    await waitFor(() => expect(meRequests).toBeGreaterThanOrEqual(1));
+    await settle();
+    const before = meRequests;
+
+    release();
+    await settle();
+
+    await waitFor(() => expect(meRequests).toBeGreaterThan(before));
+  });
+
   it("same, when the abandoned request fails: no stale error on the next visit", async () => {
     let release: () => void = () => {};
     const gate = new Promise<void>((resolve) => {

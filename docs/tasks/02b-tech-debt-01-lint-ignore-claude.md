@@ -2,7 +2,7 @@
 
 - Chapter: 02b-tech-debt
 - Owner: devops
-- Status: planned
+- Status: done (2026-12-03, reviewer approved)
 
 ## Goal
 
@@ -32,7 +32,7 @@ None.
 
 ## Out of scope
 
-- The 21 existing lint warnings, CI workflow changes.
+- The existing lint warnings (6 after the fix; the other 15 were in `.claude/`), CI workflow changes.
 
 ## Dependencies
 

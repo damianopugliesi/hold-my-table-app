@@ -381,11 +381,13 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   opener); `SegmentedControl` (`label`, `options`, `value`, `onChange`, `disabled`; radiogroup,
   arrow keys on web, 44 pt targets; on the web it also sets `aria-checked` / `aria-disabled`,
   because react-native-web 0.21 does not turn `accessibilityState` into ARIA attributes, ADR 008;
-  the `ShiftForm` day checkboxes and area radios do the same. `TabBar` and `Sidebar` still use
-  only `accessibilityState`, so the current tab is not announced on the web: chapter 04
-  fix-up). On the web react-native-web's `Modal` adds an outer `role="dialog"` without a name
-  around the named sheet dialog (chapter 04 fix-up); tests find the sheet by role and name or
-  by `form-sheet`.
+  the `ShiftForm` day checkboxes and area radios do the same. `TabBar` and `Sidebar` keep
+  `accessibilityState` for native and on the web add `aria-current="page"` to the active entry only).
+  On the web react-native-web's `Modal` adds an outer `role="dialog"`: `FormSheet` names it
+  (`aria-label` = title, passed through `Modal`) and, once it detects that the `Modal` ref is a DOM
+  node, drops `role`, `aria-modal` and the name from the inner panel (kept as a focus target, `tabIndex`
+  -1), so the browser tree has one dialog named with the title. Where the `Modal` is not a DOM node
+  (Jest's mock) the panel stays the named, modal dialog. No `aria-hidden` anywhere.
 - `useRole()` (`src/features/auth/useRole.ts`): `{ role, canEdit, isLoading }`. One membership in
   `GET /me`: its role; several: the one matching `GET /restaurant` (`['restaurant']`, requested
   only then). `canEdit` is true only for OWNER; unknown, loading or failed means false.

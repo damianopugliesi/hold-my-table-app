@@ -406,10 +406,32 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   exposes as `testEnvironment` (jest-expo has no `exports` map, no public environment entry and
   no option to keep Node's network globals); re-check it on every jest-expo upgrade. Its
   `customExportConditions` (`node`) apply to all packages in Jest, not only MSW.
-- Jest prints "A worker process has failed to exit gracefully" because
-  `src/features/auth/queryClient.test.tsx` creates QueryClients that are never cleared: their
-  5-minute garbage-collection timers keep the worker alive (fix in the test: clear the clients
-  in `afterEach`). Open since task 02b-06, not a runner setting.
+- Jest must exit by itself. `npm test` runs `scripts/test.sh`, which passes its arguments to
+  Jest and fails when the output contains "failed to exit gracefully" or "Jest did not exit one
+  second after" (Jest only warns, the exit code stays 0). `--forceExit` is never used. Cause
+  found in task 03-11 with `async_hooks`: TanStack Query mutations have their own 5-minute
+  `gcTime`, so a `QueryClient` whose `mutations` options lack `gcTime: Infinity` leaves one
+  timer per mutation after the test. The shared helpers `src/test/{renderWithSession,
+  queryWrapper,renderRoutes}.tsx` now set it; `src/features/floor/api.test.tsx` and
+  `src/features/onboarding/api.test.tsx` still build their own client without it (open, for
+  test-engineer: add `gcTime: Infinity` to `mutations` or use `createQueryWrapper()`). Find a
+  handle with `npx jest --detectOpenHandles <path>`; it did not report this one, a `-i` run with
+  an `async_hooks` hook on `Timeout` did.
+- Automated checks (task 03-11), all run by `npm run lint` and in CI:
+  - Formatting: Prettier 3 (`.prettierrc`: `printWidth` 100, all other options default),
+    `.prettierignore` (generated API types, glyph map, build and report folders, `.claude/`,
+    markdown and `docs/`). `npm run format` writes, `npm run format:check` verifies, and
+    `npm run lint` runs ESLint and then `format:check`.
+  - Style literals (`eslint.config.js`, `no-restricted-syntax`, files under `src/` and `app/`,
+    not `src/theme/`, `src/test/` or tests): no number literal (other than 0 and a border width
+    of 1) for spacing, size, radius, font, opacity or position keys, no `#`/`rgb(`/`hsl(`
+    colour literal and no named colour in `color` / `*Color` keys. Percentages and `flex` are
+    allowed.
+  - API problem error (`no-restricted-syntax`, tests included): `ApiProblemError`,
+    `isNetworkError` and `traceIdOf` can be imported or re-exported only from
+    `@/features/setup/apiProblem` (or `./apiProblem` inside `setup/`).
+  - CI (`.github/workflows/ci.yml`): `shellcheck scripts/test.sh`, lint (with the format
+    check), typecheck, `npm test` (with the exit check), `npm audit --audit-level=high`.
 - `npm audit` shows 20 moderate findings, all dev tooling: `glob` and `minimatch` ranges pinned
   by Jest (`test-exclude`) and by `expo` (`@expo/fingerprint`); the only fixes offered are
   downgrades (`jest@30.4.2`, `expo@52`) and are not applied.

@@ -2,7 +2,7 @@
 
 - Chapter: 03-setup
 - Owner: devops
-- Status: planned
+- Status: blocked: test-engineer (floor/api.test.tsx and onboarding/api.test.tsx: `mutations` without `gcTime: Infinity`)
 - Design: none
 - Patterns to reuse: `eslint.config.js` (flat config on `eslint-config-expo`),
   `.github/workflows/ci.yml`

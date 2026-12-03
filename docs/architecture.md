@@ -1,9 +1,11 @@
 # Architecture
 
-Last update: 2026-12-02 (end of chapter 02). Scope: v1, a responsive web app (`docs/spec.md`).
+Last update: 2026-12-03 (end of chapter 03). Scope: v1, a responsive web app (`docs/spec.md`).
 Related: ADR 001 (session tokens on the web), ADR 002 (libraries), ADR 003 (API client
 wiring), ADR 004 (shell accessibility conventions), ADR 005 (session client implementation),
-ADR 006 (end-to-end tests with a mocked API), `docs/design/tokens.md`, `docs/design/review.md`.
+ADR 006 (end-to-end tests with a mocked API), ADR 007 (FormSheet in a Modal), ADR 008 (`aria-*`
+props on react-native-web), ADR 009 (shared API problem error), ADR 010 (Jest must exit by
+itself), `docs/design/tokens.md`, `docs/design/review.md`, `docs/testing-traps.md`.
 
 ## Overview
 
@@ -27,20 +29,25 @@ src/features/
   calendar/               month view, selected day
   floor/                  areas, tables, counter, combinations (Sala)
   settings/               restaurant, rules, hours and closures, widget and API keys
+  setup/                  shared by the setup features: `apiProblem.ts` (ADR 009)
 src/components/           shared UI, no API calls (state components, AppShell, TabBar,
-                          Sidebar, navItems, Icon, PlaceholderScreen)
+                          Sidebar, navItems, Icon, FormSheet, SegmentedControl,
+                          PlaceholderScreen)
 src/theme/                tokens, theme provider, breakpoints
 src/i18n/                 it / en strings, formatters
 src/test/                 Jest environment, MSW server and typed handlers, render helpers,
                           route-level tests (they cannot live in app/)
 e2e/                      Playwright tests
+scripts/                  `test.sh` (Jest exit gate), `seed-local.sh`, glyph map generator
 .claude/agents/           project agents (no global agents)
 ```
 
-State at the end of chapter 02: `src/features/auth/` holds the API client and the whole
+State at the end of chapter 03: `src/features/auth/` holds the API client and the whole
 session layer (token store, refresh, middleware, cross-tab sync, session provider and gate,
-guards helpers) and the access screens (Login, Sign-up, Verify e-mail, unverified banner,
-logout, account footer); the other feature folders are created by their chapters.
+guards helpers), the access screens (Login, Sign-up, Verify e-mail, unverified banner,
+logout, account footer) and `useRole`; `onboarding/`, `floor/`, `settings/` (Locale, Regole,
+Orari, settings index) and `setup/` hold the setup screens of chapter 03. `today/`,
+`reservations/` and `calendar/` are created by their chapters.
 
 The route `/layout` and the screen "Sala" map to the feature `floor`, to avoid a clash
 with Expo Router's `_layout` files.
@@ -77,7 +84,10 @@ app/
 
 Chapter 01 created every phase 1 route as a placeholder (`PlaceholderScreen` with the
 i18n title); chapter 02 replaced `login`, `register` and `verify-email` with their screens
-(one-line routes) and added the logout button to `settings/account`. The placeholders cover all of the tree above except `reset-password`, `reservations/index`,
+(one-line routes) and added the logout button to `settings/account`. Chapter 03 replaced
+`onboarding`, `layout`, `settings/index`, `settings/restaurant`, `settings/rules` and
+`settings/hours` (one-line routes); `index`, `reservations/new` and `reservations/[code]` are
+still placeholders. The placeholders cover all of the tree above except `reset-password`, `reservations/index`,
 `[code]/edit`, `calendar` and `settings/widget` (phase 2), which fall into `+not-found`.
 Guards are described below (chapter 02). Each route file is a small component that
 translates its title and renders `PlaceholderScreen`.
@@ -144,7 +154,7 @@ translates its title and renders `PlaceholderScreen`.
   fields plus slug, time zone, e-mail, country, locales and `version` from the cached read; invalidates
   `['restaurant']` and `['restaurant','onboarding']`), `useBookingSettings` (`['restaurant','booking-settings']`),
   `useUpdateConfirmationMode` (every field read, only `confirmationMode` replaced). A failed request is an
-  `ApiProblemError` (imported from `floor/api.ts` until a shared one is extracted) or, with no connection, a plain
+  `ApiProblemError` (from `@/features/setup/apiProblem`, ADR 009) or, with no connection, a plain
   `Error` without status. `restaurantSchema.ts` mirrors `UpdateRestaurantRequest` (trim, whitespace is empty, limits
   120/200/100/20, E.164 phone with spaces stripped). OWNER only edits: five inputs with Salva modifiche / Annulla
   (save always shown, disabled while pending or offline, Enter on the postal code submits); `400` goes to the field
@@ -161,8 +171,8 @@ translates its title and renders `PlaceholderScreen`.
   never rejects: resolves one `created | failed` entry per day, invalidates `['shifts']` and
   `['restaurant','onboarding']` when at least one was created), `usePatchShift` (body plus `version`), `useDeleteShift`.
   `shiftSchema.ts` mirrors `CreateShiftRequest` (name <= 40, days >= 1, 24 h `HH:mm`, ROLLING interval 15/30/45, FIXED
-  >= 1 unique seating, duration 15-720 and covers >= 1 optional). `ShiftForm` (one `FormSheet`, plain `useState` and
-  `shiftSchema.safeParse`): create picks several days; after a partial failure the sheet stays open, created days are
+  >= 1 unique seating, duration 15-720 and covers >= 1 optional). `ShiftForm` (one `FormSheet`, react-hook-form with
+  `zodResolver(shiftSchema)`): create picks several days; after a partial failure the sheet stays open, created days are
   unchecked, failed ones stay checked and `hours-form-error` names both lists; saving again posts only the failed days.
   Edit changes one shift (days are a single choice); the delete confirmation replaces the content of the same sheet.
   Time fields take digits and insert the colon (numeric keyboard). `SEATINGS_OVERLAP` is shown inside the seatings group,
@@ -313,6 +323,10 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
 | Render error | error boundary per route with "Ricarica" |
 
 - Every `code` has an i18n message; unknown codes fall back to the generic one.
+- Setup screens (chapter 03) read failures as `ApiProblemError` from
+  `@/features/setup/apiProblem` (ADR 009); any other error counts as a network failure
+  (`OfflineBanner`). A `429` on a setup endpoint is handled like an unknown error: the contract
+  documents it only on `/auth/**`.
 - Toasts for action results ("Prenotazione confermata"), inline states for screen data.
 - Forms (Login, Sign-up, resend) share the same patterns: field errors with `aria-invalid`, a
   form-level alert, a synchronous in-flight guard against double submit, success messages in
@@ -357,7 +371,7 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   `CounterCard`, and the state components `LoadingState`, `ErrorState`, `EmptyState`,
   `OfflineBanner`, `ReadOnlyNotice` (uses `Icon`).
 - Setup building blocks (chapter 03): `FormSheet` (`title`, `onClose`, `actions`; mounted only
-  while open, inside a transparent React Native `Modal` so it covers the whole app, tab bar
+  while open, inside a transparent React Native `Modal` (ADR 007) so it covers the whole app, tab bar
   included (on the web react-native-web portals it to `body`; inside the screen the tab bar
   would paint over it, QA A-1); bottom sheet below 1024 px, centred dialog from 1024 px
   (centred in the window, sidebar included), testIDs `form-sheet`, `form-sheet-bottom|dialog`,
@@ -366,9 +380,12 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   also closes on keyup Esc, which would be a second close), focus moves in and returns to the
   opener); `SegmentedControl` (`label`, `options`, `value`, `onChange`, `disabled`; radiogroup,
   arrow keys on web, 44 pt targets; on the web it also sets `aria-checked` / `aria-disabled`,
-  because react-native-web 0.21 does not turn `accessibilityState` into ARIA attributes.
-  `TabBar` and `Sidebar` still use only `accessibilityState`, so the current tab is not
-  announced on the web: chapter 04 fix-up).
+  because react-native-web 0.21 does not turn `accessibilityState` into ARIA attributes, ADR 008;
+  the `ShiftForm` day checkboxes and area radios do the same. `TabBar` and `Sidebar` still use
+  only `accessibilityState`, so the current tab is not announced on the web: chapter 04
+  fix-up). On the web react-native-web's `Modal` adds an outer `role="dialog"` without a name
+  around the named sheet dialog (chapter 04 fix-up); tests find the sheet by role and name or
+  by `form-sheet`.
 - `useRole()` (`src/features/auth/useRole.ts`): `{ role, canEdit, isLoading }`. One membership in
   `GET /me`: its role; several: the one matching `GET /restaurant` (`['restaurant']`, requested
   only then). `canEdit` is true only for OWNER; unknown, loading or failed means false.
@@ -390,7 +407,8 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   API behind the reverse proxy). No value is committed.
 - Project setup (task 01-01): Expo SDK 58, Expo Router, TypeScript `strict`, path alias `@/`
   for `src/`. Scripts: `start`, `web` (dev server on port 5173, `expo start --web --port 5173`),
-  `lint` (ESLint with `eslint-config-expo`), `typecheck` (`tsc --noEmit`), `test` (Jest with the
+  `lint` (ESLint with `eslint-config-expo`, then `format:check`), `format` and `format:check`
+  (Prettier), `typecheck` (`tsc --noEmit`), `test` (`scripts/test.sh` around Jest with the
   `jest-expo` preset, React Native Testing Library, MSW), `api:generate`
   (`openapi-typescript docs/api-contract/openapi.yaml -o src/api/schema.d.ts`).
   Playwright (`npx playwright test`, tests in `e2e/`) starts the web dev server itself and runs
@@ -414,7 +432,7 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   exposes as `testEnvironment` (jest-expo has no `exports` map, no public environment entry and
   no option to keep Node's network globals); re-check it on every jest-expo upgrade. Its
   `customExportConditions` (`node`) apply to all packages in Jest, not only MSW.
-- Jest must exit by itself. `npm test` runs `scripts/test.sh`, which passes its arguments to
+- Jest must exit by itself (ADR 010). `npm test` runs `scripts/test.sh`, which passes its arguments to
   Jest and fails when the output contains "failed to exit gracefully" or "Jest did not exit one
   second after" (Jest only warns, the exit code stays 0). `--forceExit` is never used. Cause
   found in task 03-11 with `async_hooks`: TanStack Query mutations have their own 5-minute
@@ -437,9 +455,7 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
     allowed.
   - API problem error (`no-restricted-syntax`, tests included): `ApiProblemError`,
     `isNetworkError` and `traceIdOf` can be imported or re-exported only from
-    `@/features/setup/apiProblem` (or `./apiProblem` inside `setup/`).
-  - CI (`.github/workflows/ci.yml`): `shellcheck scripts/test.sh`, lint (with the format
-    check), typecheck, `npm test` (with the exit check), `npm audit --audit-level=high`.
+    `@/features/setup/apiProblem` (or `./apiProblem` inside `setup/`) (ADR 009).
 - `npm audit` shows 20 moderate findings, all dev tooling: `glob` and `minimatch` ranges pinned
   by Jest (`test-exclude`) and by `expo` (`@expo/fingerprint`); the only fixes offered are
   downgrades (`jest@30.4.2`, `expo@52`) and are not applied.
@@ -466,7 +482,9 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   `https://holdmytable.devarchitect.it`.
 - CI (task 01-09): `.github/workflows/ci.yml` runs on pull requests to `main` and pushes to
   `main` (superseded runs on the same ref are cancelled; `contents: read`, no secrets, Node 26
-  with npm cache). Job `checks`: `npm ci`, lint, typecheck, test, `npm audit --audit-level=high`,
+  with npm cache). Job `checks`: `npm ci`, lint (ESLint and the Prettier check),
+  `shellcheck scripts/test.sh`, typecheck, `npm test` (fails on a Jest worker leak),
+  `npm audit --audit-level=high`,
   then `npm run api:generate` and `git diff --exit-code src/api/` (committed types match the
   contract). Job `e2e`: installs the Playwright browsers and runs `npx playwright test` on all
   five projects; the HTML report is uploaded as an artifact on failure. Make both jobs required

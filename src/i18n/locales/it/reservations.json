@@ -23,5 +23,10 @@
     "HOSTED_PAGE": "Pagina di prenotazione",
     "API": "API",
     "MANAGER": "Inserita dal ristorante"
+  },
+  "row": {
+    "party_one": "{{count}} pers.",
+    "party_other": "{{count}} pers.",
+    "note": "Nota: {{text}}"
   }
 }

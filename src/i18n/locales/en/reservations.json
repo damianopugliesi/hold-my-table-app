@@ -23,5 +23,10 @@
     "HOSTED_PAGE": "Booking page",
     "API": "API",
     "MANAGER": "Entered by the restaurant"
+  },
+  "row": {
+    "party_one": "{{count}} guest",
+    "party_other": "{{count}} guests",
+    "note": "Note: {{text}}"
   }
 }

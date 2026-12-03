@@ -1,3 +1,23 @@
 {
-  "title": "Today"
+  "title": "Today",
+  "shift": {
+    "label": "Shift",
+    "none": "Outside shifts"
+  },
+  "kpi": {
+    "reservations": "Reservations",
+    "covers": "Covers",
+    "pending": "To confirm",
+    "seated": "Seated"
+  },
+  "updatedAt": "Updated at {{time}}",
+  "timeline": {
+    "title": "Service timeline · {{shift}}",
+    "range": "{{start}} – {{last}} (last entry)"
+  },
+  "empty": {
+    "noShifts": "No shifts today",
+    "noShiftsMessage": "There are no shifts or reservations for today.",
+    "timeline": "No reservations in this shift"
+  }
 }

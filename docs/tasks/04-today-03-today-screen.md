@@ -2,7 +2,7 @@
 
 - Chapter: 04-today
 - Owner: test-engineer (tests first, e2e mock), then frontend-dev
-- Status: todo
+- Status: done (awaiting review)
 - Design: `stitch_design/oggi_mobile_hold_my_table`, `oggi_mobile_light_hold_my_table`
   (< 1024 px), `oggi_hold_my_table`, `oggi_light_hold_my_table` (≥ 1024 px). Without: day arrows
   (M3), search (m9), "+" / "Nuova prenotazione" (chapter 05), requests and counter card (task 06),
@@ -82,3 +82,34 @@ search; new reservation.
 ## Dependencies
 
 04-01, 04-02.
+
+## Implementation notes (frontend-dev)
+
+- Jest: `TodayScreen.test.tsx` and `ReservationRow.test.tsx` green; Playwright `today.spec.ts` and
+  the rest green on the 5 projects.
+- Web check (mock API, Playwright script outside the repo, Chrome): screenshots in the agent
+  scratchpad `/tmp/claude-0/-home-user-hold-my-table-app/fd9caf89-2284-59a0-a9ed-f416df37a582/scratchpad/`:
+  `today-375-light.png`, `today-375-dark.png`, `today-1280-light.png`, `today-1280-dark.png`.
+  "In ritardo" tag (`statusPending` on `surfaceContainerLow`): about 5.8:1 light, 9.7:1 dark (AA).
+- Differences from the design: no weekday in the date (`formatDate` has none), no logo / search
+  / requests / counter / "Azione" column (other tasks), the timeline is a list of rows at both
+  widths (the desktop table is not reproduced), the selected shift uses the shared
+  `SegmentedControl` look (white pill, not filled primary), the status chip drops under the name
+  at 375 px when "In ritardo" is shown.
+- `src/test/routes/phase1Routes.test.tsx` expects a `header` named "Oggi" on `/` (the old
+  placeholder); Oggi now shows the date as its header. The test is outdated: lead to decide.
+
+## Backend check
+
+Blocked (cloud session: local backend and Mailpit not reachable), not attempted. For the local
+session, following docs/backend-testing.md (preflight first): seed a tenant with bookings for
+today in two shifts and one outside any shift (phone bookings with `force`), then check:
+1. Oggi shows the three groups in order lunch, dinner, Fuori turno; the default is the current
+   or next shift; `?shift=<id>` / `?shift=none` survive a reload.
+2. KPI counters equal the API values of the selected group.
+3. Rows show "T3 · Sala" / the counter area name, status chip, note icon with guest notes.
+4. A confirmed booking whose start passed 15 min shows "In ritardo" without reload (next 30 s).
+5. "Aggiornato alle" is `generatedAt` in the restaurant time zone and moves after 30 s.
+6. Pressing a row opens `/reservations/<code>`; stop the backend (or go offline) for the
+   offline banner and error state.
+Areas 7 (dashboard) and 12 (timestamps with offset).

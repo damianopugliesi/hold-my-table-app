@@ -41,9 +41,6 @@ const appRoutes: [string, string][] = [
   ["/", "Oggi"],
   ["/reservations/new", "Nuova prenotazione"],
   ["/reservations/K7M2QX", "Dettaglio prenotazione"],
-  ["/settings/restaurant", "Locale"],
-  ["/settings/rules", "Regole di prenotazione"],
-  ["/settings/hours", "Orari e chiusure"],
   ["/settings/account", "Account"],
 ];
 
@@ -120,10 +117,13 @@ describe("phase 1 routes", () => {
     });
   });
 
-  // Task 03-04: /onboarding and /settings are real screens, no longer placeholders.
+  // Tasks 03-04, 03-05, 03-07: these are real screens, no longer placeholders.
   describe.each([
     ["/onboarding", "onboarding-screen", "Onboarding"],
     ["/settings", "settings-screen", "Impostazioni"],
+    ["/settings/restaurant", "restaurant-screen", "Locale"],
+    ["/settings/rules", "rules-screen", "Regole di prenotazione"],
+    ["/settings/hours", "hours-screen", "Orari e chiusure"],
   ])("%s (real screen)", (url, testID, title) => {
     beforeEach(() => {
       mockSetupApi();

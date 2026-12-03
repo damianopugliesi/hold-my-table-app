@@ -47,6 +47,11 @@
 | 06 | `03-setup-06-floor.md`: Sala (areas, tables, shared counter) | test-engineer → frontend-dev | 4 |
 | 07 | `03-setup-07-weekly-shifts.md`: weekly shifts | test-engineer → frontend-dev | 4 |
 | 08 | `03-setup-08-auth-icons-fixups.md`: icons in Login and Sign-up, review fix-ups | test-engineer → frontend-dev | 2 + one-file notes |
+| 08b | `03-setup-08b-api-problem-error.md`: shared API problem error (split from 08) | test-engineer → frontend-dev | 4 |
+| 09 | `03-setup-09-problem-imports-a.md`: settings import the problem error from setup (1) | frontend-dev | 4 |
+| 10 | `03-setup-10-problem-imports-b.md`: same (2), re-exports removed | frontend-dev | 4 |
+| 11 | `03-setup-11-devops-automated-checks.md`: Prettier, style-literal and import lint rules, clean Jest exit | devops | config |
+| 12 | `03-setup-12-slim-agents.md`: slim agent files (retrospective) | lead | docs |
 
 ## Order
 
@@ -54,6 +59,7 @@
 `/close-chapter`). 02 → 03 (ReadOnlyNotice and FormSheet use `Icon`). 03 → 04, 05, 06, 07.
 06 (`floor.json`, `src/features/floor/`) can run in parallel with 04, 05 or 07. 04, 05 and 07
 all write `settings.json`, so they run one after the other: 04 → 05 → 07. 08 last.
+Added after the retrospective: 09 → 10 → 11 → 12, one after the other.
 
 ## Shared conventions
 

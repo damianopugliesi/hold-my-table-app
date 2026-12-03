@@ -19,5 +19,12 @@
     "noShifts": "Nessun turno oggi",
     "noShiftsMessage": "Non ci sono turni né prenotazioni per oggi.",
     "timeline": "Nessuna prenotazione in questo turno"
+  },
+  "requests": {
+    "title": "Da confermare"
+  },
+  "counter": {
+    "line": "{{area}} · {{time}} · {{seats}}/{{max}} posti",
+    "lineNoTime": "{{area}} · {{seats}}/{{max}} posti"
   }
 }

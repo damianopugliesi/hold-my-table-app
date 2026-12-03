@@ -30,7 +30,8 @@
   "row": {
     "party_one": "{{count}} pers.",
     "party_other": "{{count}} pers.",
-    "note": "Nota: {{text}}"
+    "note": "Nota: {{text}}",
+    "arrived": "Arrivato"
   },
   "errors": {
     "NOT_FOUND": "Prenotazione non trovata. Controlla il codice e riprova.",

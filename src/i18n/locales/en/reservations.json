@@ -30,7 +30,8 @@
   "row": {
     "party_one": "{{count}} guest",
     "party_other": "{{count}} guests",
-    "note": "Note: {{text}}"
+    "note": "Note: {{text}}",
+    "arrived": "Arrived"
   },
   "errors": {
     "NOT_FOUND": "Reservation not found. Check the code and try again.",

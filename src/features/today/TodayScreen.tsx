@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -7,15 +8,29 @@ import { ErrorState } from "@/components/ErrorState";
 import { LoadingState } from "@/components/LoadingState";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { SegmentedControl } from "@/components/SegmentedControl";
+import { Icon } from "@/components/Icon";
+import { ActionConfirmSheet, type ActionFailure } from "@/features/reservations/ActionConfirmSheet";
+import type { ReservationItem } from "@/features/reservations/api";
+import type { ReservationAction } from "@/features/reservations/status";
+import { useAreas, useTables } from "@/features/floor/api";
 import { ReservationRow } from "@/features/reservations/ReservationRow";
 import { useIsOnline } from "@/features/reservations/useIsOnline";
 import { traceIdOf } from "@/features/setup/apiProblem";
 import { i18n } from "@/i18n";
 import { formatDate, formatTime } from "@/i18n/format";
-import { useTheme } from "@/theme";
+import { useBreakpoint, useTheme } from "@/theme";
 
 import { useTodayDashboard, type Dashboard } from "./api";
-import { NO_SHIFT_VALUE, selectShift, shiftOptions, timeline } from "./dashboard";
+import { CounterCard } from "./CounterCard";
+import {
+  NO_SHIFT_VALUE,
+  counterOccupancy,
+  pendingRequests,
+  selectShift,
+  shiftOptions,
+  timeline,
+} from "./dashboard";
+import { RequestCard } from "./RequestCard";
 
 const KPI_NAMES = ["reservations", "covers", "pending", "seated"] as const;
 const hhmm = (time: string | null | undefined) => (time ?? "").slice(0, 5);
@@ -23,11 +38,41 @@ const hhmm = (time: string | null | undefined) => (time ?? "").slice(0, 5);
 /** Oggi: shift selector, KPIs and timeline of today's service (spec 5). */
 export function TodayScreen() {
   const { t } = useTranslation("today", { i18n });
+  const { t: tr } = useTranslation("reservations", { i18n });
+  const { t: tc } = useTranslation("common", { i18n });
   const { colors, typography, spacing, sizes, radii } = useTheme();
   const online = useIsOnline();
   const router = useRouter();
   const { shift: shiftParam } = useLocalSearchParams<{ shift?: string }>();
   const dashboard = useTodayDashboard();
+  const expanded = useBreakpoint() === "expanded";
+  const areas = useAreas();
+  const tables = useTables();
+  const [confirming, setConfirming] = useState<{
+    item: ReservationItem;
+    action: ReservationAction;
+  } | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
+  const [statusIsError, setStatusIsError] = useState(false);
+
+  const announce = (text: string, isError = false) => {
+    setStatus(text);
+    setStatusIsError(isError);
+  };
+  const failureText = (failure: ActionFailure): string => {
+    switch (failure.kind) {
+      case "offline":
+        return tc("state.offline");
+      case "conflict":
+        return tr("errors.INVALID_STATE_TRANSITION");
+      case "forbidden":
+        return tc("errors.FORBIDDEN");
+      case "notFound":
+        return tc("errors.NOT_FOUND");
+      default:
+        return tc("errors.generic");
+    }
+  };
 
   const styles = StyleSheet.create({
     root: { flex: 1, backgroundColor: colors.background },
@@ -73,6 +118,36 @@ export function TodayScreen() {
     timelineTitle: { ...typography.headlineSm, color: colors.onSurface },
     range: { ...typography.monoSm, color: colors.onSurfaceVariant },
     list: { gap: spacing.gutterSm },
+    columns: { flexDirection: "row", alignItems: "flex-start", gap: spacing.gutterLg },
+    mainColumn: { flex: 2, gap: spacing.gutterMd },
+    sideColumn: { flex: 1, gap: spacing.gutterMd },
+    requests: {
+      gap: spacing.gutterSm,
+      padding: spacing.gutterMd,
+      borderRadius: radii.md,
+      borderWidth: 1,
+      borderColor: colors.statusPending,
+      backgroundColor: colors.surfaceContainerLow,
+    },
+    requestsHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: spacing.gutterSm,
+    },
+    requestsTitle: { flexDirection: "row", alignItems: "center", gap: spacing.gutterSm },
+    requestsText: { ...typography.headlineSm, color: colors.onSurface },
+    badge: {
+      paddingHorizontal: spacing.gutterSm,
+      paddingVertical: spacing.gutterXs,
+      borderRadius: radii.full,
+      borderWidth: 1,
+      borderColor: colors.statusPending,
+      backgroundColor: colors.statusPendingContainer,
+    },
+    badgeText: { ...typography.monoSm, color: colors.onStatusPendingContainer },
+    status: { ...typography.bodyMd, color: colors.onSurface },
+    statusError: { color: colors.onErrorContainer },
   });
 
   const data: Dashboard | undefined = dashboard.data;
@@ -93,6 +168,8 @@ export function TodayScreen() {
       const value = selected.shiftId ?? NO_SHIFT_VALUE;
       const items = timeline(selected);
       const shiftName = selected.name ?? t("shift.none");
+      const requestItems = pendingRequests(selected);
+      const counter = counterOccupancy(selected, tables.data ?? [], areas.data ?? []);
       const selector = (
         <SegmentedControl
           testID="today-shifts"
@@ -102,6 +179,73 @@ export function TodayScreen() {
           onChange={(next) => router.setParams({ shift: next })}
         />
       );
+      const timelineBlock = (
+        <>
+          <View style={styles.timelineHeader}>
+            <Text accessibilityRole="header" style={styles.timelineTitle}>
+              {t("timeline.title", { shift: shiftName })}
+            </Text>
+            {selected.start ? (
+              <Text style={styles.range}>
+                {t("timeline.range", {
+                  start: hhmm(selected.start),
+                  last: hhmm(selected.lastSeating ?? selected.start),
+                })}
+              </Text>
+            ) : null}
+          </View>
+          {items.length === 0 ? (
+            <EmptyState title={t("empty.timeline")} />
+          ) : (
+            <View testID="today-timeline" style={styles.list}>
+              {items.map((item) => (
+                <ReservationRow
+                  key={item.id}
+                  testID={`today-row-${item.id}`}
+                  item={item}
+                  now={now}
+                  timezone={data.timezone}
+                  onQuickSeat={(result) =>
+                    result.ok
+                      ? announce(tr("actions.seat.done"))
+                      : announce(failureText(result.failure), true)
+                  }
+                />
+              ))}
+            </View>
+          )}
+        </>
+      );
+      const side =
+        requestItems.length === 0 && counter.length === 0 ? null : (
+          <>
+            {requestItems.length === 0 ? null : (
+              <View testID="today-requests" style={styles.requests}>
+                <View accessible accessibilityRole="header" style={styles.requestsHeader}>
+                  <View style={styles.requestsTitle}>
+                    <Icon name="hourglass_top" size={sizes.iconMd} color={colors.statusPending} />
+                    <Text style={styles.requestsText}>{t("requests.title")}</Text>
+                  </View>
+                  <View style={styles.badge}>
+                    <Text style={styles.badgeText}>{requestItems.length}</Text>
+                  </View>
+                </View>
+                {requestItems.map((request) => (
+                  <RequestCard
+                    key={request.id}
+                    item={request}
+                    timezone={data.timezone}
+                    onRequest={(requested, action) => {
+                      setStatus(null);
+                      setConfirming({ item: requested, action });
+                    }}
+                  />
+                ))}
+              </View>
+            )}
+            <CounterCard lines={counter} timezone={data.timezone} />
+          </>
+        );
       body = (
         <>
           {options.length > 3 ? (
@@ -132,33 +276,16 @@ export function TodayScreen() {
               </View>
             ))}
           </View>
-          <View style={styles.timelineHeader}>
-            <Text accessibilityRole="header" style={styles.timelineTitle}>
-              {t("timeline.title", { shift: shiftName })}
-            </Text>
-            {selected.start ? (
-              <Text style={styles.range}>
-                {t("timeline.range", {
-                  start: hhmm(selected.start),
-                  last: hhmm(selected.lastSeating ?? selected.start),
-                })}
-              </Text>
-            ) : null}
-          </View>
-          {items.length === 0 ? (
-            <EmptyState title={t("empty.timeline")} />
-          ) : (
-            <View testID="today-timeline" style={styles.list}>
-              {items.map((item) => (
-                <ReservationRow
-                  key={item.id}
-                  testID={`today-row-${item.id}`}
-                  item={item}
-                  now={now}
-                  timezone={data.timezone}
-                />
-              ))}
+          {expanded ? (
+            <View style={styles.columns}>
+              <View style={styles.mainColumn}>{timelineBlock}</View>
+              {side === null ? null : <View style={styles.sideColumn}>{side}</View>}
             </View>
+          ) : (
+            <>
+              {side}
+              {timelineBlock}
+            </>
           )}
         </>
       );
@@ -179,8 +306,26 @@ export function TodayScreen() {
             </Text>
           </View>
         )}
+        <Text
+          testID="today-status"
+          accessibilityLiveRegion="polite"
+          style={[styles.status, statusIsError && styles.statusError]}
+        >
+          {status}
+        </Text>
         {body}
       </ScrollView>
+      {confirming === null ? null : (
+        <ActionConfirmSheet
+          reservation={confirming.item}
+          action={confirming.action}
+          onDone={(completed) => {
+            const { action } = confirming;
+            setConfirming(null);
+            if (completed) announce(tr(`actions.${action}.done`));
+          }}
+        />
+      )}
     </View>
   );
 }

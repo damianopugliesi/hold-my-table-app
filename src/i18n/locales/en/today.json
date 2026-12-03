@@ -19,5 +19,12 @@
     "noShifts": "No shifts today",
     "noShiftsMessage": "There are no shifts or reservations for today.",
     "timeline": "No reservations in this shift"
+  },
+  "requests": {
+    "title": "To confirm"
+  },
+  "counter": {
+    "line": "{{area}} · {{time}} · {{seats}}/{{max}} seats",
+    "lineNoTime": "{{area}} · {{seats}}/{{max}} seats"
   }
 }

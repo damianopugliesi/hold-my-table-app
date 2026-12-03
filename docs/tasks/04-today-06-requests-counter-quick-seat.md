@@ -2,7 +2,7 @@
 
 - Chapter: 04-today
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: todo
+- Status: done (awaiting review)
 - Design: "Da confermare" cards and "Bancone omakase · 19:00 · 8/10 posti" card in
   `stitch_design/oggi_mobile_hold_my_table(_light)` and `oggi_hold_my_table(_light)`; the
   desktop timeline "Azione" column ("Arrivato" on CONFIRMED and NO_SHOW rows).
@@ -69,3 +69,37 @@ Swipe actions (M16, native); counter card navigation; search.
 ## Dependencies
 
 04-03, 04-05.
+
+## Result (frontend-dev)
+
+`RequestCard` (body button to the detail, Rifiuta / Conferma named with the guest, disabled
+offline), `CounterCard` (text lines, no pressable), quick "Arrivato" in `ReservationRow` (from
+1024 px on CONFIRMED / NO_SHOW rows, a sibling button of the row, one press runs `seat` with a
+synchronous guard, disabled pending / offline) and `TodayScreen` (requests section with the count
+header, counter card, polite live region `today-status`, side column from 1024 px as in the
+design, compact: above the timeline). Lint, typecheck, Jest (96 suites / 1839 tests) and
+Playwright 605 (121 per project) green.
+
+Web check at 375x812 and 1280x800, light and dark, via a throw-away Playwright spec against the e2e
+mock (not committed), screenshots in the cloud scratchpad
+`.../scratchpad/oggi06-<375|1280>-<light|dark>.png` (4 files, all opened). Design differences: the
+quick "Arrivato" is a separate filled button at the right of the row (the design has an "Azione"
+table column; the timeline stays a row list, task 03), the counter icon is the `countertops` glyph
+(design chevron omitted, no destination in v1), the 375 px full-page capture stops at the tab bar
+(the screen scrolls inside its own container).
+
+Deviations: `RequestCard` takes an optional `onRequest` prop. `TodayScreen` uses it and owns the
+`ActionConfirmSheet`: the card leaves the list at the optimistic update and a sheet mounted inside
+it would unmount before the answer (the tests require the sheet to stay open, with the card gone).
+Without `onRequest` the card mounts the sheet itself (standalone use, `onDone`). `ReservationRow`
+has an optional `onQuickSeat` prop for the live region. Errors of Conferma / Rifiuta stay in the
+sheet alert (lead decision); errors of the quick seat go to `today-status`.
+
+### Backend check
+
+Blocked (cloud): the local backend and Mailpit are not reachable. Steps for the local session
+(docs/backend-testing.md, preflight first), seeded tenant with MANUAL confirmation: two PENDING
+bookings in dinner and counter bookings at 19:00 for 8 seats plus one cancelled: compare the cards
+and the counter line with `GET /dashboard/today`; confirm one (Mailpit e-mail), reject one
+(Mailpit), quick-seat a CONFIRMED one at 1280 px; cancel a counter booking and check the counter
+numbers after the refetch; provoke a `409` by acting twice from two tabs. Area 7.

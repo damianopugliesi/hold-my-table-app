@@ -25,6 +25,26 @@
  *    `EmptyState` titled `today:empty.noShifts` (no KPI tiles); selected shift without items
  *    `EmptyState` titled `today:empty.timeline`; offline `OfflineBanner` (`common:state.offline`)
  *    above the cached data.
+ *
+ * Task 04-06 (docs/tasks/04-today-06-requests-counter-quick-seat.md; see the describe blocks at
+ * the end): requests to confirm, counter card, quick "Arrivato", offline.
+ *  - Section `today-requests` (absent when the selected shift has no PENDING item) with a header
+ *    (`accessibilityRole="header"`) showing the count, and one `RequestCard` (`today-request-<id>`)
+ *    per `pendingRequests(shift)` item, in time order. Pending items STAY in the timeline too
+ *    (design: "In attesa" row next to the card).
+ *  - Counter card `today-counter` (`CounterCard`, lines from `counterOccupancy(shift, tables,
+ *    areas)` with `useTables` / `useAreas`), absent when it yields no lines. Both sections exist
+ *    at every width (compact above the timeline, expanded in a side column: layout is not tested).
+ *  - Always-mounted polite live region `today-status` (`accessibilityLiveRegion="polite"`), empty
+ *    at first; after a successful confirm / reject / quick seat it holds
+ *    `reservations:actions.<action>.done`; after a FAILED quick seat the mapped error of task 05
+ *    (409 `reservations:errors.INVALID_STATE_TRANSITION`, other 4xx / 5xx `common:errors.generic`,
+ *    network `common:state.offline`). Errors of Conferma / Rifiuta stay in the confirmation sheet
+ *    (task 05 behaviour).
+ *  - Optimistic: through `useReservationAction` the card disappears, `today-kpi-pending` and
+ *    `today-kpi-seated` move and the timeline chip changes before the response; a failure restores
+ *    all of them. The confirmation sheet hides the screen from queries, so these are read with
+ *    `includeHiddenElements`.
  *  - i18n keys read here: today:shift.none, today:kpi.{reservations,covers,pending,seated},
  *    today:updatedAt, today:empty.{noShifts,timeline}; reservations:status.*, reservations:late;
  *    common:state.{loading,error,retry,traceId,offline}.
@@ -38,6 +58,8 @@ import { useLocalSearchParams } from "expo-router";
 import { i18n } from "@/i18n";
 import { formatDate } from "@/i18n/format";
 import { settle } from "@/test/act";
+import { nameContaining } from "@/test/names";
+import { isDisabled } from "@/test/a11y";
 import { problem } from "@/test/problem";
 import { renderRoutesWithSession } from "@/test/renderRoutes";
 import {
@@ -45,14 +67,22 @@ import {
   type DashboardResolver,
   type DashboardShift,
   type ReservationItem,
+  ACTION_TARGET_STATUS,
   RESERVATION_URLS,
   dashboardBody,
   dashboardShift,
   mockDashboard,
+  mockReservationAction,
   reservationItem,
 } from "@/test/reservationHandlers";
 import { server } from "@/test/server";
-import { mockSetupApi } from "@/test/setupHandlers";
+import {
+  areaFixture,
+  counterAreaFixture,
+  counterTableFixture,
+  mockSetupApi,
+  tableFixture,
+} from "@/test/setupHandlers";
 import { setWidth } from "@/test/viewport";
 
 import { TodayScreen } from "./TodayScreen";
@@ -502,5 +532,556 @@ describe("TodayScreen states (AC 6)", () => {
 
     await act(async () => onlineManager.setOnline(true));
     await waitFor(() => expect(screen.queryByText(t("common:state.offline"))).toBeNull());
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Task 04-06
+
+const hidden = { includeHiddenElements: true } as const;
+const label = (action: string) => t(`reservations:actions.${action}.label`);
+const confirmName = (action: string) => t(`reservations:actions.${action}.confirm`);
+const statusText = (status: string) => t(`reservations:status.${status}`);
+
+const guest = (fullName: string) => ({
+  fullName,
+  email: "g@example.test",
+  phone: "+390212345600",
+});
+// Dinner, Europe/Rome (UTC+1): 20:15, 20:45, 20:00, 19:30 and a 20:30 no-show / seated pair.
+const lorenzo = reservationItem({
+  id: id(41),
+  code: "REQB02",
+  status: "PENDING",
+  partySize: 2,
+  startAt: "2026-12-03T19:15:00Z",
+  guest: guest("Lorenzo Conti"),
+});
+const giulia = reservationItem({
+  id: id(42),
+  code: "REQA01",
+  status: "PENDING",
+  partySize: 4,
+  startAt: "2026-12-03T19:45:00Z",
+  guest: guest("Giulia Ferretti"),
+});
+const marco = reservationItem({
+  id: id(43),
+  code: "CONF03",
+  status: "CONFIRMED",
+  startAt: "2026-12-03T19:00:00Z",
+  guest: guest("Marco Bellini"),
+});
+const federico = reservationItem({
+  id: id(44),
+  code: "NOSH04",
+  status: "NO_SHOW",
+  startAt: "2026-12-03T19:30:00Z",
+  guest: guest("Federico Galli"),
+});
+const sara = reservationItem({
+  id: id(45),
+  code: "SEAT05",
+  status: "SEATED",
+  startAt: "2026-12-03T18:30:00Z",
+  guest: guest("Sara Lombardi"),
+});
+const olga = reservationItem({
+  id: id(46),
+  code: "LUNP06",
+  status: "PENDING",
+  startAt: "2026-12-03T11:30:00Z",
+  guest: guest("Olga Pranzi"),
+});
+
+const gate = () => {
+  let release: () => void = () => undefined;
+  const promise = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { promise, release };
+};
+
+/** A backend that remembers the statuses: the dashboard follows the actions. */
+function backend(dinnerList: ReservationItem[], lunchList: ReservationItem[] = []) {
+  let current = dinnerList;
+  const dashboardCalls = mockDashboard(() =>
+    dashboardBody({
+      shifts: [
+        dashboardShift(
+          { shiftId: LUNCH_ID, name: "Pranzo", start: "12:00", lastSeating: "14:00" },
+          lunchList,
+        ),
+        dashboardShift(
+          { shiftId: DINNER_ID, name: "Cena", start: "19:00", lastSeating: "21:30" },
+          current,
+        ),
+      ],
+    }),
+  );
+  const apply = (itemId: string, status: ReservationItem["status"]) => {
+    current = current.map((i) => (i.id === itemId ? { ...i, status } : i));
+    return current.find((i) => i.id === itemId) as ReservationItem;
+  };
+  return { dashboardCalls, apply };
+}
+
+const DINNER_URL = `/?shift=${DINNER_ID}`;
+const requests = () => screen.getByTestId("today-requests");
+const card = (itemId: string) => screen.getByTestId(`today-request-${itemId}`);
+const cardIds = () =>
+  within(requests())
+    .getAllByTestId(/^today-request-/)
+    .map((el) => String(el.props.testID));
+const kpi = (name: string) =>
+  within(screen.getByTestId(`today-kpi-${name}`, hidden)).getByText(/^\d+$/, hidden);
+const chip = (itemId: string, status: string) =>
+  within(screen.getByTestId(`today-row-${itemId}`, hidden)).queryByText(statusText(status), hidden);
+const statusRegion = () => screen.getByTestId("today-status", hidden);
+const sheet = () => screen.getByTestId("form-sheet");
+const action = (itemId: string, name: "confirm" | "reject", guestName: string) =>
+  within(card(itemId)).getByRole("button", { name: nameContaining(label(name), guestName) });
+
+describe("TodayScreen requests to confirm (04-06 AC 1)", () => {
+  it("lists only the PENDING items of the selected shift, in time order, with the count", async () => {
+    backend([giulia, marco, lorenzo, sara], [olga]);
+    await renderToday(DINNER_URL);
+    await screen.findByTestId("today-requests");
+    expect(cardIds()).toEqual([`today-request-${lorenzo.id}`, `today-request-${giulia.id}`]);
+    expect(within(requests()).getByRole("header")).toHaveTextContent("2", { exact: false });
+    expect(card(lorenzo.id)).toHaveTextContent("Lorenzo Conti", { exact: false });
+    expect(card(lorenzo.id)).toHaveTextContent("20:15", { exact: false });
+    expect(screen.queryByTestId(`today-request-${marco.id}`)).toBeNull();
+    expect(screen.queryByTestId(`today-request-${olga.id}`)).toBeNull();
+  });
+
+  it("follows the shift choice", async () => {
+    backend([giulia, marco], [olga]);
+    await renderToday(DINNER_URL);
+    await screen.findByTestId("today-requests");
+    await fireEvent.press(screen.getByRole("radio", { name: "Pranzo" }));
+    await waitFor(() => expect(cardIds()).toEqual([`today-request-${olga.id}`]));
+  });
+
+  it("keeps the pending items in the timeline as well", async () => {
+    backend([giulia, marco]);
+    await renderToday(DINNER_URL);
+    await screen.findByTestId("today-requests");
+    expect(rowIds()).toEqual([`today-row-${marco.id}`, `today-row-${giulia.id}`]);
+  });
+
+  it("hides the section when the shift has no pending item", async () => {
+    backend([marco, sara]);
+    await renderToday(DINNER_URL);
+    await screen.findByTestId("today-timeline");
+    expect(screen.queryByTestId("today-requests")).toBeNull();
+    expect(screen.queryAllByTestId(/^today-request-/)).toHaveLength(0);
+  });
+
+  it("the card body opens the detail", async () => {
+    backend([giulia]);
+    const { router } = await renderToday(DINNER_URL);
+    await screen.findByTestId("today-requests");
+    const body = within(card(giulia.id))
+      .getAllByRole("button")
+      .find((b) => {
+        const name = String(b.props.accessibilityLabel);
+        return !name.includes(label("confirm")) && !name.includes(label("reject"));
+      });
+    expect(body).toBeDefined();
+    await fireEvent.press(body as NonNullable<typeof body>);
+    expect(await screen.findByText("Page detail REQA01")).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/reservations/REQA01");
+  });
+
+  it("has a polite live region, mounted and empty before any action", async () => {
+    backend([giulia]);
+    await renderToday(DINNER_URL);
+    await screen.findByTestId("today-requests");
+    expect(statusRegion().props.accessibilityLiveRegion).toBe("polite");
+    expect(statusRegion()).toBeEmptyElement();
+  });
+
+  it("Conferma named with the guest opens the sheet and sends nothing yet", async () => {
+    backend([giulia, lorenzo]);
+    const calls = mockReservationAction();
+    await renderToday(DINNER_URL);
+    await screen.findByTestId("today-requests");
+    await fireEvent.press(action(giulia.id, "confirm", "Giulia Ferretti"));
+    await screen.findByTestId("form-sheet");
+    expect(within(sheet()).getByText("Giulia Ferretti")).toBeOnTheScreen();
+    expect(within(sheet()).getByText(t("reservations:actions.confirm.title"))).toBeOnTheScreen();
+    await settle();
+    expect(calls).toHaveLength(0);
+  });
+
+  it("Rifiuta named with the guest opens the reject sheet", async () => {
+    backend([giulia, lorenzo]);
+    await renderToday(DINNER_URL);
+    await screen.findByTestId("today-requests");
+    await fireEvent.press(action(lorenzo.id, "reject", "Lorenzo Conti"));
+    await screen.findByTestId("form-sheet");
+    expect(within(sheet()).getByText(t("reservations:actions.reject.title"))).toBeOnTheScreen();
+    expect(within(sheet()).getByText("Lorenzo Conti")).toBeOnTheScreen();
+  });
+
+  it("confirm: the card, the KPI and the chip change before the response, the region announces after", async () => {
+    const be = backend([giulia, lorenzo, marco]);
+    const hold = gate();
+    const calls = mockReservationAction(async ({ id: itemId, action: name }) => {
+      await hold.promise;
+      return be.apply(itemId, ACTION_TARGET_STATUS[name]);
+    });
+    await renderToday(DINNER_URL);
+    await screen.findByTestId("today-requests");
+    expect(kpi("pending")).toHaveTextContent("2");
+
+    await fireEvent.press(action(giulia.id, "confirm", "Giulia Ferretti"));
+    await screen.findByTestId("form-sheet");
+    await fireEvent.press(within(sheet()).getByRole("button", { name: confirmName("confirm") }));
+
+    await waitFor(() => expect(chip(giulia.id, "CONFIRMED")).toBeOnTheScreen());
+    expect(chip(giulia.id, "PENDING")).toBeNull();
+    expect(screen.queryByTestId(`today-request-${giulia.id}`, hidden)).toBeNull();
+    expect(screen.getByTestId(`today-request-${lorenzo.id}`, hidden)).toBeOnTheScreen();
+    expect(kpi("pending")).toHaveTextContent("1");
+    expect(screen.getByTestId("form-sheet")).toBeOnTheScreen(); // not closed before the answer
+    expect(statusRegion()).toBeEmptyElement();
+    expect(calls).toHaveLength(1);
+
+    await act(async () => hold.release());
+    await waitFor(() => expect(screen.queryByTestId("form-sheet")).toBeNull());
+    await waitFor(() =>
+      expect(statusRegion()).toHaveTextContent(t("reservations:actions.confirm.done"), {
+        exact: false,
+      }),
+    );
+    expect(cardIds()).toEqual([`today-request-${lorenzo.id}`]);
+    expect(kpi("pending")).toHaveTextContent("1");
+    expect(screen.getByTestId(`today-row-${giulia.id}`)).toHaveTextContent(
+      statusText("CONFIRMED"),
+      { exact: false },
+    );
+  });
+
+  it("reject: the card goes, the timeline row shows the new status; the last one hides the section", async () => {
+    const be = backend([giulia, marco]);
+    mockReservationAction(({ id: itemId, action: name }) =>
+      be.apply(itemId, ACTION_TARGET_STATUS[name]),
+    );
+    await renderToday(DINNER_URL);
+    await screen.findByTestId("today-requests");
+    await fireEvent.press(action(giulia.id, "reject", "Giulia Ferretti"));
+    await screen.findByTestId("form-sheet");
+    await fireEvent.press(within(sheet()).getByRole("button", { name: confirmName("reject") }));
+    await waitFor(() => expect(screen.queryByTestId("form-sheet")).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId("today-requests")).toBeNull());
+    expect(screen.getByTestId(`today-row-${giulia.id}`)).toHaveTextContent(statusText("REJECTED"), {
+      exact: false,
+    });
+    expect(kpi("pending")).toHaveTextContent("0");
+    expect(statusRegion()).toHaveTextContent(t("reservations:actions.reject.done"), {
+      exact: false,
+    });
+  });
+
+  it("409: the card, the KPI and the chip are restored and the sheet shows the error", async () => {
+    backend([giulia, lorenzo]);
+    const hold = gate();
+    mockReservationAction(async () => {
+      await hold.promise;
+      return problem(409, "INVALID_STATE_TRANSITION");
+    });
+    await renderToday(DINNER_URL);
+    await screen.findByTestId("today-requests");
+    await fireEvent.press(action(giulia.id, "confirm", "Giulia Ferretti"));
+    await screen.findByTestId("form-sheet");
+    await fireEvent.press(within(sheet()).getByRole("button", { name: confirmName("confirm") }));
+    await waitFor(() => expect(chip(giulia.id, "CONFIRMED")).toBeOnTheScreen());
+    expect(screen.queryByTestId(`today-request-${giulia.id}`, hidden)).toBeNull();
+    expect(kpi("pending")).toHaveTextContent("1");
+
+    await act(async () => hold.release());
+    const alert = await within(sheet()).findByTestId("reservation-form-error");
+    expect(alert).toHaveTextContent(t("reservations:errors.INVALID_STATE_TRANSITION"), {
+      exact: false,
+    });
+    expect(screen.getByTestId(`today-request-${giulia.id}`, hidden)).toBeOnTheScreen();
+    expect(chip(giulia.id, "PENDING")).toBeOnTheScreen();
+    expect(chip(giulia.id, "CONFIRMED")).toBeNull();
+    expect(kpi("pending")).toHaveTextContent("2");
+    expect(statusRegion()).not.toHaveTextContent(t("reservations:actions.confirm.done"), {
+      exact: false,
+    });
+  });
+});
+
+describe("TodayScreen counter card (04-06 AC 2)", () => {
+  const OMAKASE_ID = "cccccccc-0000-4000-8000-0000000000b1";
+  const counterRef = { id: counterTableFixture.id, label: counterTableFixture.label };
+  const seats = (
+    itemId: number,
+    party: number,
+    status: ReservationItem["status"],
+    startAt: string,
+  ) =>
+    reservationItem({
+      id: id(itemId),
+      code: `CTR${itemId}`,
+      status,
+      partySize: party,
+      startAt,
+      guest: guest(`Ospite ${itemId}`),
+      tables: [counterRef],
+    });
+  const AT_1900 = "2026-12-03T18:00:00Z";
+  const omakase = (items: ReservationItem[], areaId: string | null = counterAreaFixture.id) =>
+    dashboardBody({
+      shifts: [
+        dashboardShift(
+          {
+            shiftId: OMAKASE_ID,
+            name: "Omakase",
+            areaId,
+            start: "19:00",
+            lastSeating: "21:15",
+          },
+          items,
+        ),
+      ],
+    });
+  const ten = { ...counterTableFixture, maxSeats: 10 };
+  const withCounter = () => mockSetupApi({ tables: [tableFixture, ten] });
+  const OMAKASE_URL = `/?shift=${OMAKASE_ID}`;
+
+  it("shows one line with 19:00 and 8/10; a cancelled booking is not counted", async () => {
+    withCounter();
+    mockDashboard(
+      omakase([
+        seats(51, 5, "CONFIRMED", AT_1900),
+        seats(52, 3, "SEATED", AT_1900),
+        seats(53, 2, "CANCELLED_BY_GUEST", AT_1900),
+      ]),
+    );
+    await renderToday(OMAKASE_URL);
+    const counter = await screen.findByTestId("today-counter");
+    expect(within(counter).getAllByTestId(/^today-counter-line-/)).toHaveLength(1);
+    expect(counter).toHaveTextContent(counterAreaFixture.name, { exact: false });
+    expect(counter).toHaveTextContent("19:00", { exact: false });
+    expect(counter).toHaveTextContent("8/10", { exact: false });
+    expect(counter).not.toHaveTextContent("21:15", { exact: false });
+    expect(counter).not.toHaveTextContent("10/10", { exact: false });
+  });
+
+  it("shows one line per seating that has bookings", async () => {
+    withCounter();
+    mockDashboard(
+      omakase([
+        seats(54, 4, "CONFIRMED", AT_1900),
+        seats(55, 3, "PENDING", "2026-12-03T20:15:00Z"),
+      ]),
+    );
+    await renderToday(OMAKASE_URL);
+    await screen.findByTestId("today-counter");
+    expect(screen.getByTestId("today-counter-line-0")).toHaveTextContent("4/10", { exact: false });
+    expect(screen.getByTestId("today-counter-line-1")).toHaveTextContent("21:15", { exact: false });
+    expect(screen.getByTestId("today-counter-line-1")).toHaveTextContent("3/10", { exact: false });
+  });
+
+  it("without counter bookings shows one line with the area and 0/10, no time", async () => {
+    withCounter();
+    mockDashboard(omakase([]));
+    await renderToday(OMAKASE_URL);
+    const counter = await screen.findByTestId("today-counter");
+    expect(within(counter).getAllByTestId(/^today-counter-line-/)).toHaveLength(1);
+    expect(counter).toHaveTextContent(counterAreaFixture.name, { exact: false });
+    expect(counter).toHaveTextContent("0/10", { exact: false });
+    expect(within(counter).queryByText(/\d{1,2}:\d{2}/)).toBeNull();
+  });
+
+  it("is not shown for a shift limited to another area", async () => {
+    withCounter();
+    mockDashboard(omakase([seats(56, 2, "CONFIRMED", AT_1900)], areaFixture.id));
+    await renderToday(OMAKASE_URL);
+    await screen.findByTestId("today-timeline");
+    expect(screen.queryByTestId("today-counter")).toBeNull();
+  });
+
+  it("is shown at 1280 px too and is not pressable", async () => {
+    await setWidth(1280);
+    withCounter();
+    mockDashboard(omakase([seats(57, 8, "CONFIRMED", AT_1900)]));
+    await renderToday(OMAKASE_URL);
+    const counter = await screen.findByTestId("today-counter");
+    expect(counter).toHaveTextContent("8/10", { exact: false });
+    expect(within(counter).queryAllByRole("button")).toHaveLength(0);
+    expect(within(counter).queryAllByRole("link")).toHaveLength(0);
+  });
+});
+
+describe("TodayScreen quick Arrivato (04-06 AC 3)", () => {
+  const arrived = () => t("reservations:row.arrived");
+  /** The quick buttons, as opposed to the row buttons whose names start with the time. */
+  const quickButtons = () =>
+    screen
+      .queryAllByRole("button", { name: nameContaining(arrived()) })
+      .filter((b) => !/^\d{1,2}:\d{2}/.test(String(b.props.accessibilityLabel)));
+  const quickOf = (guestName: string) =>
+    quickButtons().find((b) => String(b.props.accessibilityLabel).includes(guestName));
+  const all = [giulia, marco, federico, sara];
+
+  it("is absent at 375 px", async () => {
+    backend(all);
+    await renderToday(DINNER_URL);
+    await screen.findByTestId("today-timeline");
+    expect(quickButtons()).toHaveLength(0);
+  });
+
+  it("is only on the CONFIRMED and NO_SHOW rows at 1280 px", async () => {
+    await setWidth(1280);
+    backend(all);
+    await renderToday(DINNER_URL);
+    await screen.findByTestId("today-timeline");
+    expect(quickOf("Marco Bellini")).toBeDefined();
+    expect(quickOf("Federico Galli")).toBeDefined();
+    expect(quickOf("Giulia Ferretti")).toBeUndefined();
+    expect(quickOf("Sara Lombardi")).toBeUndefined();
+    expect(quickButtons()).toHaveLength(2);
+  });
+
+  it("one press: one seat request with an empty body, chip and KPI before the response", async () => {
+    await setWidth(1280);
+    const be = backend(all);
+    const hold = gate();
+    const calls = mockReservationAction(async ({ id: itemId, action: name }) => {
+      await hold.promise;
+      return be.apply(itemId, ACTION_TARGET_STATUS[name]);
+    });
+    await renderToday(DINNER_URL);
+    await screen.findByTestId("today-timeline");
+    const seatedBefore = Number(kpi("seated").props.children);
+    await fireEvent.press(quickOf("Marco Bellini") as NonNullable<ReturnType<typeof quickOf>>);
+    await waitFor(() => expect(chip(marco.id, "SEATED")).toBeOnTheScreen());
+    expect(chip(marco.id, "CONFIRMED")).toBeNull();
+    expect(Number(kpi("seated").props.children)).toBe(seatedBefore + 1);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toEqual({ id: marco.id, action: "seat", body: {} });
+    expect(screen.queryByTestId("form-sheet")).toBeNull();
+    expect(quickOf("Marco Bellini")).toBeUndefined(); // seated: no quick action any more
+
+    await act(async () => hold.release());
+    await waitFor(() =>
+      expect(statusRegion()).toHaveTextContent(t("reservations:actions.seat.done"), {
+        exact: false,
+      }),
+    );
+    await settle();
+    expect(calls).toHaveLength(1);
+  });
+
+  it("a NO_SHOW row can be seated", async () => {
+    await setWidth(1280);
+    const be = backend(all);
+    const calls = mockReservationAction(({ id: itemId, action: name }) =>
+      be.apply(itemId, ACTION_TARGET_STATUS[name]),
+    );
+    await renderToday(DINNER_URL);
+    await screen.findByTestId("today-timeline");
+    await fireEvent.press(quickOf("Federico Galli") as NonNullable<ReturnType<typeof quickOf>>);
+    await waitFor(() => expect(calls.map((c) => c.action)).toEqual(["seat"]));
+    await waitFor(() => expect(chip(federico.id, "SEATED")).toBeOnTheScreen());
+  });
+
+  it("409: the chip and the KPI are restored and the live region says why", async () => {
+    await setWidth(1280);
+    backend(all);
+    const hold = gate();
+    mockReservationAction(async () => {
+      await hold.promise;
+      return problem(409, "INVALID_STATE_TRANSITION");
+    });
+    await renderToday(DINNER_URL);
+    await screen.findByTestId("today-timeline");
+    const seatedBefore = Number(kpi("seated").props.children);
+    await fireEvent.press(quickOf("Marco Bellini") as NonNullable<ReturnType<typeof quickOf>>);
+    await waitFor(() => expect(chip(marco.id, "SEATED")).toBeOnTheScreen());
+    await act(async () => hold.release());
+    await waitFor(() =>
+      expect(statusRegion()).toHaveTextContent(t("reservations:errors.INVALID_STATE_TRANSITION"), {
+        exact: false,
+      }),
+    );
+    expect(statusRegion().props.accessibilityLiveRegion).toBe("polite");
+    expect(chip(marco.id, "CONFIRMED")).toBeOnTheScreen();
+    expect(Number(kpi("seated").props.children)).toBe(seatedBefore);
+    expect(isDisabled(quickOf("Marco Bellini") as NonNullable<ReturnType<typeof quickOf>>)).toBe(
+      false,
+    );
+  });
+
+  it("5xx: the live region shows the generic error", async () => {
+    await setWidth(1280);
+    backend(all);
+    mockReservationAction(() => problem(500, "INTERNAL_ERROR"));
+    await renderToday(DINNER_URL);
+    await screen.findByTestId("today-timeline");
+    await fireEvent.press(quickOf("Marco Bellini") as NonNullable<ReturnType<typeof quickOf>>);
+    await waitFor(() =>
+      expect(statusRegion()).toHaveTextContent(t("common:errors.generic"), { exact: false }),
+    );
+    expect(chip(marco.id, "CONFIRMED")).toBeOnTheScreen();
+  });
+
+  it("a network error shows the offline message in the live region", async () => {
+    await setWidth(1280);
+    backend(all);
+    mockReservationAction(() => HttpResponse.error());
+    await renderToday(DINNER_URL);
+    await screen.findByTestId("today-timeline");
+    await fireEvent.press(quickOf("Marco Bellini") as NonNullable<ReturnType<typeof quickOf>>);
+    await waitFor(() =>
+      expect(statusRegion()).toHaveTextContent(t("common:state.offline"), { exact: false }),
+    );
+    expect(chip(marco.id, "CONFIRMED")).toBeOnTheScreen();
+  });
+
+  it("the row press still opens the detail at 1280 px and sends nothing", async () => {
+    await setWidth(1280);
+    backend(all);
+    const calls = mockReservationAction();
+    const { router } = await renderToday(DINNER_URL);
+    await screen.findByTestId("today-timeline");
+    await fireEvent.press(screen.getByTestId(`today-row-${marco.id}`));
+    expect(await screen.findByText("Page detail CONF03")).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/reservations/CONF03");
+    expect(calls).toHaveLength(0);
+  });
+});
+
+describe("TodayScreen offline actions (04-06 AC 4)", () => {
+  it("disables Conferma, Rifiuta and Arrivato while offline", async () => {
+    await setWidth(1280);
+    backend([giulia, marco]);
+    const calls = mockReservationAction();
+    await renderToday(DINNER_URL);
+    await screen.findByTestId("today-requests");
+    const quick = screen
+      .getAllByRole("button", { name: nameContaining(t("reservations:row.arrived"), "Marco") })
+      .find((b) => !/^\d{1,2}:\d{2}/.test(String(b.props.accessibilityLabel))) as NonNullable<
+      ReturnType<typeof screen.getAllByRole>[number]
+    >;
+    expect(isDisabled(action(giulia.id, "confirm", "Giulia Ferretti"))).toBe(false);
+    expect(isDisabled(quick)).toBe(false);
+
+    await act(async () => onlineManager.setOnline(false));
+    await screen.findByText(t("common:state.offline"));
+    expect(isDisabled(action(giulia.id, "confirm", "Giulia Ferretti"))).toBe(true);
+    expect(isDisabled(action(giulia.id, "reject", "Giulia Ferretti"))).toBe(true);
+    expect(isDisabled(quick)).toBe(true);
+    await fireEvent.press(quick);
+    await fireEvent.press(action(giulia.id, "confirm", "Giulia Ferretti"));
+    await settle();
+    expect(screen.queryByTestId("form-sheet")).toBeNull();
+    expect(calls).toHaveLength(0);
   });
 });

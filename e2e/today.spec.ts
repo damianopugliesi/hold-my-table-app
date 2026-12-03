@@ -7,6 +7,17 @@
  * explicitly (URL or click). Text comes from the Italian locale files; elements by role / testID.
  */
 import reservations from "../src/i18n/locales/it/reservations.json";
+
+// The keys of task 04-06 are not typed in the JSON until frontend-dev adds them.
+const copy = reservations as unknown as {
+  row: Record<string, string>;
+  actions: Record<string, Record<string, string>>;
+};
+function rowText(key: string): string {
+  const value = copy.row[key];
+  if (typeof value !== "string") throw new Error(`missing i18n key reservations.row.${key}`);
+  return value;
+}
 import { expect, test } from "./support/fixtures";
 import { type MockApi, mockReservation } from "./support/mockApi";
 
@@ -50,8 +61,10 @@ test.use({
   },
 });
 
+// Task 04-06: at 1280 px a row also has the quick "Arrivato" button, so the rows are found by
+// testID (the row button itself), not by counting every button of the timeline.
 const rows = (page: import("@playwright/test").Page) =>
-  page.getByTestId("today-timeline").getByRole("button");
+  page.getByTestId("today-timeline").locator('[data-testid^="today-row-"]');
 
 async function expectDinnerTimeline(page: import("@playwright/test").Page, api: MockApi) {
   await expect(page.getByTestId("today-screen")).toBeVisible();
@@ -113,3 +126,119 @@ for (const [label, width, height] of [
     });
   });
 }
+
+// ---------------------------------------------------------------------------------------------
+// Task 04-06: requests to confirm and the quick "Arrivato".
+// Anna Verdi (PENDING, 19:00 local) is both a request card and a timeline row; Mario Bianchi is
+// CONFIRMED. The mock applies the contract table of `POST /reservations/{id}/{action}`.
+
+const requestCard = (page: import("@playwright/test").Page) =>
+  page.getByTestId(`today-request-${dinnerEarly.id}`);
+const kpi = (page: import("@playwright/test").Page, name: string) =>
+  page.getByTestId(`today-kpi-${name}`);
+
+for (const [label, width, height] of [
+  ["375 px", 375, 812],
+  ["1280 px", 1280, 800],
+] as const) {
+  test.describe(`Oggi requests at ${label}`, () => {
+    test.use({ viewport: { width, height } });
+
+    test("lists the pending item as a card and keeps it in the timeline", async ({ page }) => {
+      await page.goto(`/?shift=${DINNER}`);
+      await expect(page.getByTestId("today-requests")).toBeVisible();
+      await expect(requestCard(page)).toContainText("Anna Verdi");
+      await expect(requestCard(page)).toContainText("19:00");
+      await expect(page.getByTestId(`today-row-${dinnerEarly.id}`)).toContainText(
+        reservations.status.PENDING,
+      );
+      // no requests in lunch: the section is gone
+      await page.goto(`/?shift=${LUNCH}`);
+      await expect(rows(page)).toHaveCount(1);
+      await expect(page.getByTestId("today-requests")).toHaveCount(0);
+    });
+
+    test("confirms a request from Oggi through the confirmation", async ({ page, api }) => {
+      await page.goto(`/?shift=${DINNER}`);
+      await expect(kpi(page, "pending")).toContainText("1");
+      await requestCard(page)
+        .getByRole("button", {
+          name: new RegExp(
+            `${copy.actions.confirm.label}.*Anna Verdi|Anna Verdi.*${copy.actions.confirm.label}`,
+          ),
+        })
+        .first()
+        .click();
+      const dialog = page.getByRole("dialog", { name: copy.actions.confirm.title });
+      await expect(dialog).toBeVisible();
+      expect(api.reservationActionCalls).toEqual([]); // nothing before the confirmation
+      await dialog.getByRole("button", { name: copy.actions.confirm.confirm, exact: true }).click();
+
+      await expect(dialog).toHaveCount(0);
+      expect(api.reservationActionCalls).toHaveLength(1);
+      expect(api.reservationActionCalls[0]).toMatchObject({
+        id: dinnerEarly.id,
+        action: "confirm",
+      });
+      await expect(page.getByTestId("today-requests")).toHaveCount(0);
+      await expect(kpi(page, "pending")).toContainText("0");
+      await expect(page.getByTestId(`today-row-${dinnerEarly.id}`)).toContainText(
+        reservations.status.CONFIRMED,
+      );
+      await expect(page.getByTestId("today-status")).toContainText(copy.actions.confirm.done);
+    });
+
+    test("the card body opens the detail", async ({ page }) => {
+      await page.goto(`/?shift=${DINNER}`);
+      const body = requestCard(page)
+        .getByRole("button")
+        .filter({
+          hasNotText: new RegExp(`${copy.actions.confirm.label}|${copy.actions.reject.label}`),
+        });
+      await body.first().click();
+      await expect(page.getByTestId("reservation-detail")).toBeVisible();
+      await expect.poll(() => new URL(page.url()).pathname).toBe("/reservations/EARLY1");
+    });
+  });
+}
+
+test.describe("Oggi quick Arrivato", () => {
+  const quick = (page: import("@playwright/test").Page) =>
+    page.getByRole("button", {
+      name: new RegExp(`^(?!\\d)(?=.*${rowText("arrived")})(?=.*Mario Bianchi)`),
+    });
+
+  test("is absent at 375 px", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(`/?shift=${DINNER}`);
+    await expect(rows(page)).toHaveCount(2);
+    await expect(quick(page)).toHaveCount(0);
+  });
+
+  test("seats a CONFIRMED guest with one click at 1280 px", async ({ page, api }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`/?shift=${DINNER}`);
+    await expect(rows(page)).toHaveCount(2);
+    await expect(kpi(page, "seated")).toContainText("0");
+    // only CONFIRMED / NO_SHOW rows have it: the pending one does not
+    await expect(quick(page)).toHaveCount(1);
+    await quick(page).click();
+
+    const mario = page.getByTestId("today-timeline").locator('[data-testid^="today-row-"]').nth(1);
+    await expect(mario).toContainText(reservations.status.SEATED);
+    await expect(kpi(page, "seated")).toContainText("1");
+    await expect(page.getByTestId("today-status")).toContainText(copy.actions.seat.done);
+    await expect(quick(page)).toHaveCount(0);
+    expect(api.reservationActionCalls).toEqual([{ id: dinnerLate.id, action: "seat", body: {} }]);
+    // no confirmation was shown and the detail did not open
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(new URL(page.url()).pathname).toBe("/");
+  });
+
+  test("the row still opens the detail at 1280 px", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`/?shift=${DINNER}`);
+    await page.getByTestId(`today-row-${dinnerLate.id}`).click();
+    await expect.poll(() => new URL(page.url()).pathname).toBe("/reservations/LATE02");
+  });
+});

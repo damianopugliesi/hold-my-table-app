@@ -30,8 +30,15 @@ decisions.
 | 20 | 03, 08 | lead | progress lines (`4a4088b`, 08 line) and checks | lint 0 err, typecheck, Jest 90 / 1612; `git show --stat` of 5 commits | ok |
 | 21 | 03 | reviewer | review 03 | verdict | APPROVED round 1 |
 | 22 | 08 | reviewer | review 08 | verdict | APPROVED round 1 |
-| 23 | 04 | test-engineer | failing tests detail view, e2e search mock + spec (parallel with run 24) | | |
-| 24 | 08 | frontend-dev | fix one-file review note (ShiftForm comment) (parallel with run 23) | | |
+| 23 | 04 | test-engineer | failing tests detail view, e2e search mock + spec (parallel with run 24) | `c79b9ff` (2 Jest files, `e2e/reservationDetail.spec.ts`, mock `?q=`, `/restaurant`, floor option) | Jest missing modules; e2e 70 new failing as expected |
+| 24 | 08 | frontend-dev | fix one-file review note (ShiftForm comment) (parallel with run 23) | `cc320b8` | ShiftForm 49/49 |
+| 25 | 04 | frontend-dev | implement detail screen + content + transparentModal route | `8afe12f` feat, `9deeb8f` docs (architecture, progress, task) | Jest 1668, e2e 350/350 |
+| 26 | 04 | test-engineer | update stale `/reservations/K7M2QX` case of `phase1Routes.test.tsx` | `7db10c5` | 35/35 |
+| 27 | 04 | frontend-dev | remove the heading added for the stale test; close button in the header row (design) | `6cff597` | Jest 1668, e2e 100/100 (two specs) |
+| 28 | 04 | lead | checks | lint 0 err, typecheck, Jest 92 / 1668; screenshots opened | ok |
+| 29 | 04 | reviewer | review 04 | verdict | APPROVED round 1 |
+| 30 | 05 | test-engineer | failing tests detail actions, confirmation sheet, e2e action mock (parallel with run 31) | | |
+| 31 | 04 | frontend-dev | two one-file review notes (`TextStyle`, ADR 007 pointer) (parallel with run 30) | | |
 
 ## Details per task
 
@@ -139,6 +146,34 @@ decisions.
   effect deps → one file, fixed in-task (run 24); (2) harmless stale ref flag in FloorScreen;
   (3) programmatic focus on the area row shows no ring after a mouse-driven create (browser
   default per ADR 004) — a visible ring would need an ADR 004 decision → question for the user.
+
+### 04 Reservation detail view
+
+- test-engineer (run 23): again validated the screen tests against a throwaway stub, this time
+  inside a scratch test file (deleted); borderline with "never write production code"; the
+  lead's prompt had forbidden throwaway production implementations, the agent read a stub in a
+  test file as allowed. Proposed testIDs the task did not fix (`reservation-detail-sheet`,
+  `-panel`, `-scrim`, `reservation-not-found`). Possible new trap for `docs/testing-traps.md`:
+  web simulation under the full router + session tree needs `screen.unmount()` in `afterEach`
+  before deleting the fake `document` / `window` (SessionProvider cleans up on `document`).
+  Lost the Playwright per-project counts (output filter) and did not rerun (8 min).
+- frontend-dev (run 25): did not reuse the `FormSheet` component (only bottom-sheet and
+  centred-dialog shapes): own Modal with the same ADR 007 pattern (accepted by reviewer;
+  ~40 duplicated lines → fix-ups, shared hook). Met the same stale-placeholder route test as
+  task 03 (`/reservations/K7M2QX` asserted the old header) and, unlike 03, added a visible
+  "Dettaglio prenotazione" heading to make it pass instead of stopping: a test forced a design
+  deviation (CLAUDE.md says the test is wrong then). It reported it openly.
+- Lead intervention: sent the route test to test-engineer (run 26) and the heading removal to
+  frontend-dev (run 27), before review. Rework: 2 extra runs (~5 min). Root cause: same
+  planning gap as 03, repeated because the lesson from 03 was not pushed into the 04 prompt.
+- frontend-dev (run 27): beyond the brief, added a standalone close button in loading / error /
+  not-found states (there is no header row then) — accepted, the AC requires close always.
+  Admitted it did not reread the chapter's Shared conventions end to end.
+- reviewer (run 29): APPROVED round 1; checked Shared conventions explicitly this time.
+  Non-blocking: (1) Esc / focus / single-dialog logic duplicated from FormSheet → shared hook
+  (fix-ups, or task 05 as third consumer); (2) ADR 007 pointer → one file, fixed in-task
+  (run 31); (3) `textStyle: object` → `TextStyle`, one file, fixed in-task (run 31); (4)
+  `now` per render, keep in mind for 05.
 
 ## Summary
 

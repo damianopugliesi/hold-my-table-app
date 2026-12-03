@@ -2,7 +2,7 @@
 
 - Chapter: 04-today (carried from chapter 03, `docs/architecture.md` i18n section notes)
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: done (awaiting review)
+- Status: done (reviewer APPROVED, round 2)
 - Design: none (semantics only, no visual change)
 - Patterns to reuse: ADR 008 (typed web `aria-*` props on react-native-web, as in
   `SegmentedControl`), ADR 007 (`FormSheet` in a `Modal`), ADR 004 (shell accessibility)

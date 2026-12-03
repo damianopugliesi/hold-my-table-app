@@ -1,5 +1,14 @@
 {
-  "index": { "title": "Settings" },
+  "index": {
+    "title": "Settings",
+    "rows": {
+      "restaurant": "Restaurant",
+      "rules": "Booking rules",
+      "hours": "Hours and closures",
+      "floor": "Floor",
+      "account": "Account"
+    }
+  },
   "restaurant": { "title": "Restaurant" },
   "rules": { "title": "Booking rules" },
   "hours": { "title": "Hours and closures" },

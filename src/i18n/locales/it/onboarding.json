@@ -1,3 +1,20 @@
 {
-  "title": "Onboarding"
+  "title": "Onboarding",
+  "progress": "{{done}} di {{total}} completati",
+  "stepStatus": { "done": "Completato", "todo": "Da fare" },
+  "steps": {
+    "emailVerified": { "title": "Verifica l'e-mail" },
+    "profile": { "title": "Completa il profilo del locale", "action": "Apri il profilo" },
+    "hasTable": { "title": "Crea almeno un tavolo", "action": "Apri la sala" },
+    "hasShift": { "title": "Imposta almeno un turno", "action": "Apri gli orari" }
+  },
+  "publish": {
+    "button": "Pubblica il locale",
+    "published": "Il locale è pubblicato",
+    "goToToday": "Vai a Oggi"
+  },
+  "errors": {
+    "ONBOARDING_INCOMPLETE": "Mancano ancora dei passaggi:",
+    "EMAIL_NOT_VERIFIED": "Verifica la tua e-mail prima di pubblicare il locale."
+  }
 }

@@ -1,5 +1,14 @@
 {
-  "index": { "title": "Impostazioni" },
+  "index": {
+    "title": "Impostazioni",
+    "rows": {
+      "restaurant": "Locale",
+      "rules": "Regole di prenotazione",
+      "hours": "Orari e chiusure",
+      "floor": "Sala",
+      "account": "Account"
+    }
+  },
   "restaurant": { "title": "Locale" },
   "rules": { "title": "Regole di prenotazione" },
   "hours": { "title": "Orari e chiusure" },

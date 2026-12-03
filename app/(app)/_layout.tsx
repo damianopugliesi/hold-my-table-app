@@ -6,6 +6,21 @@ import { AccountFooter } from '@/features/auth/AccountFooter';
 import { buildLoginHref } from '@/features/auth/nextParam';
 import { UnverifiedEmailBanner } from '@/features/auth/UnverifiedEmailBanner';
 import { useSession } from '@/features/auth/useSession';
+import { useOnboardingNavigation } from '@/features/onboarding/api';
+
+/** Rendered only with a session: the checklist read must not run while signed out. */
+function SignedInShell() {
+  const pathname = usePathname();
+  const { showOnboardingTab, redirectToOnboarding } = useOnboardingNavigation();
+  // Only the home path is redirected: every other route stays reachable (no hard wall).
+  if (pathname === '/' && redirectToOnboarding) return <Redirect href="/onboarding" />;
+  return (
+    <AppShell showOnboarding={showOnboardingTab} sidebarFooter={<AccountFooter />}>
+      <UnverifiedEmailBanner />
+      <Stack screenOptions={{ headerShown: false }} />
+    </AppShell>
+  );
+}
 
 export default function AppLayout() {
   const { status, signOutReason } = useSession();
@@ -17,12 +32,7 @@ export default function AppLayout() {
 
   if (status !== 'signedOut') {
     if (loginHref !== null) setLoginHref(null);
-    return (
-      <AppShell sidebarFooter={<AccountFooter />}>
-        <UnverifiedEmailBanner />
-        <Stack screenOptions={{ headerShown: false }} />
-      </AppShell>
-    );
+    return <SignedInShell />;
   }
 
   if (loginHref === null) {

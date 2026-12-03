@@ -111,6 +111,15 @@ translates its title and renders `PlaceholderScreen`.
   (they would loop).
 - **Onboarding (chapter 03):** after login, if `GET /restaurant/onboarding` says `published: false`, the user
   lands on `/onboarding`. The other tabs stay reachable; the checklist is not a hard wall.
+  Implementation (`src/features/onboarding/api.ts`): `useOnboardingNavigation()` reads the checklist
+  (`['restaurant','onboarding']`) and returns `showOnboardingTab` and `redirectToOnboarding`, both true only once
+  it loaded and `published` is false (never while loading, on error or offline). The `(app)` layout (inner
+  `SignedInShell`, rendered only with a session) passes `showOnboarding` to `AppShell` and redirects to
+  `/onboarding` only from the pathname `/`. `usePublish` (`POST /restaurant/publish`) invalidates the checklist and
+  `['restaurant']`; `OnboardingScreen` handles `422 ONBOARDING_INCOMPLETE` (lists `missingSteps`, refetches),
+  `403 EMAIL_NOT_VERIFIED`, `403 FORBIDDEN` (read-only notice, invalidates `['me']`), 5xx (generic message and
+  traceId) and network errors (`OfflineBanner`). `/settings` is `SettingsScreen`: five section rows that push their
+  routes, no top tab bar (design review B7).
 
 ### Responsive shell
 

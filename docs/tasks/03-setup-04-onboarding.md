@@ -2,7 +2,7 @@
 
 - Chapter: 03-setup
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done
 - Design: `stitch_design/onboarding_hold_my_table`, `onboarding_light_hold_my_table`,
   `onboarding_mobile_hold_my_table`, `onboarding_mobile_light_hold_my_table`;
   `impostazioni_mobile_hold_my_table` and `_light` (settings index list only, design review B7)

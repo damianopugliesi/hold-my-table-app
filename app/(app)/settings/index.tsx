@@ -1,9 +1,3 @@
-import { useTranslation } from "react-i18next";
+import { SettingsScreen } from "@/features/settings/SettingsScreen";
 
-import { PlaceholderScreen } from "@/components/PlaceholderScreen";
-import { i18n } from "@/i18n";
-
-export default function SettingsRoute() {
-  const { t } = useTranslation("settings", { i18n });
-  return <PlaceholderScreen title={t("index.title")} />;
-}
+export default SettingsScreen;

@@ -1,3 +1,20 @@
 {
-  "title": "Onboarding"
+  "title": "Onboarding",
+  "progress": "{{done}} of {{total}} completed",
+  "stepStatus": { "done": "Done", "todo": "To do" },
+  "steps": {
+    "emailVerified": { "title": "Verify your e-mail" },
+    "profile": { "title": "Complete the restaurant profile", "action": "Open the profile" },
+    "hasTable": { "title": "Create at least one table", "action": "Open the floor" },
+    "hasShift": { "title": "Set at least one shift", "action": "Open the hours" }
+  },
+  "publish": {
+    "button": "Publish the restaurant",
+    "published": "The restaurant is published",
+    "goToToday": "Go to Today"
+  },
+  "errors": {
+    "ONBOARDING_INCOMPLETE": "Some steps are still missing:",
+    "EMAIL_NOT_VERIFIED": "Verify your e-mail before publishing the restaurant."
+  }
 }

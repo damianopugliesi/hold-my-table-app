@@ -61,6 +61,12 @@
  *    `dashboard.timezone` overrides the zone. Needs a Bearer token like `/me`. Every answered call
  *    is counted in `dashboardCalls`. `mockReservation(overrides)` builds an item; give it a start
  *    far from now (e.g. 2099) so it is never "late".
+ *  - `GET` and `POST /shifts` (task 04-08, the Orari screen): `GET` lists the created shifts (empty
+ *    before any create, so existing specs are unchanged); `POST` answers 201 `ShiftResponse` built
+ *    from the body (`ShiftResponse` in docs/api-contract/openapi.yaml; `version: 0`), except for a
+ *    `dayOfWeek` listed in the option `shiftOverlapDays`, which answers `409 SHIFT_OVERLAP` and
+ *    creates nothing (a partial failure when several days are saved at once). Every POST is
+ *    counted in `shiftCreateCalls`. Both need a Bearer token.
  *  - Any other request to the API origin is answered 501 and recorded in `unhandled`
  *    ("METHOD url"). The fixture in ./fixtures.ts fails the test if `unhandled` or
  *    `violations` is not empty, so an endpoint the app starts calling is never silently
@@ -136,6 +142,8 @@ export function mockReservation(overrides: Partial<MockReservation> = {}): MockR
 }
 
 export type MockApiOptions = {
+  /** `POST /shifts`: days of the week (1 = Monday) answered `409 SHIFT_OVERLAP`. */
+  shiftOverlapDays?: number[];
   /** `GET /dashboard/today`: groups to serve (default: one empty shift) and the time zone. */
   dashboard?: { shifts?: MockDashboardShift[]; timezone?: string };
   /** Start with a valid refresh cookie in the context (a user who signed in earlier). */
@@ -184,6 +192,8 @@ export type MockApi = {
   readonly publishCalls: number;
   /** POST /areas calls seen in this test. */
   readonly areaCreateCalls: number;
+  /** POST /shifts calls seen in this test, refused ones included. */
+  readonly shiftCreateCalls: number;
   /** GET /dashboard/today calls answered 200. */
   readonly dashboardCalls: number;
   /** JSON bodies of every accepted POST /auth/register (201). */
@@ -276,6 +286,8 @@ export async function installMockApi(
   let publishCalls = 0;
   let areaCreateCalls = 0;
   let dashboardCalls = 0;
+  let shiftCreateCalls = 0;
+  const shifts: Record<string, unknown>[] = [];
   const areas: Record<string, unknown>[] = [];
   const bookingSettings = {
     confirmationMode: "AUTO",
@@ -554,6 +566,43 @@ export async function installMockApi(
       return;
     }
 
+    if (path === `${API_PREFIX}/shifts` && (method === "GET" || method === "POST")) {
+      if (!(headers.authorization ?? "").startsWith("Bearer ")) {
+        violations.push(`${method} ${path} without a Bearer token`);
+        await route.fulfill(problem(401, "UNAUTHORIZED"));
+        return;
+      }
+      if (method === "POST") {
+        shiftCreateCalls += 1;
+        const sent = request.postDataJSON() as Record<string, unknown>;
+        if ((options.shiftOverlapDays ?? []).includes(Number(sent.dayOfWeek))) {
+          await route.fulfill(problem(409, "SHIFT_OVERLAP"));
+          return;
+        }
+        const shift = {
+          areaId: null,
+          crossesMidnight: false,
+          seatings: [],
+          ...sent,
+          id: `44444444-4444-4444-8444-${String(shifts.length + 1).padStart(12, "0")}`,
+          version: 0,
+        };
+        shifts.push(shift);
+        await route.fulfill({
+          status: 201,
+          headers: { ...CORS_HEADERS, "content-type": "application/json" },
+          body: JSON.stringify(shift),
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        headers: { ...CORS_HEADERS, "content-type": "application/json" },
+        body: JSON.stringify(shifts),
+      });
+      return;
+    }
+
     if (
       (method === "GET" &&
         [
@@ -714,6 +763,9 @@ export async function installMockApi(
     },
     get areaCreateCalls() {
       return areaCreateCalls;
+    },
+    get shiftCreateCalls() {
+      return shiftCreateCalls;
     },
     get dashboardCalls() {
       return dashboardCalls;

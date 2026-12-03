@@ -248,3 +248,57 @@ test.describe("GET /dashboard/today (task 04-03)", () => {
     expect(api.dashboardCalls).toBe(0);
   });
 });
+
+test.describe("GET and POST /shifts (task 04-08)", () => {
+  const call = (
+    page: import("@playwright/test").Page,
+    method: "GET" | "POST",
+    body?: Record<string, unknown>,
+  ) =>
+    page.evaluate(
+      async ({ origin, method, body }) => {
+        const response = await fetch(`${origin}/api/v1/manager/shifts`, {
+          method,
+          headers: { Authorization: "Bearer test", "content-type": "application/json" },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        });
+        return { status: response.status, body: (await response.json()) as unknown };
+      },
+      { origin: API_ORIGIN, method, body },
+    );
+  const shift = (dayOfWeek: number) => ({
+    name: "Cena",
+    dayOfWeek,
+    start: "19:00",
+    lastSeating: "21:30",
+    seatingMode: "ROLLING",
+    slotInterval: 30,
+    active: true,
+  });
+
+  test("starts empty, creates shifts and lists them", async ({ page, context }) => {
+    const api = await installMockApi(context, { signedIn: false });
+    await page.goto("/");
+    expect(await call(page, "GET")).toEqual({ status: 200, body: [] });
+    const created = await call(page, "POST", shift(2));
+    expect(created.status).toBe(201);
+    expect(created.body).toEqual(expect.objectContaining({ ...shift(2), version: 0 }));
+    expect(((await call(page, "GET")).body as unknown[]).length).toBe(1);
+    expect(api.shiftCreateCalls).toBe(1);
+    expect(api.unhandled).toEqual([]);
+  });
+
+  test("answers 409 SHIFT_OVERLAP for the configured days and creates nothing for them", async ({
+    page,
+    context,
+  }) => {
+    const api = await installMockApi(context, { signedIn: false, shiftOverlapDays: [3] });
+    await page.goto("/");
+    expect((await call(page, "POST", shift(2))).status).toBe(201);
+    const refused = await call(page, "POST", shift(3));
+    expect(refused.status).toBe(409);
+    expect(refused.body).toEqual(expect.objectContaining({ code: "SHIFT_OVERLAP" }));
+    expect(((await call(page, "GET")).body as unknown[]).length).toBe(1);
+    expect(api.shiftCreateCalls).toBe(2);
+  });
+});

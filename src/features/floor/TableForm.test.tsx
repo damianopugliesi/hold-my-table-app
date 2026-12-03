@@ -38,6 +38,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react-nativ
 import { i18n } from "@/i18n";
 import { isDisabled } from "@/test/a11y";
 import { problem } from "@/test/problem";
+import { nameStarting } from "@/test/names";
 import { renderWithSession } from "@/test/renderWithSession";
 import {
   SETUP_URLS,
@@ -80,8 +81,12 @@ async function openCreate() {
 
 async function openMenu(tableId: string, item: "edit" | "delete") {
   const row = screen.getByTestId(`floor-table-${tableId}`);
-  await fireEvent.press(within(row).getByRole("button", { name: t("floor:table.menu") }));
-  await fireEvent.press(screen.getByRole("button", { name: t(`floor:menu.${item}`) }));
+  await fireEvent.press(
+    within(row).getByRole("button", { name: nameStarting(t("floor:table.menu", { name: "" })) }),
+  );
+  await fireEvent.press(
+    screen.getByRole("button", { name: nameStarting(t(`floor:menu.${item}`, { name: "" })) }),
+  );
   await screen.findByTestId("form-sheet");
 }
 

@@ -319,6 +319,7 @@ function collection<T extends { id: string; version: number }>(
  */
 export function mockSetupApi(options: SetupApiOptions = {}): SetupApi {
   const requests: RecordedRequest[] = [];
+  activeLog = requests;
   const state: Required<SetupApiOptions> = {
     restaurant: { ...(options.restaurant ?? restaurantFixture) },
     onboarding: { ...(options.onboarding ?? onboardingFixture) },
@@ -421,6 +422,9 @@ export function mockSetupApi(options: SetupApiOptions = {}): SetupApi {
   };
 }
 
+/** Request log of the latest `mockSetupApi`, where `intercept` also records what it answers. */
+let activeLog: RecordedRequest[] | null = null;
+
 export type InterceptCall = {
   /** 1-based number of the call to this handler. */
   n: number;
@@ -432,18 +436,25 @@ export type InterceptCall = {
  * pass `${SETUP_URLS.tables}/:id`). `make` runs on every matching call: return a `Response`
  * (e.g. `problem(409, ...)`) to answer it, or `undefined` to let the request fall through to the
  * recording handler. `make` may be async to hold the response back (do not read the body there).
+ * With `{ record: true }` the requests it answers are also recorded, in the log of the latest
+ * `mockSetupApi` (so `requestsTo` counts the refused attempts too); by default they are not.
  * Returns the call counter.
  */
 export function intercept(
   method: "get" | "post" | "put" | "patch" | "delete",
   url: string,
   make: (call: InterceptCall) => Response | undefined | Promise<Response | undefined>,
+  options: { record?: boolean } = {},
 ) {
   const calls = { n: 0 };
   server.use(
-    http[method](url, ({ request }) => {
+    http[method](url, async ({ request }) => {
       calls.n += 1;
-      return make({ n: calls.n, request });
+      const response = await make({ n: calls.n, request });
+      if (options.record === true && response !== undefined && activeLog !== null) {
+        await record(request.clone(), activeLog);
+      }
+      return response;
     }),
   );
   return calls;

@@ -138,4 +138,19 @@ describe("onboarding fixtures and the shell handler", () => {
     mockSetupApi({ onboarding: onboardingFixture });
     expect(await json(await fetch(SETUP_URLS.onboarding))).toMatchObject({ published: false });
   });
+
+  it("with record: true the answered requests are logged too, in order", async () => {
+    const api = mockSetupApi();
+    const url = `${SETUP_URLS.tables}/${tableFixture.id}`;
+    intercept(
+      "patch",
+      url,
+      ({ n }) => (n === 1 ? problem(409, "CONCURRENT_MODIFICATION") : undefined),
+      { record: true },
+    );
+    expect((await send("PATCH", url, { label: "A", version: 1 })).status).toBe(409);
+    expect((await send("PATCH", url, { label: "A", version: 2 })).status).toBe(200);
+    const recorded = api.requestsTo("PATCH", `/tables/${tableFixture.id}`);
+    expect(recorded.map((r) => (r.body as { version: number }).version)).toEqual([1, 2]);
+  });
 });

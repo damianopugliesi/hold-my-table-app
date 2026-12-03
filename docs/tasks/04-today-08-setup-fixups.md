@@ -2,7 +2,7 @@
 
 - Chapter: 04-today (carried from `docs/chapters/03-setup-qa-report.md`)
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: todo
+- Status: done (awaiting review)
 - Design: `stitch_design/sala_*`, `impostazioni_orari_*` (no visual change except the alert
   position)
 - Patterns to reuse: chapter 03 form patterns, `FormSheet` focus return (ADR 007)
@@ -28,6 +28,30 @@ Source (3):
 Not counted: `src/i18n/locales/{it,en}/floor.json` and `settings.json` (labels with
 placeholders), tests.
 
+## Implementation notes
+
+- A-6: i18n `floor.area.menu`, `floor.table.menu`, `floor.menu.edit|delete` and
+  `settings.hours.shift.edit` take `{{name}}` (and `{{day}}`) and are used as `accessibilityLabel`;
+  the visible text of the menu items moved to `floor.menu.editText|deleteText`.
+- A-3: `FloorScreen` remembers that the first area was created from the empty state and, once the
+  sheet is closed and the row exists, focuses the area row (`tabIndex={-1}`).
+- A-5: `ShiftForm` focuses the `hours-form-error` alert (`tabIndex={-1}`) when it appears or changes.
+
+## Web check
+
+Playwright against the e2e mock (chromium, light and dark, 375 x 812 and 1280 x 800), not committed,
+in `/tmp/claude-0/-home-user-hold-my-table-app/fd9caf89-2284-59a0-a9ed-f416df37a582/scratchpad/`:
+`a3-focus-{light,dark}-{375,1280}.png`, `a5-alert-{light,dark}-{375,1280}.png`,
+`a6-floor-menu-{light,dark}-{375,1280}.png`, `a6-hours-{light,dark}-{375,1280}.png`.
+
+## Backend check
+
+Blocked (cloud): the local backend is not reachable, no attempt made. Steps for the local session:
+preflight (docs/backend-testing.md); on a seeded tenant with no areas create a first area from the
+empty state and check focus lands on its row; create a shift on two days where one overlaps
+(`SHIFT_OVERLAP`) with the sheet scrolled to "Salva" and check the alert is in view and focused;
+check the Sala and Orari row buttons have unique names (screen reader or accessibility tree).
+
 ## Endpoints used
 
 None new (existing area, table and shift endpoints).
@@ -41,11 +65,6 @@ None new (existing area, table and shift endpoints).
 3. A-5: with a partial failure at 1280 × 800 the alert is visible without scrolling and is
    announced once.
 4. Lint, typecheck, `npm test` green; web check of the three fixes, screenshots listed.
-
-## Backend check
-
-Short: on a seeded tenant create a first area from the empty state and an overlapping shift on
-two days (`SHIFT_OVERLAP` on one) and confirm the three fixes against the real API.
 
 ## Out of scope
 

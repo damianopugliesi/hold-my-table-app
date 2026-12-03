@@ -271,6 +271,7 @@ export const sizes = {
   calendarCellMinHeight: 56,
   sidebarWidth: 240,
   compactContentMaxWidth: 600,
+  contentMaxWidth: 960,
 };
 
 export const radii = {

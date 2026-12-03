@@ -2,7 +2,7 @@
 
 - Chapter: 03-setup
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done
 - Design: `stitch_design/impostazioni_orari_hold_my_table`, `_light`,
   `impostazioni_orari_mobile_hold_my_table`, `_mobile_light` (week list and sheet "Modifica
   turno"); design review M5 (day multi-select, active switch), M18 (time fields)

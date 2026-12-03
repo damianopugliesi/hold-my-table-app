@@ -154,6 +154,21 @@ translates its title and renders `PlaceholderScreen`.
   Salva modifiche / Annulla appear while it differs from the server, `409` shows the server value again. Other
   roles read the values as text. Both screens have an always-mounted polite live region (`restaurant-status`,
   `rules-status`) and a single `role="alert"` form error.
+- **Orari (chapter 03, `src/features/settings/`):** `/settings/hours` renders `HoursScreen`: Monday to Sunday
+  (`hours-day-<n>`), each day with its shifts in start order (`hours-shift-<id>`: name, area name, `start–lastSeating`,
+  the interval or the FIXED seating times, "finisce dopo mezzanotte", "Non attivo") or "Chiuso". `shiftsApi.ts`:
+  `useShifts` (`['shifts']`, 5 min `staleTime`), `useCreateShifts` (one `POST` per selected day, strictly sequential,
+  never rejects: resolves one `created | failed` entry per day, invalidates `['shifts']` and
+  `['restaurant','onboarding']` when at least one was created), `usePatchShift` (body plus `version`), `useDeleteShift`.
+  `shiftSchema.ts` mirrors `CreateShiftRequest` (name <= 40, days >= 1, 24 h `HH:mm`, ROLLING interval 15/30/45, FIXED
+  >= 1 unique seating, duration 15-720 and covers >= 1 optional). `ShiftForm` (one `FormSheet`, plain `useState` and
+  `shiftSchema.safeParse`): create picks several days; after a partial failure the sheet stays open, created days are
+  unchecked, failed ones stay checked and `hours-form-error` names both lists; saving again posts only the failed days.
+  Edit changes one shift (days are a single choice); the delete confirmation replaces the content of the same sheet.
+  Time fields take digits and insert the colon (numeric keyboard). `SEATINGS_OVERLAP` is shown inside the seatings group,
+  `SHIFT_OVERLAP` and other failures in the alert, `409 CONCURRENT_MODIFICATION` refetches and keeps the input, `404`
+  closes the sheet. Contract gap: `PatchShiftRequest` has no `areaId`, so the area picker is read-only when editing
+  (and an emptied duration or maximum covers cannot be cleared by PATCH). Polite live region `hours-status`.
 
 ### Responsive shell
 

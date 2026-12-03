@@ -412,9 +412,9 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   found in task 03-11 with `async_hooks`: TanStack Query mutations have their own 5-minute
   `gcTime`, so a `QueryClient` whose `mutations` options lack `gcTime: Infinity` leaves one
   timer per mutation after the test. The shared helpers `src/test/{renderWithSession,
-  queryWrapper,renderRoutes}.tsx` now set it; `src/features/floor/api.test.tsx` and
-  `src/features/onboarding/api.test.tsx` still build their own client without it (open, for
-  test-engineer: add `gcTime: Infinity` to `mutations` or use `createQueryWrapper()`). Find a
+  queryWrapper,renderRoutes}.tsx` and the own clients of `src/features/floor/api.test.tsx` and
+  `src/features/onboarding/api.test.tsx` all set `mutations: { gcTime: Infinity }`, and
+  `scripts/test.sh` fails `npm test` (and CI) if the warning comes back. Find a
   handle with `npx jest --detectOpenHandles <path>`; it did not report this one, a `-i` run with
   an `async_hooks` hook on `Timeout` did.
 - Automated checks (task 03-11), all run by `npm run lint` and in CI:

@@ -48,6 +48,9 @@ Options:
   removes the dialog role, `aria-modal` and name from the inner panel, so there is exactly one
   named dialog (no `aria-hidden`; Esc, focus and scrim unchanged). In Jest the `Modal` is a mock,
   so the panel remains the dialog. Tests find the sheet by role and name or by `form-sheet`.
+- A second `Modal`-based dialog exists: the reservation detail panel / sheet (`ReservationDetailScreen`,
+  task 04-04), with the same single-dialog / Esc / focus pattern; see docs/architecture.md
+  Responsive shell.
 - `Modal` on iOS and Android has not been run on a device (v1 is web only): the Android back
   button closing the sheet and the safe area under a transparent `Modal` must be checked when
   native builds start.

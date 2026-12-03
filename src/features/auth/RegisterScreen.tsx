@@ -1,5 +1,4 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { MaterialIcons } from "@expo/vector-icons";
 import { Link } from "expo-router";
 import { useRef, useState, type ElementRef } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -13,6 +12,7 @@ import {
   View,
 } from "react-native";
 
+import { Icon } from "@/components/Icon";
 import { i18n } from "@/i18n";
 import { useBreakpoint, useTheme } from "@/theme";
 
@@ -294,8 +294,8 @@ export function RegisterScreen() {
   const brandMark = (
     <View style={styles.brandRow}>
       <View style={styles.mark}>
-        <MaterialIcons
-          name="table-restaurant"
+        <Icon
+          name="table_restaurant"
           size={sizes.iconMd}
           color={colors.onPrimary}
         />
@@ -523,8 +523,8 @@ export function RegisterScreen() {
                       onPress={() => setShowPassword((value) => !value)}
                       style={styles.toggle}
                     >
-                      <MaterialIcons
-                        name={showPassword ? "visibility-off" : "visibility"}
+                      <Icon
+                        name={showPassword ? "visibility_off" : "visibility"}
                         size={sizes.iconMd}
                         color={colors.onSurfaceVariant}
                       />

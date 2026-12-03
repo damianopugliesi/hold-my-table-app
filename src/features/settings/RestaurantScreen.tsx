@@ -215,7 +215,7 @@ export function RestaurantScreen() {
         {FIELDS.map((field) => (
           <View key={field} style={styles.field}>
             <Text style={styles.label}>{t(`restaurant.form.${field}`)}</Text>
-            <Text style={styles.value}>{values[field] === "" ? "–" : values[field]}</Text>
+            <Text style={styles.value}>{values[field] === "" ? t("restaurant.emptyValue") : values[field]}</Text>
           </View>
         ))}
       </View>

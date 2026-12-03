@@ -136,7 +136,7 @@ export function FloorScreen() {
     root: { flex: 1, backgroundColor: colors.background },
     content: {
       width: "100%",
-      maxWidth: 960,
+      maxWidth: sizes.contentMaxWidth,
       alignSelf: "center",
       padding: spacing.pageMarginMobile,
       gap: spacing.gutterMd,

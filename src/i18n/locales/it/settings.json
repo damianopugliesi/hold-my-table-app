@@ -10,6 +10,7 @@
     }
   },
   "restaurant": {
+    "emptyValue": "–",
     "title": "Locale",
     "form": {
       "name": "Nome del locale",

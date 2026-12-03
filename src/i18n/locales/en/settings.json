@@ -10,6 +10,7 @@
     }
   },
   "restaurant": {
+    "emptyValue": "–",
     "title": "Restaurant",
     "form": {
       "name": "Restaurant name",

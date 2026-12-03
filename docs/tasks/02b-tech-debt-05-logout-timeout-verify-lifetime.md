@@ -2,7 +2,7 @@
 
 - Chapter: 02b-tech-debt
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done (2026-12-03, reviewer approved)
 - Sources: `docs/adr/005-session-client-implementation.md` (Consequences), progress line
   "Chapter 02 access closed"
 

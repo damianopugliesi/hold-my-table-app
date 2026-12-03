@@ -9,8 +9,9 @@ import { tokenStore } from "./tokenStore";
 export const LOGOUT_TIMEOUT_MS = 10_000;
 
 /**
- * Signs out: one `POST /auth/logout` (aborted after `LOGOUT_TIMEOUT_MS`), then always (whatever the API answers) clears the token,
- * the query cache and goes to plain `/login`. `logout` never rejects.
+ * Signs out: one `POST /auth/logout` (aborted after `LOGOUT_TIMEOUT_MS`), then always (whatever
+ * the API answers) clears the token, the query cache and goes to plain `/login`. `logout` never
+ * rejects.
  */
 export function useLogout() {
   const queryClient = useQueryClient();

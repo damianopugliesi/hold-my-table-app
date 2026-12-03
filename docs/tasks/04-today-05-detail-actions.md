@@ -2,7 +2,7 @@
 
 - Chapter: 04-today
 - Owner: test-engineer (tests first, e2e mock), then frontend-dev
-- Status: done (awaiting review)
+- Status: done (reviewer APPROVED, round 2)
 - Design: action buttons of `stitch_design/oggi_mobile_dettaglio_prenotazione(_light)` and
   `oggi_dettaglio_prenotazione(_light)` ("Segna arrivato", "No-show", "Cancella prenotazione");
   the other actions follow the same button styles (M1). Confirmation: review M15.

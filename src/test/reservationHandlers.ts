@@ -152,7 +152,9 @@ export type ActionCall = {
   body: ReservationActionBody | undefined;
 };
 
-export type ActionResolver = (call: ActionCall, n: number) => ReservationItem | Response;
+type ActionAnswer = ReservationItem | Response;
+/** May return a promise, to hold a response back (e.g. to read the optimistic state). */
+export type ActionResolver = (call: ActionCall, n: number) => ActionAnswer | Promise<ActionAnswer>;
 
 /** Default: the item with the status the action leads to (contract table). */
 const defaultActionResolver: ActionResolver = ({ id, action }) =>
@@ -160,7 +162,7 @@ const defaultActionResolver: ActionResolver = ({ id, action }) =>
 
 /**
  * Answers `POST /reservations/{id}/{action}`. `resolver(call, n)` runs once per request (n is
- * 1-based) and may return a `Response` for errors.
+ * 1-based) and may return a `Response` for errors, or a promise of either.
  * `calls` lists every `{ id, action, body }` received, in order.
  */
 export function mockReservationAction(resolver: ActionResolver = defaultActionResolver) {
@@ -174,7 +176,7 @@ export function mockReservationAction(resolver: ActionResolver = defaultActionRe
         body: text === "" ? undefined : (JSON.parse(text) as ReservationActionBody),
       };
       calls.push(call);
-      const answer = resolver(call, calls.length);
+      const answer = await resolver(call, calls.length);
       return answer instanceof Response ? answer : HttpResponse.json(answer);
     }),
   );

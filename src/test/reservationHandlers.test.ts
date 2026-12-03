@@ -143,6 +143,26 @@ describe("mockReservationAction", () => {
     expect(calls).toHaveLength(2);
   });
 
+  it("waits for a resolver that returns a promise before answering", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    mockReservationAction(async ({ id }) => {
+      await gate;
+      return reservationItem({ id, status: "SEATED" });
+    });
+    let answered = false;
+    const pending = post(RESERVATION_URLS.action("id-1", "seat")).then((res) => {
+      answered = true;
+      return res;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(answered).toBe(false);
+    release();
+    expect(await json(await pending)).toMatchObject({ id: "id-1", status: "SEATED" });
+  });
+
   it("maps every action to the status of the contract table", () => {
     expect(ACTION_TARGET_STATUS).toEqual({
       confirm: "CONFIRMED",

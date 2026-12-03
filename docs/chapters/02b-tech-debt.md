@@ -16,13 +16,13 @@ chapter 02 closed, chapter 02 retrospective) before chapter 03 starts:
 - Spec Q3 route rename in a test (`/password-reset` → `/reset-password`).
 - Chapter 01 tooling debts (openapi-typescript override, custom Jest environment, npm audit,
   MaterialIcons style): check and report, do not force.
-- `e2e/smoke.spec.ts` focus check (carried from chapter 01 into chapter 06, done here).
 
 ## Out of scope
 
 - Real-backend check of chapter 02 (local session, user's Mac).
 - `docs/api-contract/`, `src/api/` by hand, CI workflows beyond the lint fix, the backend.
 - New features, copy or layout changes (except where a task says so).
+- `e2e/smoke.spec.ts` focus check: stays in chapter 06 (user decision, 2026-12-03).
 
 ## Definition of done
 
@@ -50,4 +50,4 @@ chapter 02 closed, chapter 02 retrospective) before chapter 03 starts:
 ## Order
 
 01 (devops, lint) first. Then 02 (test helpers) before 03, 04, 05 because they reuse the
-helpers. 06 (devops) and 07 (e2e) can run after 01 in parallel with 03–05 (no shared files).
+helpers. 06 (devops) can run after 01 in parallel with 03–05 (no shared files).

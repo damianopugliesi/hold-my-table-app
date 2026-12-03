@@ -34,6 +34,8 @@ src/i18n/                 it / en strings, formatters
 src/test/                 Jest environment, MSW server and typed handlers, render helpers,
                           route-level tests (they cannot live in app/)
 e2e/                      Playwright tests
+.claude/agents/           project agents (no global agents)
+.claude/skills/           project skills, mirrored in ~/.claude/skills/ (CLAUDE.md)
 ```
 
 State at the end of chapter 02: `src/features/auth/` holds the API client and the whole

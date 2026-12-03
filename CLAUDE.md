@@ -24,6 +24,17 @@ It connects to an existing backend that is NOT part of this repository.
 - src/api/             generated client: NEVER edit by hand
 - src/theme/           tokens from docs/design/tokens.md
 - src/i18n/            all UI strings
+- .claude/agents/      the project's agents (devops, frontend-dev, test-engineer, reviewer)
+- .claude/skills/      the project's skills (plan-chapter, close-chapter, debug, …)
+
+## Agents and skills
+- Agents live only in .claude/agents/, specialised for this stack (Expo, React Native,
+  web). There are no global agents: never create or rely on ~/.claude/agents/.
+  A process change to an agent is made in its file here and committed.
+- Skills live in .claude/skills/ (committed, so cloud sessions have them) and are
+  duplicated in ~/.claude/skills/ for local sessions. The repo copy is the source of
+  truth: change it first, then copy the same change to ~/.claude/skills/ so the two
+  stay identical (check with diff -rq).
 
 ## Docs (read only what the task needs, not everything every time)
 - What we build: docs/spec.md

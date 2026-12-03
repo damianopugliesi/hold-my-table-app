@@ -63,6 +63,9 @@ export function FloorScreen() {
   const [refusal, setRefusal] = useState<FailureMessageKey | null>(null);
   const menuButtons = useRef<Record<string, Focusable | null>>({});
   const returnFocusTo = useRef<string | null>(null);
+  const areaRows = useRef<Record<string, Focusable | null>>({});
+  // The first area was just created from the empty state: its opener is gone, focus goes to the row.
+  const focusFirstArea = useRef(false);
 
   // After a sheet closes, focus goes back to the row menu that opened it (web).
   useEffect(() => {
@@ -70,6 +73,13 @@ export function FloorScreen() {
     menuButtons.current[returnFocusTo.current]?.focus?.();
     returnFocusTo.current = null;
   }, [dialog]);
+
+  const firstAreaId = bySortOrder(areas.data ?? [])[0]?.id;
+  useEffect(() => {
+    if (!focusFirstArea.current || dialog !== null || firstAreaId === undefined) return;
+    areaRows.current[firstAreaId]?.focus?.();
+    focusFirstArea.current = false;
+  }, [dialog, firstAreaId]);
 
   const canEdit = role.canEdit && !forbidden;
   const showNotice = forbidden || (!role.isLoading && !role.canEdit);
@@ -98,6 +108,13 @@ export function FloorScreen() {
     onClose: closeDialog,
     onDone: (outcome) => {
       setStatus(t(outcome === "saved" ? "status.saved" : "status.deleted"));
+      if (
+        outcome === "saved" &&
+        dialog?.type === "area-form" &&
+        dialog.id === undefined &&
+        (areas.data ?? []).length === 0
+      )
+        focusFirstArea.current = true;
       closeDialog();
     },
     onGone: () => {
@@ -246,9 +263,9 @@ export function FloorScreen() {
     retryText: { ...typography.labelLg, color: colors.primary },
   });
 
-  const renderMenu = (type: "area" | "table", id: string) => {
+  const renderMenu = (type: "area" | "table", id: string, name: string) => {
     const expanded = menu?.type === type && menu.id === id;
-    const label = t(type === "area" ? "area.menu" : "table.menu");
+    const label = t(type === "area" ? "area.menu" : "table.menu", { name });
     return (
       <Pressable
         ref={(node) => {
@@ -264,24 +281,24 @@ export function FloorScreen() {
       </Pressable>
     );
   };
-  const renderMenuItems = (type: "area" | "table", id: string) =>
+  const renderMenuItems = (type: "area" | "table", id: string, name: string) =>
     dialog === null && menu?.type === type && menu.id === id ? (
       <View style={styles.menuItems}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t("menu.edit")}
+          accessibilityLabel={t("menu.edit", { name })}
           onPress={() => choose({ type, id }, "edit")}
           style={styles.menuItem}
         >
-          <Text style={styles.menuItemText}>{t("menu.edit")}</Text>
+          <Text style={styles.menuItemText}>{t("menu.editText")}</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t("menu.delete")}
+          accessibilityLabel={t("menu.delete", { name })}
           onPress={() => choose({ type, id }, "delete")}
           style={styles.menuItem}
         >
-          <Text style={styles.menuItemDanger}>{t("menu.delete")}</Text>
+          <Text style={styles.menuItemDanger}>{t("menu.deleteText")}</Text>
         </Pressable>
       </View>
     ) : null;
@@ -312,9 +329,9 @@ export function FloorScreen() {
             </View>
           )}
         </View>
-        {canEdit ? renderMenu("table", table.id) : null}
+        {canEdit ? renderMenu("table", table.id, table.label) : null}
       </View>
-      {canEdit ? renderMenuItems("table", table.id) : null}
+      {canEdit ? renderMenuItems("table", table.id, table.label) : null}
     </View>
   );
 
@@ -322,7 +339,14 @@ export function FloorScreen() {
     const own = tablesOf(area.id);
     return (
       <View key={area.id} style={styles.area}>
-        <View testID={`floor-area-${area.id}`} style={[styles.row, styles.areaRow]}>
+        <View
+          ref={(node) => {
+            areaRows.current[area.id] = node as unknown as Focusable | null;
+          }}
+          testID={`floor-area-${area.id}`}
+          tabIndex={-1}
+          style={[styles.row, styles.areaRow]}
+        >
           <Icon name={AREA_ICONS[area.kind]} color={colors.onSurfaceVariant} />
           <View style={styles.rowText}>
             <Text accessibilityRole="header" style={styles.areaName}>
@@ -330,9 +354,9 @@ export function FloorScreen() {
             </Text>
             <Text style={styles.meta}>{t("area.tableCount", { count: own.length })}</Text>
           </View>
-          {canEdit ? renderMenu("area", area.id) : null}
+          {canEdit ? renderMenu("area", area.id, area.name) : null}
         </View>
-        {canEdit ? renderMenuItems("area", area.id) : null}
+        {canEdit ? renderMenuItems("area", area.id, area.name) : null}
         {own.length === 0 ? (
           <Text style={styles.noTables}>{t("area.noTables")}</Text>
         ) : (

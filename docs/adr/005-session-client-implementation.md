@@ -50,7 +50,8 @@ the API fails.
 - Refresh tokens have no grace window on the backend: a reload exactly while a refresh is in
   flight can lose the rotated cookie and end the session with `TOKEN_REUSED`. Only a backend
   change can remove this; ask for it if users report unexpected sign-outs.
-- The logout request has no timeout: if it hangs, the button stays busy. Add an abort timeout
-  when it becomes a problem (chapter 02 debt).
+- The logout request is aborted after 10 s (`setTimeout` + `AbortController`, cleared when the
+  request ends), then the local sign-out runs as for any other failure. The server session may
+  stay alive until its refresh token expires; accepted, the user is signed out on this device.
 - Native builds need a `tokenStorage` on `expo-secure-store` and a native cross-tab story
   (not needed: one app instance).

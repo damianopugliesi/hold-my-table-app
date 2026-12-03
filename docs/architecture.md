@@ -97,8 +97,8 @@ translates its title and renders `PlaceholderScreen`.
   `reason=expired` is added when the session ended with `expired` or `reused`; an explicit
   logout goes to plain `/login` (no `next`). After login the user returns to `next`. A sign-out
   that comes from another tab (`remote`) keeps the `next` behaviour.
-- **Logout** (`useLogout`, `LogoutButton`): one `POST /auth/logout`, then always, even on
-  network error, 401, 429 or 500: `tokenStore.clear('logout')`, `queryClient.clear()`,
+- **Logout** (`useLogout`, `LogoutButton`): one `POST /auth/logout` (aborted after 10 s), then
+  always, even on network error or timeout, 401, 429 or 500: `tokenStore.clear('logout')`, `queryClient.clear()`,
   `router.replace('/login')`. The logout paths (`/auth/logout`, `/auth/logout-all`) are
   `security: []` in the contract, so `authMiddleware` treats them like the other public auth
   paths: no Bearer header, no refresh, no retry, never a clear with `expired`. On web
@@ -183,7 +183,7 @@ params: Prenotazioni `from`, `to`, `status`, `q`; Calendario `month`, `day`; Ogg
   and invalidate their own key.
 - **Mutation keys:** `['verify-email']` keeps the outcome of the verification (and the token
   for "Riprova") in the mutation cache, because `router.replace` remounts the screen; the
-  entry is removed on a real unmount and on sign-out (memory only, never persisted).
+  entry is removed on a real unmount (also while the request is still pending) and on sign-out (memory only, never persisted).
 - **Optimistic locking:** every `PUT`/`PATCH` sends the `version` read with the resource.
 - **No persistence of the query cache** across reloads: it holds guests' personal data and
   must not be written to browser storage. Offline after a reload therefore shows the offline

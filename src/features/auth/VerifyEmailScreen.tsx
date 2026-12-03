@@ -111,16 +111,17 @@ export function VerifyEmailScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paramToken]);
 
-  // Leaving the screen for good drops the settled outcome, so a later visit without a link
-  // starts clean. The unmount caused by the URL clean-up keeps it.
+  // Leaving the screen for good drops the outcome, so a later visit without a link starts clean.
+  // A request still pending is removed too: it finishes on its own (the `['me']` refresh still
+  // runs) but no longer settles into the cache. The unmount caused by the URL clean-up keeps it
+  // (it only happens after the request settled).
   useEffect(
     () => () => {
       if (cleaning.current) return;
       for (const mutation of queryClient.getMutationCache().findAll({
         mutationKey: VERIFY_EMAIL_MUTATION_KEY,
       })) {
-        if (mutation.state.status !== "pending")
-          queryClient.getMutationCache().remove(mutation);
+        queryClient.getMutationCache().remove(mutation);
       }
     },
     [queryClient],

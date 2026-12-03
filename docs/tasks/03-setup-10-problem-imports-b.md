@@ -8,26 +8,25 @@
 
 ## Goal
 
-Finish 03-09: the last settings importers use `@/features/setup/apiProblem`, and
-`floor/api.ts` and `onboarding/api.ts` stop re-exporting the three names.
+Finish 03-09: every remaining importer of the three names uses
+`@/features/setup/apiProblem` (the re-exports are removed in 03-10b).
 
 ## Files to create or change
 
 - `src/features/settings/HoursScreen.tsx`, `src/features/settings/ShiftForm.tsx`: the
   problem names from `@/features/setup/apiProblem`; `useAreas`, `classifyFailure` and the
   floor types stay imported from `@/features/floor/api` (the floor feature's public API).
-- `src/features/floor/api.ts`, `src/features/onboarding/api.ts`: remove the re-export line
-  (keep their own imports).
+- `src/features/floor/FloorScreen.tsx`, `src/features/onboarding/OnboardingScreen.tsx`: the
+  problem names from `@/features/setup/apiProblem`, their own hooks and types stay imported
+  from `./api` (found when the first attempt stopped: the plan missed these importers).
 
 4 source files.
 
 ## Acceptance criteria
 
-- `grep -rnE "export \{ ?ApiProblemError" src/features` finds nothing; the three names are
-  imported only from `@/features/setup/apiProblem` (tests included: if a test imports them
-  from `floor/api` or `onboarding/api`, stop and report, test-engineer changes it).
+- No source file outside `floor/api.ts` and `onboarding/api.ts` imports the three names from
+  anywhere but `@/features/setup/apiProblem`; no test changed.
 - Lint, typecheck, Jest green, `npm test` exits by itself.
-- `docs/architecture.md`: the sentence about the re-exports (task 03-08b) updated.
 - One line in `docs/progress.md`.
 
 ## Backend check
@@ -36,8 +35,8 @@ None (no API change).
 
 ## Out of scope
 
-Lint rules that enforce this (03-11).
+Removing the re-exports and the test that checks them (03-10b); lint rules (03-11).
 
 ## Dependencies
 
-03-09. Before 03-11.
+03-09. Before 03-10b.

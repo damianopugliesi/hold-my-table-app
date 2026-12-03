@@ -2,7 +2,7 @@
 
 - Chapter: 04-today
 - Owner: test-engineer (tests first, e2e mock), then frontend-dev
-- Status: todo
+- Status: done (awaiting review)
 - Design: `stitch_design/oggi_mobile_dettaglio_prenotazione(_light)` (sheet < 1024 px),
   `oggi_dettaglio_prenotazione(_light)` (side panel 420 px ≥ 1024 px). Without: "Attività" (B2),
   "Modifica" and "Cambia tavolo" (edit, phase 2). Added: internal notes (review S4 gap).
@@ -79,3 +79,18 @@ Actions (task 05); edit and change table; history.
 ## Dependencies
 
 04-01, 04-02, 04-03 (rows open the detail).
+
+## Result (frontend-dev)
+
+Mechanism: `transparentModal` stack screen in `app/(app)/_layout.tsx` plus a `Modal` inside
+`ReservationDetailScreen` (see docs/architecture.md, Responsive shell). Web check at 375x812 and
+1280x800, light and dark (sheet and panel), screenshots in the cloud scratchpad
+(`detail-sheet-light|dark.png`, `detail-panel-light|dark.png`), not committed.
+
+### Backend check
+
+Blocked (cloud): the local backend is not reachable. Steps for the local session
+(docs/backend-testing.md, preflight first): seeded tenant, open the detail from an Oggi row (no
+`GET /reservations`), reload (one `GET /reservations?q=<code>`), paste the URL in a new tab with
+the same session, open a wrong code (not-found state), compare the fields with
+`GET /reservations?q=`; area 9: a code of another tenant gives the not-found state.

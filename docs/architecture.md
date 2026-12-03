@@ -195,6 +195,19 @@ translates its title and renders `PlaceholderScreen`.
 Detail, new and edit are real routes in both layouts, so reload, back and shared links work;
 only their presentation changes.
 
+Reservation detail (chapter 04, task 04): `app/(app)/_layout.tsx` declares the screen
+`reservations/[code]/index` with `presentation: "transparentModal"` and `animation: "none"`, so
+when it is opened from Oggi the page stays mounted behind it (the e2e checks focus returning to
+the opener row and Oggi visible next to the panel). On a direct load or reload the stack holds the
+detail alone, over the app background; closing there does `router.replace("/")`, otherwise
+`router.back()` (`canGoBack`). `ReservationDetailScreen` renders its own transparent `Modal`
+exactly as `FormSheet` does (ADR 007: portal to `body`, the Modal wrapper is the single named
+dialog, own `document` keydown for Esc, focus in and back to the opener), but `FormSheet` itself
+is not reused because its shapes are bottom sheet and centred dialog: here compact is a bottom
+sheet (`reservation-detail-sheet`, scrim `reservation-detail-scrim`) and expanded is a right panel
+of `sizes.detailPanelWidth` (`reservation-detail-panel`, transparent backdrop that still closes on
+click). The time zone is read from the dashboard cache, else `GET /restaurant`.
+
 Implementation (chapter 01, ADR 004): `app/(app)/_layout.tsx` renders `AppShell` around a
 `Stack` without headers. `AppShell` is the only component that talks to Expo Router
 (`usePathname`, `router.navigate`); `TabBar` and `Sidebar` are presentational

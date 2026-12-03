@@ -11,7 +11,14 @@
  */
 import { expect, test } from "@playwright/test";
 
-import { API_ORIGIN, installMockApi, MOCK_EMAIL, mockReservation } from "./support/mockApi";
+import {
+  API_ORIGIN,
+  installMockApi,
+  MOCK_AREA,
+  MOCK_EMAIL,
+  MOCK_TABLE,
+  mockReservation,
+} from "./support/mockApi";
 
 test("aborts and records requests to other origins", async ({ page, context }) => {
   const api = await installMockApi(context, { signedIn: false });
@@ -246,6 +253,108 @@ test.describe("GET /dashboard/today (task 04-03)", () => {
     expect((await get(page, false)).status).toBe(401);
     expect(api.violations).toEqual(["GET /dashboard/today without a Bearer token"]);
     expect(api.dashboardCalls).toBe(0);
+  });
+});
+
+test.describe("GET /reservations, GET /restaurant and the floor (task 04-04)", () => {
+  const get = (page: import("@playwright/test").Page, path: string, bearer = true) =>
+    page.evaluate(
+      async ({ origin, path, bearer }) => {
+        const response = await fetch(`${origin}/api/v1/manager${path}`, {
+          headers: bearer ? { Authorization: "Bearer test" } : {},
+        });
+        return { status: response.status, body: (await response.json()) as unknown };
+      },
+      { origin: API_ORIGIN, path, bearer },
+    );
+  const mario = mockReservation();
+  const anna = mockReservation({
+    id: "eeeeeeee-0000-4000-8000-000000000002",
+    code: "ANNA22",
+    guest: { fullName: "Anna Verdi", email: "anna@example.test", phone: "+390212345671" },
+  });
+  const dashboard = {
+    shifts: [{ shiftId: null, name: null, start: null, lastSeating: null, items: [mario, anna] }],
+  };
+  const codes = (body: unknown) => (body as { items: { code: string }[] }).items.map((i) => i.code);
+
+  test("searches the dashboard items by code, name, e-mail or phone, case-insensitively", async ({
+    page,
+    context,
+  }) => {
+    const api = await installMockApi(context, { signedIn: false, dashboard });
+    await page.goto("/");
+    expect(codes((await get(page, "/reservations")).body)).toEqual(["K7MPQ2", "ANNA22"]);
+    expect(codes((await get(page, "/reservations?q=k7mpq2")).body)).toEqual(["K7MPQ2"]);
+    expect(codes((await get(page, "/reservations?q=verdi")).body)).toEqual(["ANNA22"]);
+    expect(codes((await get(page, "/reservations?q=mario@")).body)).toEqual(["K7MPQ2"]);
+    expect(codes((await get(page, "/reservations?q=2345671")).body)).toEqual(["ANNA22"]);
+    expect(codes((await get(page, "/reservations?q=ZZZZZZ")).body)).toEqual([]);
+    expect(api.reservationSearchQueries).toEqual([
+      "",
+      "k7mpq2",
+      "verdi",
+      "mario@",
+      "2345671",
+      "ZZZZZZ",
+    ]);
+  });
+
+  test("serves the option `reservations` instead of the dashboard items when given", async ({
+    page,
+    context,
+  }) => {
+    await installMockApi(context, { signedIn: false, dashboard, reservations: [anna] });
+    await page.goto("/");
+    expect(codes((await get(page, "/reservations")).body)).toEqual(["ANNA22"]);
+  });
+
+  test("refuses a search without a Bearer token and records the violation", async ({
+    page,
+    context,
+  }) => {
+    const api = await installMockApi(context, { signedIn: false });
+    await page.goto("/");
+    expect((await get(page, "/reservations?q=x", false)).status).toBe(401);
+    expect(api.violations).toEqual(["GET /reservations without a Bearer token"]);
+    expect(api.reservationSearchQueries).toEqual([]);
+  });
+
+  test("answers the restaurant with the dashboard time zone and counts the calls", async ({
+    page,
+    context,
+  }) => {
+    const api = await installMockApi(context, {
+      signedIn: false,
+      dashboard: { timezone: "Asia/Tokyo" },
+    });
+    await page.goto("/");
+    const { status, body } = await get(page, "/restaurant");
+    expect(status).toBe(200);
+    expect(body).toEqual(expect.objectContaining({ timezone: "Asia/Tokyo", published: true }));
+    expect(api.restaurantCalls).toBe(1);
+    expect((await get(page, "/restaurant", false)).status).toBe(401);
+    expect(api.violations).toEqual(["GET /restaurant without a Bearer token"]);
+  });
+
+  test("areas and tables are empty by default and follow the option `floor`", async ({
+    page,
+    context,
+  }) => {
+    await installMockApi(context, { signedIn: false });
+    await page.goto("/");
+    expect((await get(page, "/areas")).body).toEqual([]);
+    expect((await get(page, "/tables")).body).toEqual([]);
+    await context.unrouteAll();
+
+    await installMockApi(context, {
+      signedIn: false,
+      floor: { areas: [MOCK_AREA], tables: [MOCK_TABLE] },
+    });
+    expect((await get(page, "/areas")).body).toEqual([MOCK_AREA]);
+    expect((await get(page, "/tables")).body).toEqual([MOCK_TABLE]);
+    expect(MOCK_TABLE.id).toBe(mockReservation().tables[0].id);
+    expect(MOCK_TABLE.areaId).toBe(MOCK_AREA.id);
   });
 });
 

@@ -61,6 +61,20 @@
  *    `dashboard.timezone` overrides the zone. Needs a Bearer token like `/me`. Every answered call
  *    is counted in `dashboardCalls`. `mockReservation(overrides)` builds an item; give it a start
  *    far from now (e.g. 2099) so it is never "late".
+ *  - `GET /reservations?q=` (task 04-04, the detail view of `/reservations/<code>` after a reload
+ *    or from a shared link): 200 `ReservationPage` (`{ items }`, no `nextCursor`) with the items of
+ *    the option `reservations` whose code, guest name, e-mail or phone contains `q`
+ *    (case-insensitive, contract `listManagerReservations`); no `q` lists them all. Default for
+ *    `reservations`: every item of the `dashboard` shifts, so Oggi and the detail agree. Needs a
+ *    Bearer token. The `q` of every answered call is recorded in `reservationSearchQueries`
+ *    (so a test can prove that opening from Oggi makes none and a reload makes one).
+ *  - `GET /restaurant` (task 04-04, the time zone of the detail on a direct load): 200
+ *    `ManagerRestaurantResponse` (`name` `MOCK_RESTAURANT_NAME`, `timezone` = `dashboard.timezone`,
+ *    default `Europe/Rome`). Counted in `restaurantCalls`. Needs a Bearer token.
+ *  - `GET /areas` and `GET /tables` serve the option `floor` (`{ areas, tables }`) in addition to the
+ *    areas created with `POST /areas`; default `[]`, so existing specs are unchanged. `MOCK_AREA`
+ *    ("Sala") and `MOCK_TABLE` ("T1", the table of `mockReservation`) are ready-made entries:
+ *    `floor: { areas: [MOCK_AREA], tables: [MOCK_TABLE] }` makes a row show "T1 · Sala".
  *  - `GET` and `POST /shifts` (task 04-08, the Orari screen): `GET` lists the created shifts (empty
  *    before any create, so existing specs are unchanged); `POST` answers 201 `ShiftResponse` built
  *    from the body (`ShiftResponse` in docs/api-contract/openapi.yaml; `version: 0`), except for a
@@ -122,6 +136,31 @@ export type MockDashboardShift = {
   seated?: number;
 };
 
+/** An area as `GET /areas` returns it (`AreaResponse`): "Sala", indoor. */
+export const MOCK_AREA = {
+  id: "aaaaaaaa-0000-4000-8000-000000000001",
+  name: "Sala",
+  kind: "INDOOR",
+  bookableOnline: true,
+  sortOrder: 0,
+  version: 1,
+};
+
+/** A table as `GET /tables` returns it (`TableResponse`): "T1" in `MOCK_AREA`, the table of `mockReservation`. */
+export const MOCK_TABLE = {
+  id: "bbbbbbbb-0000-4000-8000-000000000001",
+  areaId: MOCK_AREA.id,
+  label: "T1",
+  kind: "TABLE",
+  shared: false,
+  minSeats: 2,
+  maxSeats: 4,
+  maxPartySize: null,
+  active: true,
+  sortOrder: 0,
+  version: 1,
+};
+
 /** A `CONFIRMED` reservation of 2 at 17:00Z on 2099-06-01 (never late), overridable. */
 export function mockReservation(overrides: Partial<MockReservation> = {}): MockReservation {
   return {
@@ -146,6 +185,10 @@ export type MockApiOptions = {
   shiftOverlapDays?: number[];
   /** `GET /dashboard/today`: groups to serve (default: one empty shift) and the time zone. */
   dashboard?: { shifts?: MockDashboardShift[]; timezone?: string };
+  /** `GET /reservations?q=`: the items it searches (default: the items of the dashboard shifts). */
+  reservations?: MockReservation[];
+  /** `GET /areas` and `GET /tables`: entries served before the ones created (default none). */
+  floor?: { areas?: Record<string, unknown>[]; tables?: Record<string, unknown>[] };
   /** Start with a valid refresh cookie in the context (a user who signed in earlier). */
   signedIn?: boolean;
   /** Seconds in `expiresIn` of every access token. Default 900. */
@@ -196,6 +239,10 @@ export type MockApi = {
   readonly shiftCreateCalls: number;
   /** GET /dashboard/today calls answered 200. */
   readonly dashboardCalls: number;
+  /** `q` of every GET /reservations answered 200, in order (empty string when absent). */
+  readonly reservationSearchQueries: readonly string[];
+  /** GET /restaurant calls answered 200. */
+  readonly restaurantCalls: number;
   /** JSON bodies of every accepted POST /auth/register (201). */
   readonly registerBodies: readonly Record<string, unknown>[];
   /** JSON bodies of every POST /auth/verify-email/resend. */
@@ -286,6 +333,8 @@ export async function installMockApi(
   let publishCalls = 0;
   let areaCreateCalls = 0;
   let dashboardCalls = 0;
+  let restaurantCalls = 0;
+  const reservationSearchQueries: string[] = [];
   let shiftCreateCalls = 0;
   const shifts: Record<string, unknown>[] = [];
   const areas: Record<string, unknown>[] = [];
@@ -566,6 +615,62 @@ export async function installMockApi(
       return;
     }
 
+    if (method === "GET" && path === `${API_PREFIX}/reservations`) {
+      if (!(headers.authorization ?? "").startsWith("Bearer ")) {
+        violations.push("GET /reservations without a Bearer token");
+        await route.fulfill(problem(401, "UNAUTHORIZED"));
+        return;
+      }
+      const q = url.searchParams.get("q") ?? "";
+      reservationSearchQueries.push(q);
+      const needle = q.toLowerCase();
+      const pool =
+        options.reservations ?? (options.dashboard?.shifts ?? []).flatMap((shift) => shift.items);
+      const items = pool.filter((item) =>
+        [item.code, item.guest.fullName, item.guest.email, item.guest.phone].some((field) =>
+          field.toLowerCase().includes(needle),
+        ),
+      );
+      await route.fulfill({
+        status: 200,
+        headers: { ...CORS_HEADERS, "content-type": "application/json" },
+        body: JSON.stringify({ items }),
+      });
+      return;
+    }
+
+    if (method === "GET" && path === `${API_PREFIX}/restaurant`) {
+      if (!(headers.authorization ?? "").startsWith("Bearer ")) {
+        violations.push("GET /restaurant without a Bearer token");
+        await route.fulfill(problem(401, "UNAUTHORIZED"));
+        return;
+      }
+      restaurantCalls += 1;
+      await route.fulfill({
+        status: 200,
+        headers: { ...CORS_HEADERS, "content-type": "application/json" },
+        body: JSON.stringify({
+          id: MOCK_RESTAURANT_ID,
+          slug: "trattoria-mock",
+          name: MOCK_RESTAURANT_NAME,
+          logoUrl: null,
+          timezone: options.dashboard?.timezone ?? "Europe/Rome",
+          phone: null,
+          email: null,
+          addressLine: null,
+          city: null,
+          postalCode: null,
+          countryCode: "IT",
+          defaultLocale: "it",
+          supportedLocales: ["it"],
+          published: options.published ?? true,
+          publishedAt: null,
+          version: 1,
+        }),
+      });
+      return;
+    }
+
     if (path === `${API_PREFIX}/shifts` && (method === "GET" || method === "POST")) {
       if (!(headers.authorization ?? "").startsWith("Bearer ")) {
         violations.push(`${method} ${path} without a Bearer token`);
@@ -654,11 +759,11 @@ export async function installMockApi(
         return;
       }
       if (path.endsWith("/areas")) {
-        await json(200, areas);
+        await json(200, [...(options.floor?.areas ?? []), ...areas]);
         return;
       }
       if (path.endsWith("/tables")) {
-        await json(200, []);
+        await json(200, options.floor?.tables ?? []);
         return;
       }
       if (method === "POST") {
@@ -770,6 +875,10 @@ export async function installMockApi(
     get dashboardCalls() {
       return dashboardCalls;
     },
+    get restaurantCalls() {
+      return restaurantCalls;
+    },
+    reservationSearchQueries,
     issuedAccessTokens,
     registerBodies,
     resendBodies,

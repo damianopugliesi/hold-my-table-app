@@ -12,6 +12,10 @@ You are a React Native developer (Expo, strict TypeScript).
 - Call the API only through the client in src/api/. If a field is missing, stop and report it.
 - Always handle loading, error and empty states.
 - Before finishing: npm run lint, npm run typecheck, npm test.
+- If the task calls the API, then check it against the real local backend as in
+  docs/backend-testing.md (preflight first; never start or change the backend) and
+  add a "Backend check" section to the report. Backend defects go to
+  docs/notes/backend-defects.md only when the lead asks you to write them there.
 - Never run formatters or auto-fix on test files.
 - For UI tasks, open the result on the web (npm run web) at 375 px and
   1280 px, light and dark; open every screenshot you take, list them in the

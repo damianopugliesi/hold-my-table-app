@@ -331,8 +331,8 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
 - End-to-end tests run against a mocked manager API (ADR 006): `e2e/support/mockApi.ts` and
   `fixtures.ts` fake the auth endpoints and `/me` with single-use refresh cookies, abort any
   request to another origin, and fail the test on unhandled calls. On WebKit the mock cookie
-  is not `Secure` and is read from the context jar. The real backend and Mailpit are checked by
-  hand.
+  is not `Secure` and is read from the context jar. The real backend and Mailpit are checked
+  per task and per chapter as described in `docs/backend-testing.md` (ADR 006, point 5).
 - Warning: `src/test/environment.js` requires a private jest-expo path
   (`jest-expo/src/preset/nativeEnvironment`); re-check it on every jest-expo upgrade. Its
   `customExportConditions` (`node`) apply to all packages in Jest, not only MSW.

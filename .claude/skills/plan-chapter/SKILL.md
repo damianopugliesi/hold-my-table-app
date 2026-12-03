@@ -16,6 +16,8 @@ Plan chapter $ARGUMENTS.
    - Files to create or change
    - Endpoints used, taken from docs/api-contract/openapi.yaml
    - Verifiable acceptance criteria
+   - Backend check (tasks that call the API): what to verify against the real
+     local backend (docs/backend-testing.md) and the backend AC IDs it relies on
    - Out of scope
    - Dependencies on other tasks
 5. Each task must fit in one session: if it touches more than 5 source files, split it.

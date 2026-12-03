@@ -14,6 +14,7 @@ It connects to an existing backend that is NOT part of this repository.
 - Lint: npm run lint | Typecheck: npm run typecheck | Test: npm test
 - Single test file: npm test -- <path>
 - End-to-end (web, ADR 002): npx playwright test
+- Real backend check (local backend + Mailpit): docs/backend-testing.md
 - Regenerate the API client: npm run api:generate
 
 ## Structure
@@ -30,6 +31,8 @@ It connects to an existing backend that is NOT part of this repository.
 - API: docs/api-contract/openapi.yaml and notes.md
 - Design: docs/design/tokens.md
 - Decisions: docs/adr/
+- Testing against the real backend: docs/backend-testing.md
+- Backend defects found: docs/notes/backend-defects.md
 - Progress: docs/progress.md
 
 ## Code conventions
@@ -53,6 +56,11 @@ It connects to an existing backend that is NOT part of this repository.
 - Tests never dictate UI copy or layout: elements by role and name, containers by testID,
   `within` to scope. A test that forces a deviation from the design is the wrong one.
 - Shared test helpers live in src/test/; reuse them before writing new ones.
+- Automated tests (Jest, Playwright, CI) never call the real backend (ADR 006).
+  Features are checked against the real local backend only as described in
+  docs/backend-testing.md: frontend-dev in every task that calls the API, the lead
+  in /close-chapter. Never start or change the backend; backend defects go to
+  docs/notes/backend-defects.md, never worked around without asking me.
 - Test runner config (jest.config.js, playwright.config.ts) belongs to devops:
   test-engineer proposes changes in the report, never applies them.
 
@@ -65,12 +73,14 @@ It connects to an existing backend that is NOT part of this repository.
 ## Definition of done (task)
 - Acceptance criteria met
 - Lint, typecheck and tests green
+- Tasks that call the API: backend check done (docs/backend-testing.md) or reported as blocked
 - Docs for the touched code updated
 - One line in docs/progress.md, written by the agent that did the task, BEFORE review
 - Approved by the reviewer
 
 ## Definition of done (chapter)
 - Every task done; CI green on the chapter PR.
+- Backend QA pass done for the chapter's areas (docs/backend-testing.md).
 
 ## Never
 - Change the backend or docs/api-contract/ without an approved ADR.
@@ -100,4 +110,5 @@ For each chapter:
    otherwise it goes to a review fix-ups task at the end of the chapter.
 3. If the reviewer rejects a task, send it back to frontend-dev with the notes.
    After two rejections on the same task, stop and ask me.
-4. /close-chapter: update architecture.md, the ADRs and progress.md.
+4. /close-chapter: run the backend QA pass (docs/backend-testing.md), then update
+   architecture.md, the ADRs and progress.md.

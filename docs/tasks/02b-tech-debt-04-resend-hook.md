@@ -2,7 +2,7 @@
 
 - Chapter: 02b-tech-debt
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done (2026-12-03, reviewer approved)
 - Design: no change (Sign-up success state, verify-email resend, unverified banner as in
   02-06 / 02-07 / 02-08)
 - Patterns to reuse: `docs/architecture.md`, Error handling (429 row and form patterns);

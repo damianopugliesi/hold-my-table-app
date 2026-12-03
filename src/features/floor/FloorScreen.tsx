@@ -12,13 +12,12 @@ import { ReadOnlyNotice } from "@/components/ReadOnlyNotice";
 import { useSession } from "@/features/auth/useSession";
 import { useRole } from "@/features/auth/useRole";
 import { i18n } from "@/i18n";
+import { isNetworkError, traceIdOf } from "@/features/setup/apiProblem";
 import { useTheme } from "@/theme";
 
 import { AreaDeleteConfirm, AreaForm } from "./AreaForm";
 import { TableDeleteConfirm, TableForm } from "./TableForm";
 import {
-  isNetworkError,
-  traceIdOf,
   useAreas,
   useTables,
   type Area,

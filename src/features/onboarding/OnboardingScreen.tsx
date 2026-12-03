@@ -11,13 +11,11 @@ import { OfflineBanner } from "@/components/OfflineBanner";
 import { ReadOnlyNotice } from "@/components/ReadOnlyNotice";
 import { useMe } from "@/features/auth/useMe";
 import { useRole } from "@/features/auth/useRole";
+import { ApiProblemError, isNetworkError, traceIdOf } from "@/features/setup/apiProblem";
 import { i18n } from "@/i18n";
 import { useTheme } from "@/theme";
 
 import {
-  ApiProblemError,
-  isNetworkError,
-  traceIdOf,
   useOnboarding,
   usePublish,
   type OnboardingStep,

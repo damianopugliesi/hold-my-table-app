@@ -11,7 +11,8 @@ import { OfflineBanner } from "@/components/OfflineBanner";
 import { ReadOnlyNotice } from "@/components/ReadOnlyNotice";
 import { useRole } from "@/features/auth/useRole";
 import { useSession } from "@/features/auth/useSession";
-import { isNetworkError, traceIdOf, useAreas } from "@/features/floor/api";
+import { useAreas } from "@/features/floor/api";
+import { isNetworkError, traceIdOf } from "@/features/setup/apiProblem";
 import { i18n } from "@/i18n";
 import { useTheme } from "@/theme";
 

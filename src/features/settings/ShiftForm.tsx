@@ -17,11 +17,11 @@ import { Icon } from "@/components/Icon";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import {
-  ApiProblemError,
   classifyFailure,
   type Area,
   type Failure,
 } from "@/features/floor/api";
+import { ApiProblemError } from "@/features/setup/apiProblem";
 import { i18n } from "@/i18n";
 import { useTheme } from "@/theme";
 

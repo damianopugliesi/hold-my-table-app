@@ -28,3 +28,39 @@ was blocked, decisions. Input for the local lead's chapter close.
 
 - test-engineer `6efda2a`, frontend-dev `8e63a82` + `b696621`; lead checks: lint 0 errors,
   typecheck clean, Jest 83 / 1483. Reviewer APPROVED round 1. Backend check: not applicable.
+
+### Tasks 02–08 (summary; detail per run in `04-today-agents-report.md`)
+
+- Order run: 01 → (02 ∥ 07) → (03 ∥ 08) → 04 → 05 → 06. Reviewers one at a time after the 02 / 07
+  pair (two reviewers ran together once, a Jest flake followed).
+- Results: 8 / 8 tasks approved. Rejections: 07 round 1 (ADR 008 stale), 05 round 1
+  (production code bent to a test-harness artefact). No task reached two rejections.
+- Backend check of every task that calls the API (02, 03, 04, 05, 06, and 08): "blocked (cloud)",
+  no attempts; each task file lists the steps for the local session.
+- Playwright: all five projects ran on every task after the browsers and host deps were
+  installed (see setup). Final: 605 / 605.
+- Final state at the end of the run: lint 0 errors (2 old i18n warnings), typecheck clean, Jest
+  96 suites / 1839 tests (no `--forceExit`), Playwright 605 / 605 on chromium, firefox, webkit,
+  iphone, android.
+- Planned, not executed: review fix-ups tasks 09 (shared modal hook, Esc from a focused text
+  field) and 10 (shared helpers, action slot). They wait for the user.
+
+## Decisions taken by the lead without the user
+
+- Network switched to the existing `hold-my-table-app` environment and Playwright host
+  dependencies installed with `npx playwright install-deps` (apt), to run every e2e project.
+- 07 and 02, then 08 and 03, ran in parallel (allowed by the chapter Order). `docs/progress.md`
+  lines for 02, 03, 08 written by the lead from the agents' text (serialisation).
+- Task 05 allowed a fourth source file (`ReservationDetailScreen.tsx`, Esc guard).
+- Task 06: errors of Conferma / Rifiuta stay in the sheet alert (task 05 mapping); only
+  quick-seat results and errors and successes go to `today-status`.
+- Stale route tests of the replaced placeholders (`/`, `/reservations/K7M2QX`) updated by
+  test-engineer as legitimate contract changes; the visible heading added for one of them was
+  removed (design wins).
+
+## Left for the local session
+
+- Backend check of tasks 02, 03, 04, 05, 06, 08 (steps in each task file) and the chapter backend
+  QA pass (`docs/backend-testing.md`).
+- Web visual check against the real backend (the cloud screenshots used the e2e mock).
+- `/close-chapter`: architecture.md, ADRs, progress.md chapter line, retrospective.

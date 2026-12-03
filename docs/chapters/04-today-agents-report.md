@@ -45,7 +45,12 @@ decisions.
 | 35 | 05 | test-engineer | rewrite two harness-dependent assertions | `6574e4e` | passes with and without the helper |
 | 36 | 05 | frontend-dev | remove `refetchInactiveDashboard` | `a669e2b` | Jest 1781, e2e 205/205 (one spec) |
 | 37 | 05 | reviewer | re-review 05 | verdict | APPROVED round 2 |
-| 38 | 06 | test-engineer | failing tests requests, counter card, quick Arrivato | | |
+| 38 | 06 | test-engineer | failing tests requests, counter card, quick Arrivato | `c5dee13` (2 new + 2 extended Jest files, `e2e/today.spec.ts`, rows() helper changed) | 29 Jest + 8 e2e per project failing as expected |
+| 39 | 06 | frontend-dev | implement RequestCard, CounterCard, quick Arrivato, TodayScreen | `afc620e` | Jest 1839, e2e 605/605 |
+| 40 | 06 | lead | checks | lint 0 err / 4 warnings (2 new `import/first` from run 38), typecheck, Jest 96 / 1839 | flagged to reviewer |
+| 41 | 06 | reviewer | review 06 | verdict | APPROVED round 1 |
+| 42 | 06 | test-engineer | one-file note: imports above helpers in `e2e/today.spec.ts` | `4e1f479` | lint back to 2 old warnings; 15/15 chromium |
+| 43 | all | lead | final checks; plan review fix-ups 09, 10 (not executed) | lint, typecheck, Jest 96 / 1839, Playwright 605/605; `02e84a7` | done |
 
 ## Details per task
 
@@ -208,6 +213,92 @@ decisions.
   Rework: 3 runs (~8 min). Root cause: harness limit not documented → proposed trap for
   `docs/testing-traps.md` (test-engineer's text in the summary).
 
+### 06 Requests, counter card, quick "Arrivato"
+
+- test-engineer (run 38): applied the lessons given in the prompt (no throwaway code, harness
+  unmounts Oggi, check existing tests the change breaks): changed the `rows()` helper of
+  `e2e/today.spec.ts` in the same commit (contract change, declared). Introduced two
+  `import/first` lint warnings (lint only warns, so nothing stopped it). Flagged an ambiguous
+  task line (errors of Conferma / Rifiuta in `today-status` or in the sheet); the lead decided
+  for the sheet (task 05 mapping), without the user.
+- frontend-dev (run 39): no test changed. `TodayScreen` owns the confirmation sheet of the
+  request cards (`RequestCard.onRequest`) so it survives the optimistic removal of the card;
+  `RequestCard` keeps a standalone path. Quick "Arrivato" sits beside the row, so that row is
+  narrower at 1280 px. Opened its 4 screenshots.
+- reviewer (run 41): APPROVED round 1. Said it opened only 2 of 4 screenshots and compared
+  with the design only for the icon (its agent file asks for the screenshots: partial).
+  Non-blocking: (a) `import/first` → one file, fixed in-task (run 42); (c) two code paths in
+  `RequestCard`; (d) unaligned row edges → task 10; (f) `countertops` glyph is the design's own.
+
 ## Summary
 
-(written at the end of the chapter)
+### Outcome
+
+- 8 / 8 tasks approved: 01, 02, 03, 04, 06, 08 in round 1; 07 and 05 in round 2. No task reached
+  two rejections. 43 runs (17 test-engineer, 15 frontend-dev, 10 reviewer, 0 devops, plus lead
+  entries). Jest 1392 → 1839 tests, Playwright 170 → 605.
+- Two review fix-ups tasks planned (09, 10), not executed.
+
+### Rework by cause
+
+| Cause | Where | Extra runs |
+|-------|-------|------------|
+| Plan missed tests / docs that assert what the task replaces (placeholder route tests, ADR naming the defect) | 03 (`/`), 04 (`/reservations/K7M2QX`), 07 (ADR 008) | 5 (two route-test updates, heading added then removed, ADR fix + re-review) |
+| Test-harness limit (expo-router test router unmounts the screen behind a modal) not documented, test written on it, production code bent to it | 05 | 3 (test rewrite, helper removal, re-review) |
+| Reviewer non-blocking one-file notes fixed in-task (rule of CLAUDE.md) | 04, 06, 08 | 3 small runs |
+| Lint warnings not blocking | 06 | 1 |
+
+Visible cost: about 12 extra agent runs, no reverted commit; every rejection fixed in one
+round.
+
+### Rules missing or unclear
+
+1. Task template / `plan-chapter`: no step "list the existing tests and docs that assert or name
+   what this task replaces or fixes" (placeholder route tests, ADR consequences). Caused three
+   of the reworks.
+2. `docs/testing-traps.md`: missing trap "expo-router's in-memory test router unmounts the
+   previous route: queries of the screen behind a `transparentModal` are inactive in Jest; assert
+   their refetch after the screen is shown again; never add production code for it"
+   (test-engineer's text, run 35). Also "web simulation under the full router and session tree:
+   `screen.unmount()` in `afterEach` before deleting the fake `document` / `window`" (run 23).
+3. test-engineer agent file: "never write production code" was read as allowing throwaway
+   implementations or stubs to validate tests (runs 6, 23). Unclear, cost time.
+4. frontend-dev agent file: nothing says "when a pre-existing test forces a design deviation,
+   stop and report" (CLAUDE.md says the test is wrong, but run 25 added the heading anyway,
+   while run 16 stopped). Also `npm run format` over the whole tree while another agent writes
+   (run 16).
+5. reviewer agent file: asks for Shared conventions one by one and the screenshots, but two
+   reviews checked them partially (runs 21, 41); "no new lint warnings" is not a rule anywhere.
+6. CLAUDE.md "parallel tasks do not edit `src/test/`": the lead's own prompt for run 17 allowed
+   it; the rule is in the lead section only, agents do not see it.
+7. CLAUDE.md "the reviewer never runs while another agent writes": silent on two reviewers at
+   once; running two Jest suites together produced one unexplained failure (run 12).
+8. Cloud: browsers for Playwright need the `hold-my-table-app` environment and
+   `npx playwright install-deps` (apt) for firefox / webkit; the environment's setup script does
+   not install the host deps.
+
+### Proposals (each added rule removes or automates another)
+
+1. Automate: lint warnings fail CI and `npm run lint` (`--max-warnings 0`, after fixing or
+   disabling the 2 old i18n warnings) → removes the need for reviewers to judge new warnings.
+   Owner: devops.
+2. Automate: a `scripts/` check that `test:` commits touch only test files (`*.test.ts(x)`,
+   `e2e/`, `src/test/`) run by the reviewer / CI → replaces the manual `git show --stat` item in
+   the reviewer file.
+3. Task template: add "Existing tests and docs that assert what changes" under "Files"; remove
+   from the lead section the now-redundant manual reminder to look for stale docs (it becomes
+   part of the template).
+4. `docs/testing-traps.md`: add the two traps above (test-engineer reads it first already, no
+   agent-file change).
+5. test-engineer file: replace "Never write production code" with "Never write production code,
+   not even a throwaway stub: a test that has never run against code is fine"; remove the line
+   "Run the tests and confirm they fail for the right reason, not a syntax error" only if
+   proposal 2 or a CI check covers it (otherwise keep).
+6. frontend-dev file: add "A test that forces a deviation from the design or a production
+   change for the test harness: stop and report"; run prettier only on its own files. Remove
+   the line on reporting dependencies (already enforced by devops ownership of `package.json`
+   in CODEOWNERS / CI, if proposal 1 lands) — to confirm with the user.
+7. Lead section of CLAUDE.md: "reviewers run one at a time" (replaces the general sentence on
+   the reviewer and writers, which it includes).
+8. Cloud environment `hold-my-table-app`: add `npx playwright install --with-deps chromium
+   firefox webkit` to its setup script (user approval needed), so e2e runs without manual steps.

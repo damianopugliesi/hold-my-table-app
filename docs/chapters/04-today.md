@@ -42,6 +42,8 @@ the low app defects A-3, A-5, A-6 of the chapter 03 QA report.
 | 06 | `04-today-06-requests-counter-quick-seat.md`: requests to confirm, counter card, quick "Arrivato" | test-engineer → frontend-dev | 4 |
 | 07 | `04-today-07-shell-a11y-fixups.md`: `aria-current` in TabBar / Sidebar, named Modal dialog | test-engineer → frontend-dev | 3 |
 | 08 | `04-today-08-setup-fixups.md`: chapter 03 QA A-3, A-5, A-6 | test-engineer → frontend-dev | 3 |
+| 09 | `04-today-09-review-fixups-modal.md`: shared modal dialog hook, Esc from a focused text field (added at the end of the cloud run, not executed) | test-engineer → frontend-dev | 4 |
+| 10 | `04-today-10-review-fixups-sharing.md`: shared helpers, timeline action slot (added at the end of the cloud run, not executed) | test-engineer → frontend-dev | 5 |
 
 ## Order
 

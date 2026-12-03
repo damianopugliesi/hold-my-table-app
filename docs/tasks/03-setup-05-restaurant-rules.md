@@ -2,7 +2,7 @@
 
 - Chapter: 03-setup
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done
 - Design: no Locale design (review M10): reuse the form layout of
   `stitch_design/impostazioni_regole_hold_my_table` (and `_light`) and the mobile Regole
   screen in `impostazioni_mobile_hold_my_table` (and `_light`); confirmation segmented control

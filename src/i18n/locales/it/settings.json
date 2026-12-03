@@ -9,8 +9,54 @@
       "account": "Account"
     }
   },
-  "restaurant": { "title": "Locale" },
-  "rules": { "title": "Regole di prenotazione" },
-  "hours": { "title": "Orari e chiusure" },
-  "account": { "title": "Account" }
+  "restaurant": {
+    "title": "Locale",
+    "form": {
+      "name": "Nome del locale",
+      "phone": "Telefono",
+      "addressLine": "Indirizzo",
+      "city": "Città",
+      "postalCode": "CAP"
+    },
+    "actions": {
+      "save": "Salva modifiche",
+      "cancel": "Annulla"
+    },
+    "saved": "Modifiche salvate",
+    "errors": {
+      "nameRequired": "Inserisci il nome del locale.",
+      "nameTooLong": "Il nome può avere al massimo 120 caratteri.",
+      "phoneRequired": "Inserisci il numero di telefono.",
+      "phoneInvalid": "Usa il formato internazionale, ad esempio +39 02 1234 5678.",
+      "addressLineRequired": "Inserisci l'indirizzo.",
+      "addressLineTooLong": "L'indirizzo può avere al massimo 200 caratteri.",
+      "cityRequired": "Inserisci la città.",
+      "cityTooLong": "La città può avere al massimo 100 caratteri.",
+      "postalCodeRequired": "Inserisci il CAP.",
+      "postalCodeTooLong": "Il CAP può avere al massimo 20 caratteri."
+    }
+  },
+  "rules": {
+    "title": "Regole di prenotazione",
+    "confirmation": {
+      "title": "Conferma",
+      "label": "Modalità di conferma delle prenotazioni",
+      "options": {
+        "AUTO": "Automatica",
+        "MANUAL": "Manuale"
+      }
+    },
+    "actions": {
+      "save": "Salva modifiche",
+      "cancel": "Annulla"
+    },
+    "unsaved": "Modifiche non salvate",
+    "saved": "Modifiche salvate"
+  },
+  "hours": {
+    "title": "Orari e chiusure"
+  },
+  "account": {
+    "title": "Account"
+  }
 }

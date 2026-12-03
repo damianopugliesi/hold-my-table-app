@@ -9,8 +9,54 @@
       "account": "Account"
     }
   },
-  "restaurant": { "title": "Restaurant" },
-  "rules": { "title": "Booking rules" },
-  "hours": { "title": "Hours and closures" },
-  "account": { "title": "Account" }
+  "restaurant": {
+    "title": "Restaurant",
+    "form": {
+      "name": "Restaurant name",
+      "phone": "Phone",
+      "addressLine": "Address",
+      "city": "City",
+      "postalCode": "Postal code"
+    },
+    "actions": {
+      "save": "Save changes",
+      "cancel": "Cancel"
+    },
+    "saved": "Changes saved",
+    "errors": {
+      "nameRequired": "Enter the restaurant name.",
+      "nameTooLong": "The name can have at most 120 characters.",
+      "phoneRequired": "Enter the phone number.",
+      "phoneInvalid": "Use the international format, for example +39 02 1234 5678.",
+      "addressLineRequired": "Enter the address.",
+      "addressLineTooLong": "The address can have at most 200 characters.",
+      "cityRequired": "Enter the city.",
+      "cityTooLong": "The city can have at most 100 characters.",
+      "postalCodeRequired": "Enter the postal code.",
+      "postalCodeTooLong": "The postal code can have at most 20 characters."
+    }
+  },
+  "rules": {
+    "title": "Booking rules",
+    "confirmation": {
+      "title": "Confirmation",
+      "label": "How bookings are confirmed",
+      "options": {
+        "AUTO": "Automatic",
+        "MANUAL": "Manual"
+      }
+    },
+    "actions": {
+      "save": "Save changes",
+      "cancel": "Cancel"
+    },
+    "unsaved": "Unsaved changes",
+    "saved": "Changes saved"
+  },
+  "hours": {
+    "title": "Hours and closures"
+  },
+  "account": {
+    "title": "Account"
+  }
 }

@@ -1,9 +1,3 @@
-import { useTranslation } from "react-i18next";
+import { RestaurantScreen } from "@/features/settings/RestaurantScreen";
 
-import { PlaceholderScreen } from "@/components/PlaceholderScreen";
-import { i18n } from "@/i18n";
-
-export default function SettingsRestaurantRoute() {
-  const { t } = useTranslation("settings", { i18n });
-  return <PlaceholderScreen title={t("restaurant.title")} />;
-}
+export default RestaurantScreen;

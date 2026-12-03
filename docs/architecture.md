@@ -137,6 +137,23 @@ translates its title and renders `PlaceholderScreen`.
   `404` closes the sheet and refetches, `403` shows the notice and invalidates `['me']`, a network error shows an
   `OfflineBanner` inside the sheet (the sheet's `accessibilityViewIsModal` hides the screen behind it). Saved and
   deleted are announced in the always-mounted polite region `floor-status`. No combinations ("Unisci tavoli").
+- **Locale and Regole (chapter 03, `src/features/settings/`):** `/settings/restaurant` renders `RestaurantScreen`,
+  `/settings/rules` renders `RulesScreen`. `api.ts`: `useRestaurant(enabled)` (`['restaurant']`, the raw body, same
+  key and shape as `useRole`; the screen waits for the role and the query has a 60 s `staleTime`, so a user with
+  several memberships still makes one `GET /restaurant`), `useUpdateRestaurant` (whole-resource PUT: the five edited
+  fields plus slug, time zone, e-mail, country, locales and `version` from the cached read; invalidates
+  `['restaurant']` and `['restaurant','onboarding']`), `useBookingSettings` (`['restaurant','booking-settings']`),
+  `useUpdateConfirmationMode` (every field read, only `confirmationMode` replaced). A failed request is an
+  `ApiProblemError` (imported from `floor/api.ts` until a shared one is extracted) or, with no connection, a plain
+  `Error` without status. `restaurantSchema.ts` mirrors `UpdateRestaurantRequest` (trim, whitespace is empty, limits
+  120/200/100/20, E.164 phone with spaces stripped). OWNER only edits: five inputs with Salva modifiche / Annulla
+  (save always shown, disabled while pending or offline, Enter on the postal code submits); `400` goes to the field
+  (unknown field: generic alert), `409` refetches and keeps the typed values, `403` shows `ReadOnlyNotice` and
+  invalidates `['me']`, 5xx shows the generic alert with the trace id, a network error shows `OfflineBanner`. Regole
+  follows the design: the "Conferma" segmented control only marks the choice dirty; "Modifiche non salvate" with
+  Salva modifiche / Annulla appear while it differs from the server, `409` shows the server value again. Other
+  roles read the values as text. Both screens have an always-mounted polite live region (`restaurant-status`,
+  `rules-status`) and a single `role="alert"` form error.
 
 ### Responsive shell
 

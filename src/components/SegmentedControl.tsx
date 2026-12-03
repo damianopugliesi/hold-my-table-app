@@ -19,6 +19,9 @@ type Props<T extends string> = {
 type WebProps = {
   tabIndex?: number;
   onKeyDown?: (event: { key: string; preventDefault?: () => void }) => void;
+  // react-native-web 0.21 does not turn accessibilityState into ARIA attributes.
+  "aria-checked"?: boolean;
+  "aria-disabled"?: boolean;
 };
 
 /** Radio-group style single choice ("Automatica / Manuale"); arrow keys move it on web. */
@@ -89,7 +92,14 @@ export function SegmentedControl<T extends string>({
       {options.map((option, index) => {
         const checked = option.value === value;
         const webProps: WebProps =
-          Platform.OS === "web" ? { tabIndex: checked ? 0 : -1, onKeyDown: onKeyDown(index) } : {};
+          Platform.OS === "web"
+            ? {
+                tabIndex: checked ? 0 : -1,
+                onKeyDown: onKeyDown(index),
+                "aria-checked": checked,
+                ...(disabled ? { "aria-disabled": true } : null),
+              }
+            : {};
         return (
           <Pressable
             key={option.value}

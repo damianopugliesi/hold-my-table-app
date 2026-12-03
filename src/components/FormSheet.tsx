@@ -1,7 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import type { ViewProps, ViewStyle } from "react-native";
+import type { ModalProps, ViewProps, ViewStyle } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { Icon } from "@/components/Icon";
@@ -24,6 +24,7 @@ type WebProps = {
   "aria-label"?: string;
 };
 type Focusable = { focus?: () => void };
+type DomNode = { getAttribute?: (name: string) => string | null };
 
 const webDocument = () =>
   (Platform.OS === "web" && typeof document !== "undefined" ? document : undefined) as
@@ -43,6 +44,14 @@ export function FormSheet({ title, onClose, actions, children }: Props) {
   const breakpoint = useBreakpoint();
   const dialog = breakpoint === "expanded";
   const panelRef = useRef<Focusable | null>(null);
+  // Web in a browser: react-native-web's Modal puts its own role="dialog" on a DOM wrapper. That
+  // wrapper is then the one named dialog and the panel is a plain focus target, so the
+  // accessibility tree holds a single dialog (ADR 007). Where the Modal is not a DOM node (Jest's
+  // mock) the panel stays the dialog.
+  const [wrapperIsDialog, setWrapperIsDialog] = useState(false);
+  const modalRef = useCallback((node: unknown) => {
+    setWrapperIsDialog(typeof (node as DomNode | null)?.getAttribute === "function");
+  }, []);
   const onCloseRef = useRef(onClose);
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -113,22 +122,28 @@ export function FormSheet({ title, onClose, actions, children }: Props) {
   });
 
   const panelWeb: WebProps = isWeb
-    ? {
-        accessible: true,
-        role: "dialog",
-        "aria-modal": true,
-        "aria-label": title,
-        tabIndex: -1,
-      }
+    ? wrapperIsDialog
+      ? { tabIndex: -1 }
+      : {
+          accessible: true,
+          role: "dialog",
+          "aria-modal": true,
+          "aria-label": title,
+          tabIndex: -1,
+        }
     : {};
+  // Read by react-native-web's ModalContent (it spreads unknown props on its wrapper).
+  const modalWeb = (isWeb ? { "aria-label": title } : {}) as ModalProps;
 
   return (
     // Web: Esc is handled by the keydown listener above; react-native-web's Modal also closes on
     // keyup Esc through onRequestClose, which would be a second close, so only native gets it
     // (Android back button).
     <Modal
+      ref={modalRef}
       transparent
       animationType="none"
+      {...modalWeb}
       onRequestClose={isWeb ? undefined : onClose}
       supportedOrientations={["portrait", "landscape"]}
     >
@@ -144,7 +159,7 @@ export function FormSheet({ title, onClose, actions, children }: Props) {
           ref={(node) => {
             panelRef.current = node as unknown as Focusable | null;
           }}
-          accessibilityLabel={title}
+          accessibilityLabel={wrapperIsDialog ? undefined : title}
           style={styles.panel}
           {...(panelWeb as ViewProps)}
         >

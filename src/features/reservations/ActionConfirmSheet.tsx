@@ -1,4 +1,4 @@
-import { useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
@@ -39,15 +39,6 @@ export function classifyActionFailure(error: unknown): ActionFailure {
     if (reason !== undefined) return { kind: "validation", reason: reason.message };
   }
   return { kind: "generic", traceId: error.traceId ?? undefined };
-}
-
-/**
- * `useReservationAction` invalidates the dashboard, which refetches only while Oggi observes it.
- * When Oggi is not mounted (the detail alone, e.g. a narrow layout without the route behind) its
- * cached data would stay stale until the next visit, so it is refetched here as well.
- */
-export function refetchInactiveDashboard(client: QueryClient) {
-  return client.refetchQueries({ queryKey: DASHBOARD_KEY, type: "inactive" });
 }
 
 type Props = {
@@ -119,7 +110,6 @@ export function ActionConfirmSheet({ reservation, action, onDone }: Props) {
       if (next.kind === "forbidden") void client.invalidateQueries({ queryKey: ["me"] });
       setFailure(next);
     } finally {
-      void refetchInactiveDashboard(client);
       inFlight.current = false;
       setPending(false);
     }

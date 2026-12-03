@@ -10,7 +10,6 @@ import { useTheme } from "@/theme";
 import {
   ActionConfirmSheet,
   classifyActionFailure,
-  refetchInactiveDashboard,
   type ActionFailure,
 } from "./ActionConfirmSheet";
 import { useReservationAction, type ReservationItem } from "./api";
@@ -85,7 +84,6 @@ export function ReservationActions({ reservation, onDone, onConfirmingChange }: 
       if (next.kind === "forbidden") void client.invalidateQueries({ queryKey: ["me"] });
       setFailure(next);
     } finally {
-      void refetchInactiveDashboard(client);
       inFlight.current = false;
       setPending(false);
     }

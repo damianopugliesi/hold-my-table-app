@@ -103,9 +103,7 @@ error colour for reject / cancel / no-show (design: "No-show" is a secondary but
 secondary for "Annulla arrivo"; "Modifica" is out of scope. The confirm button of the sheet is
 filled with the error colour for reject / cancel / no-show.
 
-Other notes: the dashboard is also refetched when it is cached but not observed
-(`refetchInactiveDashboard`; only the test harness unmounts Oggi behind the detail, the real
-`transparentModal` keeps it mounted). Dismissing the sheet (Annulla, scrim, Esc) is ignored while its
+Other notes: dismissing the sheet (Annulla, scrim, Esc) is ignored while its
 request is in flight. react-native-web's `TextInput` stops `keydown` from reaching `document`, so
 `FormSheet`'s Esc does not fire while a text field has the focus (also true for the chapter 03
 forms): `ActionConfirmSheet` closes itself from `onKeyPress` (candidate for the review fix-ups task).

@@ -15,10 +15,20 @@ notes that touch more than one file.
 
 - `src/features/auth/LoginScreen.tsx`, `src/features/auth/RegisterScreen.tsx`: `Icon` instead
   of `MaterialIcons` (Material Symbols names).
-- Review fix-ups: the list is added by the lead when 02–07 are reviewed (each item names its
-  files; the task is split if it goes over 4 source files).
+- Review fix-ups (added by the lead after the reviews of 02–07; the shared error extraction
+  is split into `03-setup-08b-api-problem-error.md` to stay within 4 source files):
+  1. `src/features/floor/FloorScreen.tsx`: `maxWidth: 960` → `sizes.contentMaxWidth` (token
+     added in 03-07). Check: no literal 960 left in `src` outside `src/theme`.
+  2. `src/features/settings/RestaurantScreen.tsx`: the read-only placeholder "–" for an empty
+     value comes from i18n (`settings.restaurant.emptyValue`, it and en). Check: no literal
+     "–" left in the file.
+  3. `docs/architecture.md` (Guards, Onboarding): state that `useOnboardingNavigation` keeps
+     using the last loaded checklist while offline or after a failed refetch (cached data is
+     trusted); "never offline" applies to a checklist that never loaded. Doc only (review
+     note on 03-04).
+  4. `e2e/onboarding.spec.ts`: import order (test-engineer, cosmetic).
 
-2 source files + fix-ups.
+4 source files (LoginScreen, RegisterScreen, FloorScreen, RestaurantScreen) + i18n + docs.
 
 ## Endpoints used
 

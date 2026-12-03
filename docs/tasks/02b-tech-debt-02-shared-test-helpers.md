@@ -2,7 +2,7 @@
 
 - Chapter: 02b-tech-debt
 - Owner: test-engineer only (tests and test helpers, no application code)
-- Status: planned
+- Status: done (2026-12-03, reviewer approved)
 
 ## Goal
 

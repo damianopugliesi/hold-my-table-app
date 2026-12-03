@@ -24,7 +24,7 @@ import { fireEvent, renderRouter, screen, within } from "expo-router/testing-lib
 import { Slot } from "expo-router";
 import { StyleSheet, Text } from "react-native";
 
-import { sizes , ThemeProvider } from "@/theme";
+import { sizes, ThemeProvider } from "@/theme";
 import { setWidth } from "@/test/viewport";
 
 import { AppShell } from "./AppShell";

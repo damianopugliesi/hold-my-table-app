@@ -30,6 +30,34 @@ chapter close and retrospective.
   `hold-my-table-app` environment, so Playwright browsers can be installed. A setup script
   (`npm ci && npx playwright install chromium webkit firefox`) could be saved there.
 
+### 2026-12-03 18:25 UTC, test-engineer: failing tests
+
+- Asked: the test-engineer section of the task (new `e2e/setupSheets.spec.ts` at 375 × 812,
+  `POST /areas` and booking-settings in `e2e/support/mockApi.ts`, keep `FormSheet.test.tsx` green
+  without portal-dependent tests, optional SegmentedControl Jest test).
+- Did: commit `4632e3c` `test: e2e for sheet above the tab bar and aria-checked radios (03-13)`,
+  2 files (`e2e/setupSheets.spec.ts` new, `e2e/support/mockApi.ts`), test files only.
+  - Area test: opens "Aggiungi area", fills Nome, asserts `elementFromPoint` at the centre of
+    Salva is inside Salva, normal `click()`, exactly one `POST /areas`, sheet hidden, new area
+    listed. Rules test: `aria-checked` true/false on Automatica/Manuale, flips after a click.
+  - mockApi: `POST /areas` 201 `AreaResponse` from the body, `areaCreateCalls`, `GET /areas`
+    returns created areas; `GET`/`PUT /restaurant/booking-settings` (`BookingSettingsResponse`,
+    AUTO by default). Header comment updated, contract cited.
+  - `FormSheet.test.tsx`: unchanged (queries use `screen`, testIDs and roles; nothing depends on
+    where the sheet is mounted). SegmentedControl Jest test not added (RNTL cannot see the DOM
+    attribute; e2e covers it).
+- Results: new spec fails on all 5 projects for the right reasons (area: `elementFromPoint`
+  returns the tab bar, assertion "the element at the centre of Salva is inside Salva" false;
+  rules: `aria-checked` missing on `role="radio"`). Rest of e2e 160 passed. Format, lint,
+  typecheck clean; `FormSheet.test.tsx` 16 passed.
+- Deviation: task says `GET/PATCH` booking-settings; contract and `src/features/settings/api.ts`
+  use PUT, so the fake implements PUT (correct, task wording was wrong).
+- Problems / unclear: the "intercepts pointer events" message the task mentions did not show:
+  the `elementFromPoint` assertion fails first; with it removed the click just times out in
+  actionability retries. Not a problem for the test, but the task text over-specified the message.
+- Retrospective input: task files should name HTTP methods only after checking the contract
+  (PATCH vs PUT slipped through planning).
+
 ## Open items for the local lead
 
 - All "lead check" acceptance items above (375 × 812 and 1280 × 800 in the browser, J5 and J6

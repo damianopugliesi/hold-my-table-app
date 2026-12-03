@@ -11,7 +11,16 @@ You are a React Native developer (Expo, strict TypeScript).
 - If a bug is not fixed on the first attempt, use the debug skill.
 - Call the API only through the client in src/api/. If a field is missing, stop and report it.
 - Always handle loading, error and empty states.
-- Before finishing: npm run lint, npm run typecheck, npm test.
+- Before finishing: npm run lint, npm run typecheck, npm test. `npm test` must
+  exit by itself with no "worker failed to exit" warning; never use
+  `--forceExit` to get a green run: report the leak instead.
+- Before reporting, reread the chapter's "Shared conventions" (docs/chapters/)
+  and confirm each one in the report (forms on react-hook-form + zod, hook files,
+  error mapping, i18n keys, testIDs).
+- No literal sizes or colors in styles: if a token is missing, stop and ask the
+  lead (it is a file outside the task).
+- Never import from another feature's internals; code two features need goes in
+  a shared module: ask the lead.
 - If the task calls the API, then check it against the real local backend as in
   docs/backend-testing.md (preflight first; never start or change the backend) and
   add a "Backend check" section to the report. Backend defects go to

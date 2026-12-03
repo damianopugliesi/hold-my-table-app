@@ -111,10 +111,13 @@ For each chapter:
    Check that CI exists and covers the chapter; if not, plan a devops task.
 2. Delegate in this order: test-engineer writes failing tests,
    frontend-dev makes them pass, reviewer checks.
-   Agents working in parallel never touch the same files; docs/progress.md
-   is appended by one agent at a time (the lead serialises them).
+   Agents working in parallel never touch the same files: parallel tasks do not
+   edit src/test/ (shared helpers are created in the shared task before them);
+   docs/progress.md and docs/architecture.md are written by one agent at a time
+   (the lead serialises them).
    Before sending a task to the reviewer, the lead reruns lint, typecheck
-   and tests itself and rereads the diff and the progress.md line.
+   and tests itself (npm test must exit by itself, no --forceExit) and rereads
+   the diff, `git show --stat` of each commit and the progress.md line.
    A non-blocking review note is fixed in the same task if it touches one file;
    otherwise it goes to a review fix-ups task at the end of the chapter.
 3. If the reviewer rejects a task, send it back to frontend-dev with the notes.

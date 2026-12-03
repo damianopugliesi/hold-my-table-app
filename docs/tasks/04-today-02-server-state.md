@@ -2,7 +2,7 @@
 
 - Chapter: 04-today
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: todo
+- Status: done (awaiting review)
 - Design: none (hooks and pure logic)
 - Patterns to reuse: `src/features/floor/api.ts` (hook shape, `ApiProblemError` from
   `@/features/setup/apiProblem`), chapter file Shared conventions (Server state, Status rules)
@@ -75,6 +75,9 @@ Not counted: tests next to each file; `src/test/reservationHandlers.ts` extended
 6. Lint, typecheck, `npm test` green.
 
 ## Backend check
+
+Status: blocked (cloud). The local backend and Mailpit are not reachable from the cloud session,
+so nothing was attempted. Steps left for the local session: run the checks below (preflight first).
 
 Local backend (docs/backend-testing.md), seeded tenant (`scripts/seed-local.sh`) plus a few
 phone bookings for today (curl `POST /reservations`): `GET /dashboard/today` shape matches the

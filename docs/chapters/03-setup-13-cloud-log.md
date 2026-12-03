@@ -58,6 +58,43 @@ chapter close and retrospective.
 - Retrospective input: task files should name HTTP methods only after checking the contract
   (PATCH vs PUT slipped through planning).
 
+### 2026-12-03 18:45 UTC, frontend-dev: implementation
+
+- Asked: the frontend-dev section (FormSheet in RN `Modal`, SegmentedControl `aria-checked` /
+  `aria-disabled`, architecture.md, testing-traps.md, progress.md line), with the task's stop rule.
+- Did: 3 commits, each within its files:
+  - `33f4abd` `fix: render FormSheet in a Modal above the tab bar` (`src/components/FormSheet.tsx`)
+  - `5872329` `fix: expose aria-checked on SegmentedControl radios on the web`
+    (`src/components/SegmentedControl.tsx`)
+  - `6dc08b2` `docs: FormSheet mounting, aria-* on react-native-web, progress line`
+    (`docs/architecture.md`, `docs/testing-traps.md`, `docs/progress.md`)
+  - 2 source files (task budget: 2). No test or e2e/support file touched. No dependency added.
+- Stop rule: not triggered. Focus return checked with a throwaway Playwright run (chromium, 375 px,
+  area sheet): focus inside the dialog on open; after Esc and after the close button,
+  `activeElement` is "Aggiungi area".
+- Esc: react-native-web 0.21.4 `Modal` closes on `keyup` Esc via `onRequestClose`
+  (`ModalContent.js`, confirmed by the lead); FormSheet keeps its own `keydown` listener (the Jest
+  test fires keydown), so `onRequestClose` is passed on native only (Android back). One close per
+  Esc rests on the code (nothing to call on the web), not on a counted browser run.
+- Screenshots (cloud scratchpad, not committed): 375 px area sheet, scrim over the tab bar,
+  Annulla/Salva visible; 1280 × 800 dialog centred, sidebar under the scrim. Light mode only; Sala
+  table, Orari, Locale sheets and dark mode not shot.
+- Deviations: the 1280 px dialog is now centred in the window (sidebar included), not in the
+  content area (documented in architecture.md). TabBar/Sidebar `aria-*` left for chapter 04 (does
+  not fit in one line per file), recorded in architecture.md. On the web the Modal adds an outer
+  `role="dialog"` wrapper with no name around the named panel dialog (tests unaffected).
+- Lead's checks after the run (rerun independently): lint 0 errors, 2 pre-existing warnings
+  (`import/no-named-as-default` on `i18n`), Prettier clean; typecheck exit 0; Jest 79 suites /
+  1392 tests passed, no worker warning; Playwright 170 passed on chromium, firefox, webkit, iphone,
+  android (`e2e/setupSheets.spec.ts` green on all). History check: local rewrite by frontend-dev
+  only touched its own unpushed commits (origin head `c5cd478` is an ancestor). Diff and
+  progress.md line reread: match the diff.
+- Rules unclear / retrospective input: frontend-dev rewrote its own commits (amend/rebase to fix
+  trailers); harmless here because unpushed, but agents have no rule about rewriting history;
+  consider "never rewrite commits once the lead has pushed them". The nested unnamed
+  `role="dialog"` from react-native-web's Modal is worth a testing-traps note if the reviewer
+  flags it.
+
 ## Open items for the local lead
 
 - All "lead check" acceptance items above (375 × 812 and 1280 × 800 in the browser, J5 and J6

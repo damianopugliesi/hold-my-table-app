@@ -62,6 +62,9 @@ import {
   mockRefreshSignedOut,
   sessionReady,
 } from "@/test/sessionHandlers";
+import { settle } from "@/test/act";
+import { mockResend } from "@/test/authHandlers";
+import { problem } from "@/test/problem";
 
 import AppLayout from "../../../app/(app)/_layout";
 import AuthLayout from "../../../app/(auth)/_layout";
@@ -81,7 +84,6 @@ jest.mock("expo-font", () => ({
 }));
 
 const VERIFY_URL = "http://localhost:8080/api/v1/manager/auth/verify-email";
-const RESEND_URL = `${VERIFY_URL}/resend`;
 const ME_URL = "http://localhost:8080/api/v1/manager/me";
 const TOKEN = "tok-secret-abc123";
 
@@ -101,17 +103,7 @@ const baseRoutes = {
   "(app)/index": () => <Text>Page oggi</Text>,
 };
 
-function problem(status: number, code: string, headers: object = {}) {
-  return HttpResponse.json(
-    { type: "about:blank", title: code, status, code, traceId: "t-1" },
-    {
-      status,
-      headers: { "Content-Type": "application/problem+json", ...headers },
-    },
-  );
-}
 const noContent = () => new HttpResponse(null, { status: 204 });
-const accepted = () => HttpResponse.json({ message: "ok" }, { status: 202 });
 
 type Body = Record<string, unknown>;
 function mockPost(
@@ -131,10 +123,6 @@ const mockVerify = (
   resolver: () => Response | Promise<Response> = noContent,
   calls: Body[] = [],
 ) => mockPost(VERIFY_URL, resolver, calls);
-const mockResend = (
-  resolver: () => Response | Promise<Response> = accepted,
-  calls: Body[] = [],
-) => mockPost(RESEND_URL, resolver, calls);
 
 let router: Awaited<ReturnType<typeof renderRouter>>;
 
@@ -153,13 +141,6 @@ async function open(
   );
   await sessionReady();
 }
-
-const settle = () =>
-  act(async () => {
-    for (let i = 0; i < 100; i += 1) {
-      await new Promise((resolve) => setImmediate(resolve));
-    }
-  });
 
 /** Every console method, so a test can prove the token never reaches them. */
 function captureConsole() {
@@ -526,12 +507,32 @@ describe("VerifyEmailScreen with a token", () => {
     await open("/verify-email?token=abc");
     await screen.findByTestId("verify-email-offline");
 
-    mockVerify(noContent, calls);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    mockVerify(async () => {
+      await gate;
+      return noContent();
+    }, calls);
+    const button = screen.getByRole("button", {
+      name: t("verifyEmail.retry"),
+    });
+    // Two presses in the same tick, inside ONE act (overlapping fireEvent calls would break
+    // React's act environment): the real handler runs twice before React re-renders.
     await act(async () => {
-      const button = screen.getByRole("button", {
-        name: t("verifyEmail.retry"),
-      });
-      await Promise.all([fireEvent.press(button), fireEvent.press(button)]);
+      // The host element carries no onPress: Pressable exposes the press as onClick, which
+      // runs the real onPress handler.
+      const onClick = button.props.onClick as (event: object) => void;
+      const event = {
+        stopPropagation: () => undefined,
+        preventDefault: () => undefined,
+      };
+      onClick(event);
+      onClick(event);
+    });
+    await act(async () => {
+      release();
     });
     await screen.findByTestId("verify-email-verified");
     await settle();
@@ -762,5 +763,120 @@ describe("useVerifyEmail", () => {
     expect(client.getQueryState(["me"])?.isInvalidated).toBe(false);
     unmount();
     client.clear();
+  });
+});
+
+describe("the verify-email outcome does not outlive the screen (02b-05)", () => {
+  it("leaving mid-request, the answer arriving later, then opening /verify-email without a token shows 'missing'", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const calls = mockVerify(async () => {
+      await gate;
+      return noContent();
+    });
+    await open("/verify-email?token=abc");
+    await screen.findByTestId("verify-email-verifying");
+    expect(calls).toHaveLength(1);
+
+    // A real unmount: another route replaces the screen while the POST is pending.
+    await act(async () => {
+      expoRouter.replace("/login");
+    });
+    await screen.findByText("Page login");
+    expect(screen.queryByTestId("verify-email-verifying")).toBeNull();
+
+    release();
+    await settle();
+
+    await act(async () => {
+      expoRouter.replace("/verify-email");
+    });
+
+    expect(await screen.findByTestId("verify-email-missing")).toBeTruthy();
+    expect(screen.queryByTestId("verify-email-verified")).toBeNull();
+    await settle();
+    expect(calls).toHaveLength(1);
+  });
+
+  it("leaving mid-request, a late 204 still refreshes ['me'] (the invalidation survives the unmount)", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    mockVerify(async () => {
+      await gate;
+      return noContent();
+    });
+    await open("/verify-email?token=abc", { signedIn: true });
+    await screen.findByTestId("verify-email-verifying");
+
+    // Count GET /me from here on (registered after open, so it takes precedence).
+    let meRequests = 0;
+    mockMe(false, "owner@example.test", () => {
+      meRequests += 1;
+      return HttpResponse.json({
+        id: "11111111-1111-4111-8111-111111111111",
+        email: "owner@example.test",
+        fullName: "Matteo Rossi",
+        locale: "it",
+        emailVerified: false,
+        memberships: [],
+      });
+    });
+
+    // Leave to the app shell, which observes ['me'].
+    await act(async () => {
+      expoRouter.replace("/");
+    });
+    await screen.findByText("Page oggi");
+    await waitFor(() => expect(meRequests).toBeGreaterThanOrEqual(1));
+    await settle();
+    const before = meRequests;
+
+    release();
+    await settle();
+
+    await waitFor(() => expect(meRequests).toBeGreaterThan(before));
+  });
+
+  it("same, when the abandoned request fails: no stale error on the next visit", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    mockVerify(async () => {
+      await gate;
+      return problem(410, "TOKEN_EXPIRED");
+    });
+    await open("/verify-email?token=abc");
+    await screen.findByTestId("verify-email-verifying");
+
+    await act(async () => {
+      expoRouter.replace("/login");
+    });
+    await screen.findByText("Page login");
+    release();
+    await settle();
+
+    await act(async () => {
+      expoRouter.replace("/verify-email");
+    });
+
+    expect(await screen.findByTestId("verify-email-missing")).toBeTruthy();
+    expect(screen.queryByTestId("verify-email-expired")).toBeNull();
+  });
+
+  it("the URL clean-up remount still shows the outcome without a second post", async () => {
+    const calls = mockVerify();
+    await open("/verify-email?token=abc");
+
+    expect(await screen.findByTestId("verify-email-verified")).toBeTruthy();
+    await waitFor(() => expect(screen).toHaveSearchParams({}));
+    await settle();
+
+    expect(screen.getByTestId("verify-email-verified")).toBeTruthy();
+    expect(calls).toHaveLength(1);
   });
 });

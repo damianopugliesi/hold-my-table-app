@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, useState, type ElementRef } from "react";
+import { useRef, useState, type ElementRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import {
@@ -21,6 +21,7 @@ import {
   loginSchema,
   type LoginValues,
 } from "./loginSchema";
+import { useCooldown } from "./rateLimit";
 import { isLoginError, useLogin } from "./useLogin";
 
 type FieldErrors = { email?: string; password?: string };
@@ -37,11 +38,9 @@ export function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [formFailure, setFormFailure] = useState<FormFailure | null>(null);
   const [serverErrors, setServerErrors] = useState<FieldErrors>({});
-  const [cooldown, setCooldown] = useState(0);
-  // Seconds announced by the (stable) rate-limit alert; the live countdown is separate.
-  const [rateLimitSeconds, setRateLimitSeconds] = useState<number | null>(null);
+  // `initial` feeds the stable rate-limit alert; `remaining` the separate non-live countdown.
+  const cooldown = useCooldown();
   const inFlight = useRef(false);
-  const [cooldownEnd, setCooldownEnd] = useState<number | null>(null);
   const passwordRef = useRef<ElementRef<typeof TextInput>>(null);
 
   const { control, handleSubmit, setValue, formState } = useForm<LoginValues>({
@@ -49,24 +48,7 @@ export function LoginScreen() {
     defaultValues: { email: "", password: "" },
   });
 
-  // Rate limit: count down to a deadline, so a throttled timer cannot stretch the wait.
-  useEffect(() => {
-    if (cooldownEnd === null) return undefined;
-    const tick = () => {
-      const left = Math.ceil((cooldownEnd - Date.now()) / 1000);
-      if (left <= 0) {
-        setCooldownEnd(null);
-        setCooldown(0);
-        setRateLimitSeconds(null);
-      } else {
-        setCooldown(left);
-      }
-    };
-    const interval = setInterval(tick, 1000);
-    return () => clearInterval(interval);
-  }, [cooldownEnd]);
-
-  const blocked = login.isPending || cooldown > 0;
+  const blocked = login.isPending || cooldown.active;
 
   const onValid = (values: LoginValues) => {
     // The ref guards synchronously: `blocked` only updates after React re-renders.
@@ -88,9 +70,7 @@ export function LoginScreen() {
           setValue("password", "");
           setFormFailure("invalidCredentials");
         } else if (failure.kind === "rateLimited") {
-          setRateLimitSeconds(failure.retryAfterSeconds);
-          setCooldown(failure.retryAfterSeconds);
-          setCooldownEnd(Date.now() + failure.retryAfterSeconds * 1000);
+          cooldown.start(failure.retryAfterSeconds);
         } else if (failure.kind === "validation") {
           const next: FieldErrors = {};
           for (const item of failure.errors) {
@@ -117,8 +97,8 @@ export function LoginScreen() {
   const passwordError =
     serverErrors.password ?? fieldMessage(formState.errors.password?.message);
   const formError =
-    rateLimitSeconds !== null
-      ? t("login.errors.rateLimited", { seconds: rateLimitSeconds })
+    cooldown.initial !== null
+      ? t("login.errors.rateLimited", { seconds: cooldown.initial })
       : formFailure !== null
         ? t(`login.errors.${formFailure}`)
         : undefined;
@@ -417,10 +397,10 @@ export function LoginScreen() {
               </View>
             ) : null}
 
-            {cooldown > 0 ? (
+            {cooldown.active ? (
               <View testID="login-cooldown">
                 <Text style={styles.cooldown}>
-                  {t("login.cooldown", { seconds: cooldown })}
+                  {t("login.cooldown", { seconds: cooldown.remaining })}
                 </Text>
               </View>
             ) : null}

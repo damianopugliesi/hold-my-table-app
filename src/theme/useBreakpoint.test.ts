@@ -10,19 +10,10 @@
  *
  * Window size is simulated with Dimensions.set (which emits the 'change' event).
  */
-import { act, renderHook } from '@testing-library/react-native';
-import { Dimensions } from 'react-native';
+import { renderHook } from '@testing-library/react-native';
 
 import { useBreakpoint } from './index';
-
-async function setWidth(width: number, height = 800) {
-  await act(async () => {
-    Dimensions.set({
-      window: { width, height, scale: 1, fontScale: 1 },
-      screen: { width, height, scale: 1, fontScale: 1 },
-    });
-  });
-}
+import { setWidth } from '@/test/viewport';
 
 describe('useBreakpoint', () => {
   it('returns compact at 1023 px', async () => {

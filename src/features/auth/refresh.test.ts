@@ -24,6 +24,8 @@
 import { HttpResponse, http as mswHttp } from "msw";
 
 import { server } from "@/test/server";
+import { tokens } from "@/test/authHandlers";
+import { problem } from "@/test/problem";
 
 import {
   refreshClient,
@@ -35,17 +37,6 @@ import {
 import { tokenStore } from "./tokenStore";
 
 const REFRESH_URL = "http://localhost:8080/api/v1/manager/auth/refresh";
-
-function tokens(accessToken: string, expiresIn = 900) {
-  return HttpResponse.json({ accessToken, tokenType: "Bearer", expiresIn });
-}
-
-function problem(status: number, code: string) {
-  return HttpResponse.json(
-    { type: "about:blank", title: code, status, code, traceId: "trace-1" },
-    { status, headers: { "Content-Type": "application/problem+json" } },
-  );
-}
 
 describe("refreshSession", () => {
   beforeEach(() => {

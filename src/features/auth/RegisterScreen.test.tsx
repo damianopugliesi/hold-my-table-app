@@ -98,6 +98,10 @@ import { i18n, setLanguage } from "@/i18n";
 import { server } from "@/test/server";
 import { mockRefreshSignedOut, sessionReady } from "@/test/sessionHandlers";
 import { sizes } from "@/theme";
+import { isDisabled } from "@/test/a11y";
+import { settle } from "@/test/act";
+import { accepted, mockResend } from "@/test/authHandlers";
+import { problem } from "@/test/problem";
 
 import AuthLayout from "../../../app/(auth)/_layout";
 import RegisterRoute from "../../../app/(auth)/register";
@@ -114,8 +118,6 @@ jest.mock("expo-font", () => ({
 }));
 
 const REGISTER_URL = "http://localhost:8080/api/v1/manager/auth/register";
-const RESEND_URL =
-  "http://localhost:8080/api/v1/manager/auth/verify-email/resend";
 const FULL_NAME = "Matteo Rossi";
 const EMAIL = "Owner@Example.test";
 const PASSWORD = "  Str0ng!passw0rd  ";
@@ -136,26 +138,6 @@ const routes = {
   "(auth)/login": () => <Text>Page login</Text>,
 };
 
-function problem(status: number, code: string, extra: object = {}) {
-  return HttpResponse.json(
-    {
-      type: "about:blank",
-      title: code,
-      status,
-      code,
-      traceId: "t-1",
-      ...extra,
-    },
-    {
-      status,
-      headers: {
-        "Content-Type": "application/problem+json",
-        ...(extra as { headers?: Record<string, string> }).headers,
-      },
-    },
-  );
-}
-
 type Body = Record<string, unknown>;
 
 function mockEndpoint(
@@ -175,16 +157,9 @@ const mockRegister = (
   resolver: () => Response | Promise<Response> = created,
   calls: Body[] = [],
 ) => mockEndpoint(REGISTER_URL, resolver, calls);
-const mockResend = (
-  resolver: () => Response | Promise<Response> = accepted,
-  calls: Body[] = [],
-) => mockEndpoint(RESEND_URL, resolver, calls);
 
 function created() {
   return HttpResponse.json({ message: "ok" }, { status: 201 });
-}
-function accepted() {
-  return HttpResponse.json({ message: "ok" }, { status: 202 });
 }
 const rateLimited =
   (seconds = "30") =>
@@ -242,17 +217,6 @@ async function registerOk(email = EMAIL) {
   await submit();
   await screen.findByTestId("register-success");
 }
-
-const isDisabled = (el: { props: { accessibilityState?: unknown } }) =>
-  (el.props.accessibilityState as { disabled?: boolean } | undefined)
-    ?.disabled === true;
-
-const settle = () =>
-  act(async () => {
-    for (let i = 0; i < 100; i += 1) {
-      await new Promise((resolve) => setImmediate(resolve));
-    }
-  });
 
 afterEach(async () => {
   await setLanguage("it");
@@ -846,6 +810,38 @@ describe("RegisterScreen resend", () => {
     expect(resends).toEqual([{ email: EMAIL }]);
     expect(screen).toHavePathname("/register");
     expect(screen).toHaveSearchParams({});
+  });
+
+  it("has an always-mounted, empty, polite live region (not an alert) filled on success", async () => {
+    mockRegister();
+    mockResend();
+    await registerOk();
+
+    const region = () => screen.getByTestId("register-resend-status");
+    expect(region().props.accessibilityLiveRegion).toBe("polite");
+    expect(region().children).toHaveLength(0);
+    for (const prop of ["accessibilityRole", "role"]) {
+      expect(region().props[prop]).not.toBe("alert");
+    }
+
+    await fireEvent.press(resendButton());
+
+    expect(
+      await within(region()).findByText(t("register.success.resent")),
+    ).toBeTruthy();
+    expect(region().props.accessibilityLiveRegion).toBe("polite");
+  });
+
+  it("keeps the live region empty when the resend fails", async () => {
+    mockRegister();
+    mockResend(() => problem(500, "INTERNAL_ERROR"));
+    await registerOk();
+    await fireEvent.press(resendButton());
+    await screen.findByTestId("register-resend-error");
+
+    expect(screen.getByTestId("register-resend-status").children).toHaveLength(
+      0,
+    );
   });
 
   it("disables the button while in flight and sends one request", async () => {

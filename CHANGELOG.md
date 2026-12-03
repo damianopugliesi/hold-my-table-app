@@ -4,6 +4,20 @@ All notable changes to the Hold My Table Manager app. One entry per chapter.
 
 ## [Unreleased]
 
+### Chapter 02b: Technical debt (2026-12-03)
+
+Changed
+- Sign-up announces "E-mail inviata" to screen readers after a resend (polite live region).
+- Logout no longer hangs: the request is abandoned after 10 s and the user is signed out
+  locally.
+- Leaving the verify-email page mid-request no longer shows the old outcome on a later visit.
+- Login, Sign-up, verify-email and the unverified banner share one rate-limit countdown and
+  one resend flow (no visible change).
+
+Fixed
+- Lint is green again (agent and skill scripts are no longer linted).
+- Jest exits cleanly (no leaked timers in the test suite).
+
 ### Chapter 02: Access (2026-12-02)
 
 Added

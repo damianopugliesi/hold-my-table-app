@@ -68,8 +68,24 @@ export function meBody(emailVerified = true, email = "owner@example.test") {
 export function mockMe(
   emailVerified = true,
   email = "owner@example.test",
+  resolver?: () => Response | Promise<Response>,
 ): void {
   server.use(
-    http.get(ME_URL, () => HttpResponse.json(meBody(emailVerified, email))),
+    http.get(
+      ME_URL,
+      resolver ?? (() => HttpResponse.json(meBody(emailVerified, email))),
+    ),
   );
+}
+
+/** Like `mockMe` (unverified owner), and returns the `Authorization` header of each request. */
+export function mockMeRecordingAuth(): string[] {
+  const calls: string[] = [];
+  server.use(
+    http.get(ME_URL, ({ request }) => {
+      calls.push(request.headers.get("authorization") ?? "");
+      return HttpResponse.json(meBody(false));
+    }),
+  );
+  return calls;
 }

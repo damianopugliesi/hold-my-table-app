@@ -35,13 +35,16 @@ import {
   screen,
   within,
 } from "expo-router/testing-library";
-import { HttpResponse, http } from "msw";
+import { HttpResponse } from "msw";
 import { StyleSheet } from "react-native";
 
 import { i18n, setLanguage } from "@/i18n";
-import { server } from "@/test/server";
 import { mockRefreshSignedOut, sessionReady } from "@/test/sessionHandlers";
 import { sizes } from "@/theme";
+import { isDisabled } from "@/test/a11y";
+import { settle } from "@/test/act";
+import { accepted, mockResend } from "@/test/authHandlers";
+import { problem } from "@/test/problem";
 
 import AuthLayout from "../../../app/(auth)/_layout";
 import RootLayout from "../../../app/_layout";
@@ -54,8 +57,6 @@ jest.mock("expo-font", () => ({
   useFonts: () => [true, null],
 }));
 
-const RESEND_URL =
-  "http://localhost:8080/api/v1/manager/auth/verify-email/resend";
 const EMAIL = "Owner@Example.test";
 
 const translate = i18n.t as unknown as (
@@ -71,32 +72,9 @@ const routes = {
   "(auth)/verify-email": ResendVerificationForm,
 };
 
-function problem(status: number, code: string, headers: object = {}) {
-  return HttpResponse.json(
-    { type: "about:blank", title: code, status, code, traceId: "t-1" },
-    {
-      status,
-      headers: { "Content-Type": "application/problem+json", ...headers },
-    },
-  );
-}
-const accepted = () => HttpResponse.json({ message: "ok" }, { status: 202 });
 const rateLimited = (seconds: string) => () =>
-  problem(429, "RATE_LIMITED", { "Retry-After": seconds });
+  problem(429, "RATE_LIMITED", { headers: { "Retry-After": seconds } });
 
-type Body = Record<string, unknown>;
-function mockResend(
-  resolver: () => Response | Promise<Response> = accepted,
-  calls: Body[] = [],
-): Body[] {
-  server.use(
-    http.post(RESEND_URL, async ({ request }) => {
-      calls.push((await request.json()) as Body);
-      return resolver();
-    }),
-  );
-  return calls;
-}
 
 async function openForm() {
   mockRefreshSignedOut();
@@ -109,15 +87,6 @@ const emailInput = () =>
 const submitButton = () =>
   screen.getByRole("button", { name: t("verifyEmail.resend.submit") });
 const region = () => screen.getByTestId("resend-verification-confirmation");
-const isDisabled = (el: { props: { accessibilityState?: unknown } }) =>
-  (el.props.accessibilityState as { disabled?: boolean } | undefined)
-    ?.disabled === true;
-const settle = () =>
-  act(async () => {
-    for (let i = 0; i < 100; i += 1) {
-      await new Promise((resolve) => setImmediate(resolve));
-    }
-  });
 
 afterEach(async () => {
   await setLanguage("it");

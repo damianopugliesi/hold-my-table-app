@@ -18,7 +18,6 @@
  * exist in app/, so here it is a fixture page; the real file would fall into +not-found). The
  * login fixture prints `reason:<value|none>`; the rest is asserted with the router matchers.
  */
-import { useLocalSearchParams } from "expo-router";
 import { act, renderRouter, screen } from "expo-router/testing-library";
 import { HttpResponse, http } from "msw";
 import { Text } from "react-native";
@@ -26,6 +25,7 @@ import { Text } from "react-native";
 import { tokenStore } from "@/features/auth/tokenStore";
 import { server } from "@/test/server";
 import { mockMe, sessionReady } from "@/test/sessionHandlers";
+import { makeLoginFixture } from "@/test/routerFixtures";
 
 import AppLayout from "../../../app/(app)/_layout";
 import AuthLayout from "../../../app/(auth)/_layout";
@@ -71,16 +71,6 @@ function signedOut() {
   );
 }
 
-function LoginFixture() {
-  const { reason } = useLocalSearchParams<{ reason?: string }>();
-  return (
-    <>
-      <Text>Page login</Text>
-      <Text>{`reason:${reason ?? "none"}`}</Text>
-    </>
-  );
-}
-
 const routes = {
   _layout: RootLayout,
   "(app)/_layout": AppLayout,
@@ -89,7 +79,7 @@ const routes = {
   "(app)/calendar": () => <Text>Page calendar</Text>,
   "(app)/layout": () => <Text>Page sala</Text>,
   "(app)/settings/rules": () => <Text>Page regole</Text>,
-  "(auth)/login": LoginFixture,
+  "(auth)/login": makeLoginFixture(["reason"]),
   "(auth)/verify-email": () => <Text>Page verify</Text>,
 };
 

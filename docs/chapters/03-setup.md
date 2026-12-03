@@ -15,6 +15,8 @@
 - Weekly shifts (part of 13c): days, rolling or fixed times, duration, max covers, area,
   active; after-midnight support stays in the form but is not a priority case. No closures.
 - OWNER-only editing, read-only for other roles.
+- Icons to Material Symbols Outlined (ADR 004, point 4): devops adds the font, frontend-dev
+  adds one icon wrapper and replaces the `MaterialIcons` uses.
 - Local seed script (devops, scripts only): signs up, verifies via Mailpit and configures a
   restaurant like the first real one (room, omakase counter, aperitivo table).
 

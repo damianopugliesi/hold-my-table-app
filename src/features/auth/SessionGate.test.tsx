@@ -12,18 +12,17 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, screen } from "@testing-library/react-native";
 import * as fs from "fs";
-import { HttpResponse, http as mswHttp } from "msw";
+import { HttpResponse } from "msw";
 import * as path from "path";
 import { Text } from "react-native";
 
-import { server } from "@/test/server";
+import { mockRefresh, refreshCalls, tokens } from "@/test/authHandlers";
 
 import { renderWithTheme } from "../../test/renderWithTheme";
 import { SessionGate } from "./SessionGate";
 import { SessionProvider } from "./SessionProvider";
 import { tokenStore } from "./tokenStore";
 
-const REFRESH_URL = "http://localhost:8080/api/v1/manager/auth/refresh";
 const launchLabel =
   (
     JSON.parse(
@@ -42,24 +41,6 @@ const launchLabel =
     ) as { launch?: { label?: string } }
   ).launch?.label ?? "__missing launch.label__";
 
-let refreshCalls = 0;
-
-function tokens() {
-  return HttpResponse.json({
-    accessToken: "a",
-    tokenType: "Bearer",
-    expiresIn: 900,
-  });
-}
-
-function mockRefresh(resolver: () => Response | Promise<Response>) {
-  server.use(
-    mswHttp.post(REFRESH_URL, () => {
-      refreshCalls += 1;
-      return resolver();
-    }),
-  );
-}
 
 async function renderGate() {
   const client = new QueryClient();
@@ -75,7 +56,7 @@ async function renderGate() {
 }
 
 beforeEach(() => {
-  refreshCalls = 0;
+  refreshCalls.n = 0;
   tokenStore.clear("logout");
 });
 afterEach(() => {
@@ -91,7 +72,7 @@ describe("SessionGate", () => {
     });
     mockRefresh(async () => {
       await gate;
-      return tokens();
+      return tokens("a");
     });
 
     await renderGate();
@@ -105,7 +86,7 @@ describe("SessionGate", () => {
   });
 
   it("renders the children when signed in (refresh 200)", async () => {
-    mockRefresh(() => tokens());
+    mockRefresh(() => tokens("a"));
     await renderGate();
     expect(await screen.findByText("PROTECTED CONTENT")).toBeOnTheScreen();
   });
@@ -148,13 +129,13 @@ describe("SessionGate", () => {
     mockRefresh(() => HttpResponse.error());
     await renderGate();
     await screen.findByRole("button", { name: "Riprova" });
-    const before = refreshCalls;
+    const before = refreshCalls.n;
 
-    mockRefresh(() => tokens());
+    mockRefresh(() => tokens("a"));
     await fireEvent.press(screen.getByRole("button", { name: "Riprova" }));
 
     expect(await screen.findByText("PROTECTED CONTENT")).toBeOnTheScreen();
-    expect(refreshCalls).toBe(before + 1);
+    expect(refreshCalls.n).toBe(before + 1);
     expect(screen.queryByRole("button", { name: "Riprova" })).toBeNull();
   });
 });

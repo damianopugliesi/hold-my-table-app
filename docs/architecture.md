@@ -96,9 +96,9 @@ translates its title and renders `PlaceholderScreen`.
   `reason=expired` is added when the session ended with `expired` or `reused`; an explicit
   logout goes to plain `/login` (no `next`). After login the user returns to `next`. A sign-out
   that comes from another tab (`remote`) keeps the `next` behaviour.
-- **Logout** (`useLogout`, `LogoutButton`): one `POST /auth/logout`, then always, even on
-  network error, 401, 429 or 500: `tokenStore.clear('logout')`, `queryClient.clear()`,
-  `router.replace('/login')`. The logout paths (`/auth/logout`, `/auth/logout-all`) are
+- **Logout** (`useLogout`, `LogoutButton`): one `POST /auth/logout` (aborted after 10 s),
+  then always, even on network error or timeout, 401, 429 or 500: `tokenStore.clear('logout')`,
+  `queryClient.clear()`, `router.replace('/login')`. The logout paths (`/auth/logout`, `/auth/logout-all`) are
   `security: []` in the contract, so `authMiddleware` treats them like the other public auth
   paths: no Bearer header, no refresh, no retry, never a clear with `expired`. On web
   `tabSync.web` broadcasts the sign-out and, in the tab that logged out, ignores later `token`
@@ -182,7 +182,8 @@ params: Prenotazioni `from`, `to`, `status`, `q`; Calendario `month`, `day`; Ogg
   and invalidate their own key.
 - **Mutation keys:** `['verify-email']` keeps the outcome of the verification (and the token
   for "Riprova") in the mutation cache, because `router.replace` remounts the screen; the
-  entry is removed on a real unmount and on sign-out (memory only, never persisted).
+  entry is removed on a real unmount (also while the request is still pending) and on
+  sign-out (memory only, never persisted).
 - **Optimistic locking:** every `PUT`/`PATCH` sends the `version` read with the resource.
 - **No persistence of the query cache** across reloads: it holds guests' personal data and
   must not be written to browser storage. Offline after a reload therefore shows the offline
@@ -226,6 +227,7 @@ Implementation (chapter 02, ADR 005), all in `src/features/auth/`:
 | `baseUrl.ts` | `getApiBaseUrl()` (re-exported by `apiClient.ts`) |
 | `authMiddleware.ts` | adds `Authorization: Bearer` except on public auth paths (login, register, verify-email, resend, refresh, logout, logout-all); on `401` retries once with a newer token already in the store, otherwise refreshes once and retries; refresh `401` clears with `reused` (`TOKEN_REUSED`) or `expired`; no refresh when the request was sent without a token |
 | `problem.ts`, `rateLimit.ts` | RFC 9457 parsing, `Retry-After` (default 30 s, minimum 1 s), field errors, `useCooldown` |
+| `useResendVerificationFlow.ts` | the one resend-verification flow (mutation, synchronous in-flight guard, 429 cooldown, `offline`/`generic` failure, `sent`) used by Sign-up, `ResendVerificationForm` and `UnverifiedEmailBanner`; the caller validates the e-mail |
 | `tabSync.web.ts` / `.native.ts` | Web Locks `hmt-auth-refresh` around the refresh (a tab that waited reuses a token received meanwhile); BroadcastChannel `hmt-auth` with `token` and `signed-out` messages, no echo of remote events; without Web Locks still broadcasts; after a local logout ignores `token` messages until a local sign-in; native is a no-op |
 | `SessionProvider`, `SessionGate`, `useSession` | bootstrap, status, scheduled and visibility refresh (a `401` there clears with `expired`, a network failure retries after 30 s), launch and offline screens |
 | `nextParam.ts` | `buildLoginHref`, `safeNext` (see Guards) |
@@ -334,9 +336,17 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   request to another origin, and fail the test on unhandled calls. On WebKit the mock cookie
   is not `Secure` and is read from the context jar. The real backend and Mailpit are checked
   per task and per chapter as described in `docs/backend-testing.md` (ADR 006, point 5).
-- Warning: `src/test/environment.js` requires a private jest-expo path
-  (`jest-expo/src/preset/nativeEnvironment`); re-check it on every jest-expo upgrade. Its
+- Warning: `src/test/environment.js` extends the environment that `jest-expo/jest-preset`
+  exposes as `testEnvironment` (jest-expo has no `exports` map, no public environment entry and
+  no option to keep Node's network globals); re-check it on every jest-expo upgrade. Its
   `customExportConditions` (`node`) apply to all packages in Jest, not only MSW.
+- Jest prints "A worker process has failed to exit gracefully" because
+  `src/features/auth/queryClient.test.tsx` creates QueryClients that are never cleared: their
+  5-minute garbage-collection timers keep the worker alive (fix in the test: clear the clients
+  in `afterEach`). Open since task 02b-06, not a runner setting.
+- `npm audit` shows 20 moderate findings, all dev tooling: `glob` and `minimatch` ranges pinned
+  by Jest (`test-exclude`) and by `expo` (`@expo/fingerprint`); the only fixes offered are
+  downgrades (`jest@30.4.2`, `expo@52`) and are not applied.
 - The Playwright `webServer` runs `npm run web` with `CI=1`, so Expo never waits for a prompt
   or opens a browser.
 - Web build output is `single` (one `index.html`, client-side routing), which gives the SPA

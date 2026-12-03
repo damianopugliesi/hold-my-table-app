@@ -1,7 +1,8 @@
 # ADR 004: Shell accessibility and icon conventions
 
 - Date: 2026-12-02
-- Status: accepted (chapter 01, tasks 01-06 and 01-07; reviewer approved)
+- Status: accepted (chapter 01, tasks 01-06 and 01-07; reviewer approved); point 4 amended
+  2026-12-03 (user decision)
 
 ## Context
 
@@ -27,6 +28,13 @@ uses Material Symbols Outlined; the project uses `@expo/vector-icons` `MaterialI
 4. **Icons:** `MaterialIcons` (filled family). All 48 glyph names of the design exist; the
    shapes are slightly heavier than Outlined. Onboarding uses `checklist`, which is not in the
    design list.
+   **Amended 2026-12-03 (user, after the chapter 02b tooling review):** switch to a
+   Material Symbols Outlined font, as in the design, behind one small icon wrapper component.
+   Options considered: keep `MaterialIcons` filled (no cost, off-design);
+   `MaterialCommunityIcons` "-outline" variants (no new dependency, but a 1.3 MB font, 48
+   names remapped by hand and no direct `table-restaurant`); Material Symbols Outlined
+   (exact match, new dependency, wrapper). Planned in chapter 03: devops adds the font
+   (dependency flagged), frontend-dev adds the wrapper and replaces the icons.
 5. **New size tokens:** `sidebar-width` 240 and `compact-content-max-width` 600, from
    `docs/spec.md`, added to `docs/design/tokens.md`.
 
@@ -35,5 +43,5 @@ uses Material Symbols Outlined; the project uses `@expo/vector-icons` `MaterialI
 - If the design later needs a branded focus ring, add a token and apply it to every
   `Pressable` with a shared style; the e2e focus check must then compare focused and
   unfocused styles (chapter 06 note).
-- Switching to Material Symbols Outlined would need a new dependency (devops) and a check of
-  every glyph name.
+- Switching to Material Symbols Outlined (decided 2026-12-03, point 4) needs a new dependency
+  (devops) and a check of every glyph name, including `checklist`.

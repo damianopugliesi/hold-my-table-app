@@ -28,24 +28,24 @@ import {
   renderRouter,
   screen,
 } from "expo-router/testing-library";
-import { useLocalSearchParams } from "expo-router";
-import { HttpResponse, http } from "msw";
+import { Slot } from "expo-router";
+import { HttpResponse } from "msw";
 import { I18nextProvider } from "react-i18next";
 import { Pressable, Text } from "react-native";
-import { Slot } from "expo-router";
 
 import { i18n } from "@/i18n";
-import { server } from "@/test/server";
 import { mockRefreshSignedIn, sessionReady } from "@/test/sessionHandlers";
 import { ThemeProvider } from "@/theme";
+import { settle } from "@/test/act";
+import { mockLogout } from "@/test/authHandlers";
+import { problem } from "@/test/problem";
+import { makeLoginFixture } from "@/test/routerFixtures";
 
 import { createQueryClient } from "./queryClient";
 import { SessionGate } from "./SessionGate";
 import { SessionProvider } from "./SessionProvider";
 import { tokenStore, type TokenStoreEvent } from "./tokenStore";
 import { useLogout } from "./useLogout";
-
-const LOGOUT_URL = "http://localhost:8080/api/v1/manager/auth/logout";
 
 let client = createQueryClient();
 
@@ -77,16 +77,17 @@ function Probe() {
       >
         <Text>go</Text>
       </Pressable>
-    </>
-  );
-}
-
-function LoginFixture() {
-  const params = useLocalSearchParams<{ next?: string; reason?: string }>();
-  return (
-    <>
-      <Text>Page login</Text>
-      <Text>{`next:${params.next ?? "none"} reason:${params.reason ?? "none"}`}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="probe-logout-twice"
+        onPress={() => {
+          // Same tick, one handler: no overlapping act, unlike Promise.all of two presses.
+          void logout();
+          void logout();
+        }}
+      >
+        <Text>go twice</Text>
+      </Pressable>
     </>
   );
 }
@@ -94,40 +95,10 @@ function LoginFixture() {
 const routes = {
   _layout: TestRoot,
   index: Probe,
-  login: LoginFixture,
+  login: makeLoginFixture(["next", "reason"]),
 };
 
-function problem(status: number, code: string, headers: object = {}) {
-  return HttpResponse.json(
-    { type: "about:blank", title: code, status, code, traceId: "t-1" },
-    {
-      status,
-      headers: { "Content-Type": "application/problem+json", ...headers },
-    },
-  );
-}
-
-function mockLogout(
-  resolver: () => Response | Promise<Response> = () =>
-    new HttpResponse(null, { status: 204 }),
-) {
-  const calls = { n: 0 };
-  server.use(
-    http.post(LOGOUT_URL, async () => {
-      calls.n += 1;
-      return resolver();
-    }),
-  );
-  return calls;
-}
-
 const button = () => screen.getByRole("button", { name: "probe-logout" });
-const settle = () =>
-  act(async () => {
-    for (let i = 0; i < 50; i += 1) {
-      await new Promise((resolve) => setImmediate(resolve));
-    }
-  });
 
 let events: TokenStoreEvent[];
 let unsubscribe: () => void;
@@ -182,7 +153,7 @@ describe("useLogout", () => {
     await openSignedIn();
 
     await fireEvent.press(button());
-    await settle();
+    await settle(50);
 
     expect(screen.getByText("pending:true")).toBeTruthy();
     expect(screen.queryByText("Page login")).toBeNull();
@@ -234,11 +205,115 @@ describe("useLogout", () => {
     const calls = mockLogout();
     await openSignedIn();
 
-    await Promise.all([fireEvent.press(button()), fireEvent.press(button())]);
+    await fireEvent.press(
+      screen.getByRole("button", { name: "probe-logout-twice" }),
+    );
     await screen.findByText("Page login");
-    await settle();
+    await settle(50);
 
     expect(calls.n).toBe(1);
     expect(events).toEqual([{ token: null, reason: "logout" }]);
+  });
+
+  /**
+   * Task 02b-05: the logout request is abandoned after 10 s, then the user is signed out locally as
+   * on any failure. The 10 s must be a timer jest fake timers control (`setTimeout` +
+   * `AbortController`): `AbortSignal.timeout` is a Node internal timer and would not be advanced.
+   */
+  describe("useLogout timeout (02b-05)", () => {
+    let release: () => void = () => {};
+
+    afterEach(async () => {
+      // Lets the hanging MSW handler finish so no request or handler stays open, and drains the
+      // sign-out it may still trigger inside act so it cannot leak into the next test.
+      await act(async () => {
+        release?.();
+      });
+      await settle(20);
+      jest.useRealTimers();
+    });
+
+    const advance = (ms: number) =>
+      act(async () => {
+        jest.advanceTimersByTime(ms);
+      });
+
+    function hang() {
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return mockLogout(async () => {
+        await gate;
+        return new HttpResponse(null, { status: 204 });
+      });
+    }
+
+    it("a request that never answers: nothing happens before 10 s, then signs out locally and stops being pending", async () => {
+      const calls = hang();
+      await openSignedIn();
+      jest.useFakeTimers();
+
+      await fireEvent.press(button());
+      await settle(20);
+      expect(calls.n).toBe(1);
+
+      await advance(9_999);
+      await settle(20);
+      expect(screen.getByText("pending:true")).toBeTruthy();
+      expect(tokenStore.get()).not.toBeNull();
+      expect(client.getQueryData(["me"])).toBeDefined();
+      expect(screen.queryByText("Page login")).toBeNull();
+
+      await advance(1);
+      await settle(20);
+
+      expect(await screen.findByText("Page login")).toBeTruthy();
+      // "pending" lives on the index route Probe, which the redirect unmounts: the busy state is
+      // asserted above (before 10 s); here the observable outcome is the signed-out state.
+      expect(tokenStore.get()).toBeNull();
+      expect(events).toEqual([{ token: null, reason: "logout" }]);
+      expect(client.getQueryCache().getAll()).toHaveLength(0);
+      expect(screen).toHavePathname("/login");
+      expect(screen).toHaveSearchParams({});
+      expect(calls.n).toBe(1);
+    });
+
+    it("a request that answers in time: unchanged, and the timeout timer is cleared", async () => {
+      const calls = mockLogout();
+      await openSignedIn();
+      jest.useFakeTimers();
+      const before = jest.getTimerCount();
+
+      await fireEvent.press(button());
+      await settle(50);
+
+      expect(await screen.findByText("Page login")).toBeTruthy();
+      expect(calls.n).toBe(1);
+      expect(tokenStore.get()).toBeNull();
+      expect(events).toEqual([{ token: null, reason: "logout" }]);
+      // Nothing of the 10 s timer is left: the count is not higher than before the press.
+      expect(jest.getTimerCount()).toBeLessThanOrEqual(before);
+
+      // And running the clock past 10 s changes nothing (no second sign-out).
+      await advance(20_000);
+      expect(events).toHaveLength(1);
+      expect(calls.n).toBe(1);
+    });
+
+    it("a second press while the hanging request is pending does not restart the timeout", async () => {
+      const calls = hang();
+      await openSignedIn();
+      jest.useFakeTimers();
+
+      await fireEvent.press(button());
+      await settle(20);
+      await advance(6_000);
+      await fireEvent.press(button());
+      await advance(4_000);
+      await settle(20);
+
+      expect(await screen.findByText("Page login")).toBeTruthy();
+      expect(calls.n).toBe(1);
+    });
   });
 });

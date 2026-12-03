@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { z } from "zod";
@@ -6,10 +6,8 @@ import { z } from "zod";
 import { i18n } from "@/i18n";
 import { useTheme } from "@/theme";
 
-import { useCooldown } from "./rateLimit";
-import { isVerificationError, useResendVerification } from "./verificationApi";
+import { useResendVerificationFlow } from "./useResendVerificationFlow";
 
-type FailureKind = "offline" | "generic";
 type EmailError = "emailRequired" | "emailInvalid";
 
 const emailSchema = z.string().email();
@@ -23,49 +21,20 @@ function validate(email: string): EmailError | null {
 export function ResendVerificationForm() {
   const { t } = useTranslation("auth", { i18n });
   const { colors, typography, spacing, sizes, radii } = useTheme();
-  const resend = useResendVerification();
-  const cooldown = useCooldown();
+  const flow = useResendVerificationFlow();
 
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState<EmailError | null>(null);
-  const [resent, setResent] = useState(false);
-  const [failure, setFailure] = useState<FailureKind | null>(null);
-  // Synchronous guard: `isPending` only updates after React re-renders.
-  const inFlight = useRef(false);
 
-  const blocked = resend.isPending || cooldown.active;
+  const { blocked, cooldown, failure } = flow;
 
   const submit = () => {
-    if (blocked || inFlight.current) return;
+    if (blocked) return;
     const trimmed = email.trim();
     const problem = validate(trimmed);
     setEmailError(problem);
     if (problem !== null) return;
-    inFlight.current = true;
-    setResent(false);
-    setFailure(null);
-    resend.mutate(
-      { email: trimmed },
-      {
-        onSettled: () => {
-          inFlight.current = false;
-        },
-        onSuccess: () => setResent(true),
-        onError: (error) => {
-          if (
-            isVerificationError(error) &&
-            error.failure.kind === "rateLimited"
-          )
-            cooldown.start(error.failure.retryAfterSeconds);
-          else
-            setFailure(
-              isVerificationError(error) && error.failure.kind === "offline"
-                ? "offline"
-                : "generic",
-            );
-        },
-      },
-    );
+    flow.resend(trimmed);
   };
 
   const errorText =
@@ -154,7 +123,7 @@ export function ResendVerificationForm() {
         testID="resend-verification-confirmation"
         accessibilityLiveRegion="polite"
       >
-        {resent ? (
+        {flow.sent ? (
           <Text style={styles.confirmation}>
             {t("verifyEmail.resend.resent")}
           </Text>
@@ -181,7 +150,7 @@ export function ResendVerificationForm() {
 
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ disabled: blocked, busy: resend.isPending }}
+        accessibilityState={{ disabled: blocked, busy: flow.isPending }}
         disabled={blocked}
         onPress={submit}
         style={styles.submit}

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tansta
 
 import type { components } from "@/api/schema";
 import { apiClient } from "@/features/auth/apiClient";
-import { ApiProblemError } from "@/features/floor/api";
+import { ApiProblemError } from "@/features/setup/apiProblem";
 
 type Schemas = components["schemas"];
 export type Shift = Schemas["ShiftResponse"];

@@ -9,7 +9,7 @@ import { OfflineBanner } from "@/components/OfflineBanner";
 import { ReadOnlyNotice } from "@/components/ReadOnlyNotice";
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { useRole } from "@/features/auth/useRole";
-import { ApiProblemError, isNetworkError, traceIdOf } from "@/features/floor/api";
+import { ApiProblemError, isNetworkError, traceIdOf } from "@/features/setup/apiProblem";
 import { i18n } from "@/i18n";
 import { useTheme } from "@/theme";
 

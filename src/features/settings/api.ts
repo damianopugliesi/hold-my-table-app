@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { components } from "@/api/schema";
 import { apiClient } from "@/features/auth/apiClient";
 // Shared error class: floor and onboarding each have a copy, a fix-up task will extract one.
-import { ApiProblemError } from "@/features/floor/api";
+import { ApiProblemError } from "@/features/setup/apiProblem";
 
 type Schemas = components["schemas"];
 export type Restaurant = Schemas["ManagerRestaurantResponse"];

@@ -30,3 +30,6 @@ Write the tests from the task's acceptance criteria: they must fail until the co
   - React Query keeps a gc timer after unmount;
   - route tests need refresh and /me handlers (src/test/sessionHandlers.ts).
 - Never change test runner config: propose it in the report.
+- Tests never call the real backend (ADR 006). Expected API behaviour comes from
+  docs/api-contract/ and, where it is silent, from the backend docs listed in
+  docs/backend-testing.md (Sources of truth); cite them, never invent it.

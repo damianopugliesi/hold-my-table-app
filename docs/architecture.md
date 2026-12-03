@@ -34,6 +34,7 @@ src/i18n/                 it / en strings, formatters
 src/test/                 Jest environment, MSW server and typed handlers, render helpers,
                           route-level tests (they cannot live in app/)
 e2e/                      Playwright tests
+.claude/agents/           project agents (no global agents)
 ```
 
 State at the end of chapter 02: `src/features/auth/` holds the API client and the whole
@@ -56,7 +57,7 @@ app/
     login.tsx                 /login
     register.tsx              /register
     verify-email.tsx          /verify-email?token=
-    password-reset.tsx        /password-reset?token=
+    reset-password.tsx        /reset-password?token= (path set by the backend e-mail, spec Q3)
   (app)/
     _layout.tsx               session guard + AppShell (tab bar or sidebar)
     index.tsx                 /                       Oggi
@@ -76,7 +77,7 @@ app/
 
 Chapter 01 created every phase 1 route as a placeholder (`PlaceholderScreen` with the
 i18n title); chapter 02 replaced `login`, `register` and `verify-email` with their screens
-(one-line routes) and added the logout button to `settings/account`. The placeholders cover all of the tree above except `password-reset`, `reservations/index`,
+(one-line routes) and added the logout button to `settings/account`. The placeholders cover all of the tree above except `reset-password`, `reservations/index`,
 `[code]/edit`, `calendar` and `settings/widget` (phase 2), which fall into `+not-found`.
 Guards are described below (chapter 02). Each route file is a small component that
 translates its title and renders `PlaceholderScreen`.
@@ -331,8 +332,8 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
 - End-to-end tests run against a mocked manager API (ADR 006): `e2e/support/mockApi.ts` and
   `fixtures.ts` fake the auth endpoints and `/me` with single-use refresh cookies, abort any
   request to another origin, and fail the test on unhandled calls. On WebKit the mock cookie
-  is not `Secure` and is read from the context jar. The real backend and Mailpit are checked by
-  hand.
+  is not `Secure` and is read from the context jar. The real backend and Mailpit are checked
+  per task and per chapter as described in `docs/backend-testing.md` (ADR 006, point 5).
 - Warning: `src/test/environment.js` requires a private jest-expo path
   (`jest-expo/src/preset/nativeEnvironment`); re-check it on every jest-expo upgrade. Its
   `customExportConditions` (`node`) apply to all packages in Jest, not only MSW.

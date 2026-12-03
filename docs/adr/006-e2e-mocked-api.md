@@ -1,7 +1,8 @@
 # ADR 006: End-to-end tests with a mocked API
 
 - Date: 2026-12-02
-- Status: accepted (chapter 02, tasks 02-04 to 02-08; WebKit cookie handling decided by the user)
+- Status: accepted (chapter 02, tasks 02-04 to 02-08; WebKit cookie handling decided by the user);
+  point 5 amended 2026-12-03 (user decision)
 
 ## Context
 
@@ -25,13 +26,23 @@ of intercepted requests.
 4. On WebKit (webkit and iphone projects) the mock sets the cookie without `Secure` and reads it
    from the context jar instead of the request header. Other projects keep `Secure` and read
    the real header.
-5. The real backend and the e-mail flow (Mailpit) are verified by hand at the end of each
-   chapter that touches them.
+5. The real backend and the e-mail flow (Mailpit) are checked as described in
+   `docs/backend-testing.md`, based on the QA guide the backend team gave on 2026-12-03:
+   frontend-dev runs a backend check in every task that calls the API, and the lead runs a
+   backend QA pass (chapter journey plus the backend QA areas the chapter touches) in
+   `/close-chapter`. Backend defects and ambiguous specs go to
+   `docs/notes/backend-defects.md`. These checks are never automated in CI and never change
+   the backend.
+   (Amended 2026-12-03; before: "verified by hand at the end of each chapter that touches
+   them".)
 
 ## Consequences
 
 - The e2e tests check the app's behaviour, not the backend's. Contract drift is caught only by
-  the generated types check in CI and by the manual check.
+  the generated types check in CI and by the backend check and QA pass (point 5).
+- Every task that calls the API takes longer (the backend check), and needs the backend,
+  Postgres and Mailpit running on the Mac; when they are not, the check is reported as
+  blocked and done at the latest in the chapter QA pass.
 - On WebKit the tests cannot notice that the app failed to send the cookie (for example a
   missing `credentials: 'include'`); Chromium, Firefox and Android still do.
 - `mockApi.idle()` waits for a quiet period (bounded, with a clear error) before a reload in

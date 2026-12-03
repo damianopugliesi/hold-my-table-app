@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 
 import { FormSheet } from "@/components/FormSheet";
 import { Icon } from "@/components/Icon";
@@ -44,6 +44,9 @@ type Props = {
   /** `403 FORBIDDEN`: the role changed. */
   onForbidden: () => void;
 };
+
+// react-native-web 0.21 does not turn accessibilityState into ARIA attributes.
+type WebAriaProps = { "aria-checked"?: boolean; "aria-disabled"?: boolean };
 
 const DAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 const INTERVALS = [15, 30, 45] as const;
@@ -598,12 +601,14 @@ export function ShiftForm({ shift, areas, onClose, onDone, onGone, onForbidden }
         <View style={styles.row}>
           {DAYS.map((day) => {
             const checked = days.includes(day);
+            const webProps: WebAriaProps = Platform.OS === "web" ? { "aria-checked": checked } : {};
             return (
               <Pressable
                 key={day}
                 accessibilityRole="checkbox"
                 accessibilityLabel={weekday(day)}
                 accessibilityState={{ checked }}
+                {...webProps}
                 onPress={() => toggleDay(day)}
                 style={[styles.chip, checked ? styles.chipChecked : null]}
               >
@@ -720,12 +725,17 @@ export function ShiftForm({ shift, areas, onClose, onDone, onGone, onForbidden }
         <View style={styles.areaList}>
           {[{ id: null, name: t("hours.form.allAreas") }, ...areas].map((option) => {
             const checked = areaId === option.id;
+            const webProps: WebAriaProps =
+              Platform.OS === "web"
+                ? { "aria-checked": checked, ...(editing ? { "aria-disabled": true } : null) }
+                : {};
             return (
               <Pressable
                 key={option.id ?? "all"}
                 accessibilityRole="radio"
                 accessibilityLabel={option.name}
                 accessibilityState={{ checked, disabled: editing }}
+                {...webProps}
                 // `PatchShiftRequest` has no `areaId`: a shift keeps its area once created.
                 disabled={editing}
                 onPress={() => setValue("areaId", option.id)}

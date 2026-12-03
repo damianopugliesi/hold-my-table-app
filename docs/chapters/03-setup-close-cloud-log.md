@@ -79,3 +79,20 @@ who relays the PR draft to the user and runs the retrospective.
 - Unclear: task 03-11 asked for `no-restricted-imports` with `importNames`; the code uses
   `no-restricted-syntax` selectors (also catches re-exports). ADR 009 and architecture.md
   describe what the code does.
+
+### 2026-12-03, step 5: `docs/progress.md`
+
+- One chapter line at the end, same shape as the chapter 01, 02 and 02b close lines (date |
+  what | done | differences from plan, then technical debt in the last column).
+- Content: tasks 01–13 and their outcome; checks (lint, typecheck, Jest 79 / 1392,
+  Playwright 170 on 5 projects, from the 03-13 log); QA counts from
+  `docs/chapters/03-setup-qa-report.md` (112 pass, 14 recorded, 0 fail; J1–J10; recheck after
+  03-13); differences (08b, 09/10/10b, 11, 12, 13, DST to chapter 04, area 13 logs open);
+  debt (BD-02…BD-07 with BD-02's open decision, A-3…A-7, TabBar/Sidebar `aria-current`,
+  unnamed outer dialog, floor limits duplicated in schema and i18n, Locale without a design,
+  native `Modal` not run on a device).
+- Rejection counts (01, 03, 07 one each) come from `docs/chapters/03-setup-cloud-report.md`
+  (tasks up to 08b) and the 03-13 log; the progress lines of 09–12 mention no rejection. If
+  the local lead knows otherwise for 09–12, correct the line.
+- Not added as a separate progress line for this cloud session: the chapter line already
+  names the docs written here and this log.

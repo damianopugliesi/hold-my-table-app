@@ -3,7 +3,10 @@
     "title": "Nuova prenotazione"
   },
   "detail": {
-    "title": "Dettaglio prenotazione"
+    "title": "Dettaglio prenotazione",
+    "guestNote": "Nota ospite",
+    "internalNote": "Nota interna",
+    "notFoundLink": "Torna a Oggi"
   },
   "status": {
     "PENDING": "In attesa",
@@ -28,5 +31,8 @@
     "party_one": "{{count}} pers.",
     "party_other": "{{count}} pers.",
     "note": "Nota: {{text}}"
+  },
+  "errors": {
+    "NOT_FOUND": "Prenotazione non trovata. Controlla il codice e riprova."
   }
 }

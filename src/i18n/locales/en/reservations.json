@@ -3,7 +3,10 @@
     "title": "New reservation"
   },
   "detail": {
-    "title": "Reservation details"
+    "title": "Reservation details",
+    "guestNote": "Guest note",
+    "internalNote": "Internal note",
+    "notFoundLink": "Back to Today"
   },
   "status": {
     "PENDING": "Pending",
@@ -28,5 +31,8 @@
     "party_one": "{{count}} guest",
     "party_other": "{{count}} guests",
     "note": "Note: {{text}}"
+  },
+  "errors": {
+    "NOT_FOUND": "Reservation not found. Check the code and try again."
   }
 }

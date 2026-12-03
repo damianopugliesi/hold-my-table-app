@@ -17,7 +17,13 @@ function SignedInShell() {
   return (
     <AppShell showOnboarding={showOnboardingTab} sidebarFooter={<AccountFooter />}>
       <UnverifiedEmailBanner />
-      <Stack screenOptions={{ headerShown: false }} />
+      <Stack screenOptions={{ headerShown: false }}>
+        {/* The detail is an overlay: the page it was opened from stays mounted behind it. */}
+        <Stack.Screen
+          name="reservations/[code]/index"
+          options={{ presentation: "transparentModal", animation: "none" }}
+        />
+      </Stack>
     </AppShell>
   );
 }

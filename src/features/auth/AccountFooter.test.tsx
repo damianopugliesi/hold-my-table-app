@@ -13,24 +13,16 @@
  *
  * Rendered with the real RootLayout at "/", signed in, `GET /me` answered by MSW.
  */
-import {
-  act,
-  fireEvent,
-  renderRouter,
-  screen,
-  within,
-} from "expo-router/testing-library";
+import { fireEvent, screen, within } from "expo-router/testing-library";
 import { HttpResponse, http } from "msw";
 import { StyleSheet, Text } from "react-native";
 
 import { server } from "@/test/server";
-import {
-  ME_URL,
-  meBody,
-  mockRefreshSignedIn,
-  sessionReady,
-} from "@/test/sessionHandlers";
+import { ME_URL, meBody } from "@/test/sessionHandlers";
 import { sizes } from "@/theme";
+import { settle } from "@/test/act";
+import { LOGOUT_URL } from "@/test/authHandlers";
+import { openRouter } from "@/test/routerFixtures";
 
 import RootLayout from "../../../app/_layout";
 import { AccountFooter } from "./AccountFooter";
@@ -41,7 +33,6 @@ jest.mock("expo-font", () => ({
   useFonts: () => [true, null],
 }));
 
-const LOGOUT_URL = "http://localhost:8080/api/v1/manager/auth/logout";
 const EMAIL = "Owner@Example.test";
 
 const routes = {
@@ -50,18 +41,9 @@ const routes = {
   login: () => <Text>Page login</Text>,
 };
 
-const settle = () =>
-  act(async () => {
-    for (let i = 0; i < 50; i += 1) {
-      await new Promise((resolve) => setImmediate(resolve));
-    }
-  });
-
-async function open(me: () => Response | Promise<Response>) {
+async function openWithMe(me: () => Response | Promise<Response>) {
   server.use(http.get(ME_URL, me));
-  mockRefreshSignedIn();
-  await renderRouter(routes, { initialUrl: "/" });
-  await sessionReady();
+  await openRouter(routes, "/");
 }
 
 const okMe = () => HttpResponse.json(meBody(true, EMAIL));
@@ -72,7 +54,7 @@ afterEach(() => tokenStore.clear("logout"));
 
 describe("AccountFooter", () => {
   it("shows the e-mail from /me and the Esci button", async () => {
-    await open(okMe);
+    await openWithMe(okMe);
 
     expect(await screen.findByText(EMAIL)).toBeTruthy();
     const footer = screen.getByTestId("account-footer");
@@ -86,11 +68,11 @@ describe("AccountFooter", () => {
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
-    await open(async () => {
+    await openWithMe(async () => {
       await gate;
       return okMe();
     });
-    await settle();
+    await settle(50);
 
     expect(screen.queryByText(EMAIL)).toBeNull();
     expect(screen.queryByTestId("account-footer-email")).toBeNull();
@@ -101,7 +83,7 @@ describe("AccountFooter", () => {
   });
 
   it("shows no e-mail when /me fails, and Esci still works", async () => {
-    await open(() =>
+    await openWithMe(() =>
       HttpResponse.json(
         {
           type: "about:blank",
@@ -116,14 +98,14 @@ describe("AccountFooter", () => {
         },
       ),
     );
-    await settle();
+    await settle(50);
 
     expect(screen.queryByTestId("account-footer-email")).toBeNull();
     expect(logoutButton()).toBeTruthy();
   });
 
   it("has an Esci button with a touch target of at least sizes.touchTarget", async () => {
-    await open(okMe);
+    await openWithMe(okMe);
     await screen.findByText(EMAIL);
     const s = StyleSheet.flatten(logoutButton().props.style as never) as Record<
       string,
@@ -142,7 +124,7 @@ describe("AccountFooter", () => {
         return new HttpResponse(null, { status: 204 });
       }),
     );
-    await open(okMe);
+    await openWithMe(okMe);
     await screen.findByText(EMAIL);
 
     await fireEvent.press(logoutButton());

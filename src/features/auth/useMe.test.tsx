@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 
 import { server } from "@/test/server";
 import {
+  mockMeRecordingAuth,
   mockRefreshSignedIn,
   mockRefreshSignedOut,
 } from "@/test/sessionHandlers";
@@ -24,7 +25,6 @@ import { tokenStore } from "./tokenStore";
 import { useMe } from "./useMe";
 import { useSession } from "./useSession";
 
-const ME_URL = "http://localhost:8080/api/v1/manager/me";
 const ME = {
   id: "11111111-1111-4111-8111-111111111111",
   email: "owner@example.test",
@@ -36,17 +36,6 @@ const ME = {
 
 beforeEach(() => tokenStore.clear("logout"));
 afterEach(() => tokenStore.clear("logout"));
-
-function mockMe() {
-  const calls: string[] = [];
-  server.use(
-    http.get(ME_URL, ({ request }) => {
-      calls.push(request.headers.get("authorization") ?? "");
-      return HttpResponse.json(ME);
-    }),
-  );
-  return calls;
-}
 
 function setup() {
   const client = createQueryClient();
@@ -61,7 +50,7 @@ function setup() {
 describe("useMe", () => {
   it("signed in: GETs /me with the bearer token and caches it under ['me']", async () => {
     mockRefreshSignedIn();
-    const calls = mockMe();
+    const calls = mockMeRecordingAuth();
     const { client, Wrapper } = setup();
     const { result, unmount } = await renderHook(
       () => ({ me: useMe(), session: useSession() }),
@@ -88,7 +77,7 @@ describe("useMe", () => {
 
   it("signed out: no request and no data", async () => {
     mockRefreshSignedOut();
-    const calls = mockMe();
+    const calls = mockMeRecordingAuth();
     const { client, Wrapper } = setup();
     const { result, unmount } = await renderHook(
       () => ({ me: useMe(), session: useSession() }),
@@ -125,7 +114,7 @@ describe("useMe", () => {
         },
       ),
     );
-    const calls = mockMe();
+    const calls = mockMeRecordingAuth();
     const { client, Wrapper } = setup();
     const { result, unmount } = await renderHook(
       () => ({ me: useMe(), session: useSession() }),

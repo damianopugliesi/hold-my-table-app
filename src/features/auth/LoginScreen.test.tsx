@@ -85,6 +85,9 @@ import {
   sessionReady,
 } from "@/test/sessionHandlers";
 import { sizes } from "@/theme";
+import { isDisabled } from "@/test/a11y";
+import { tokens } from "@/test/authHandlers";
+import { problem } from "@/test/problem";
 
 import AppLayout from "../../../app/(app)/_layout";
 import AuthLayout from "../../../app/(auth)/_layout";
@@ -121,26 +124,6 @@ const routes = {
   "(auth)/login": LoginRoute,
 };
 
-function problem(status: number, code: string, extra: object = {}) {
-  return HttpResponse.json(
-    {
-      type: "about:blank",
-      title: code,
-      status,
-      code,
-      traceId: "t-1",
-      ...extra,
-    },
-    {
-      status,
-      headers: {
-        "Content-Type": "application/problem+json",
-        ...(extra as { headers?: Record<string, string> }).headers,
-      },
-    },
-  );
-}
-
 type LoginBody = { email?: string; password?: string };
 
 /** Registers a login handler; `calls` collects the JSON bodies it receives. */
@@ -155,14 +138,6 @@ function mockLogin(
     }),
   );
   return calls;
-}
-
-function tokens() {
-  return HttpResponse.json({
-    accessToken: "login-access",
-    tokenType: "Bearer",
-    expiresIn: 900,
-  });
 }
 
 async function openLogin(url = "/login") {
@@ -185,10 +160,6 @@ async function fill(email = EMAIL, password = PASSWORD) {
 async function submit() {
   await fireEvent.press(submitButton());
 }
-
-const isDisabled = (el: { props: { accessibilityState?: unknown } }) =>
-  (el.props.accessibilityState as { disabled?: boolean } | undefined)
-    ?.disabled === true;
 
 beforeEach(() => {
   tokenStore.clear("logout");
@@ -329,7 +300,7 @@ describe("LoginScreen strings", () => {
 
 describe("LoginScreen submit, success", () => {
   it("posts { email, password } and lands on / without next", async () => {
-    const calls = mockLogin(tokens);
+    const calls = mockLogin(() => tokens("login-access"));
     await openLogin();
     await fill();
     await submit();
@@ -341,7 +312,7 @@ describe("LoginScreen submit, success", () => {
   });
 
   it("lands on next, with its search", async () => {
-    mockLogin(tokens);
+    mockLogin(() => tokens("login-access"));
     await openLogin("/login?next=%2Fsettings%2Frules%3Fx%3D1");
     await fill();
     await submit();
@@ -353,7 +324,7 @@ describe("LoginScreen submit, success", () => {
   });
 
   it("ignores an unsafe next and lands on /", async () => {
-    mockLogin(tokens);
+    mockLogin(() => tokens("login-access"));
     await openLogin("/login?next=%2F%2Fevil.example");
     await fill();
     await submit();
@@ -363,7 +334,7 @@ describe("LoginScreen submit, success", () => {
   });
 
   it("submits with Enter from the password field", async () => {
-    const calls = mockLogin(tokens);
+    const calls = mockLogin(() => tokens("login-access"));
     await openLogin();
     await fill();
     await fireEvent(passwordInput(), "submitEditing");
@@ -379,7 +350,7 @@ describe("LoginScreen submit, success", () => {
     });
     const calls = mockLogin(async () => {
       await gate;
-      return tokens();
+      return tokens("login-access");
     });
     await openLogin();
     await fill();
@@ -579,7 +550,7 @@ describe("LoginScreen submit, errors", () => {
     expect(calls).toHaveLength(1);
 
     // And it works again afterwards.
-    mockLogin(tokens, calls);
+    mockLogin(() => tokens("login-access"), calls);
     await submit();
     expect(await screen.findByText("Page oggi")).toBeTruthy();
     expect(calls).toHaveLength(2);
@@ -708,7 +679,7 @@ describe("LoginScreen aria-invalid", () => {
     el.props["aria-invalid"] === true;
 
   it("marks the field with a client error and clears it when the field is fixed", async () => {
-    mockLogin(tokens);
+    mockLogin(() => tokens("login-access"));
     await openLogin();
     expect(invalid(emailInput())).toBe(false);
     expect(invalid(passwordInput())).toBe(false);
@@ -746,7 +717,7 @@ describe("LoginScreen aria-invalid", () => {
 
 describe("LoginScreen client validation", () => {
   async function expectNoRequest(setup: () => Promise<void>) {
-    const calls = mockLogin(tokens);
+    const calls = mockLogin(() => tokens("login-access"));
     await openLogin();
     await setup();
     await submit();
@@ -792,7 +763,7 @@ describe("LoginScreen client validation", () => {
   });
 
   it("Enter on the password field validates too", async () => {
-    const calls = mockLogin(tokens);
+    const calls = mockLogin(() => tokens("login-access"));
     await openLogin();
     await fireEvent(passwordInput(), "submitEditing");
 
@@ -801,7 +772,7 @@ describe("LoginScreen client validation", () => {
   });
 
   it("a fixed form can then be submitted", async () => {
-    const calls = mockLogin(tokens);
+    const calls = mockLogin(() => tokens("login-access"));
     await openLogin();
     await fill("bad", "");
     await submit();

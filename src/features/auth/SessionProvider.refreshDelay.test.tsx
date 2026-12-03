@@ -11,33 +11,17 @@
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
-import { HttpResponse, http as mswHttp } from "msw";
 import { StrictMode, type ReactNode } from "react";
 import { setTimeout as realSleep } from "node:timers/promises";
 
-import { server } from "@/test/server";
+import { mockRefresh, refreshCalls, tokens } from "@/test/authHandlers";
 
 import { SessionProvider } from "./SessionProvider";
 import { tokenStore } from "./tokenStore";
 import { useSession } from "./useSession";
 
-const REFRESH_URL = "http://localhost:8080/api/v1/manager/auth/refresh";
 
-let refreshCalls = 0;
 let queryClient: QueryClient;
-
-function mockRefresh(expiresIn: number) {
-  server.use(
-    mswHttp.post(REFRESH_URL, () => {
-      refreshCalls += 1;
-      return HttpResponse.json({
-        accessToken: `access-${refreshCalls}`,
-        tokenType: "Bearer",
-        expiresIn,
-      });
-    }),
-  );
-}
 
 function plainWrapper({ children }: { children: ReactNode }) {
   return (
@@ -52,7 +36,7 @@ function strictWrapper({ children }: { children: ReactNode }) {
 }
 
 beforeEach(() => {
-  refreshCalls = 0;
+  refreshCalls.n = 0;
   queryClient = new QueryClient();
   tokenStore.clear("logout");
 });
@@ -70,23 +54,23 @@ describe("SessionProvider minimum refresh delay", () => {
   });
 
   it("does not refresh again right away when expiresIn is 30 s (shorter than the 60 s lead)", async () => {
-    mockRefresh(30);
+    mockRefresh((n) => tokens(`access-${n}`, 30));
     const { result } = await renderHook(() => useSession(), {
       wrapper: plainWrapper,
     });
     await waitFor(() => expect(result.current.status).toBe("signedIn"));
-    expect(refreshCalls).toBe(1);
+    expect(refreshCalls.n).toBe(1);
 
     // Fake clock +1 s, then give the (real) network round trip time to finish.
     await act(async () => {
       await jest.advanceTimersByTimeAsync(1_000);
       await realSleep(50);
     });
-    expect(refreshCalls).toBe(1);
+    expect(refreshCalls.n).toBe(1);
   });
 
   it("keeps refreshing at a bounded rate over a minute with expiresIn 30 s", async () => {
-    mockRefresh(30);
+    mockRefresh((n) => tokens(`access-${n}`, 30));
     const { result } = await renderHook(() => useSession(), {
       wrapper: plainWrapper,
     });
@@ -100,16 +84,16 @@ describe("SessionProvider minimum refresh delay", () => {
     }
 
     // 1 bootstrap + at most one refresh per 3 s; without a minimum delay it is about one per step.
-    expect(refreshCalls).toBeLessThanOrEqual(21);
+    expect(refreshCalls.n).toBeLessThanOrEqual(21);
     // The session is still being renewed (not stuck) and still signed in.
-    expect(refreshCalls).toBeGreaterThanOrEqual(2);
+    expect(refreshCalls.n).toBeGreaterThanOrEqual(2);
     expect(result.current.status).toBe("signedIn");
   });
 });
 
 describe("SessionProvider under StrictMode", () => {
   it("the bootstrap sends exactly one POST /auth/refresh", async () => {
-    mockRefresh(900);
+    mockRefresh((n) => tokens(`access-${n}`, 900));
     const { result } = await renderHook(() => useSession(), {
       wrapper: strictWrapper,
     });
@@ -118,7 +102,7 @@ describe("SessionProvider under StrictMode", () => {
       await realSleep(100);
     });
 
-    expect(refreshCalls).toBe(1);
+    expect(refreshCalls.n).toBe(1);
     expect(result.current.status).toBe("signedIn");
   });
 });

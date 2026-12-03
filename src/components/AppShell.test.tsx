@@ -20,29 +20,14 @@
  *
  * Window size is simulated with Dimensions.set as in useBreakpoint.test.ts.
  */
-import {
-  act,
-  fireEvent,
-  renderRouter,
-  screen,
-  within,
-} from "expo-router/testing-library";
+import { fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
 import { Slot } from "expo-router";
-import { Dimensions, StyleSheet, Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
 
-import { sizes } from "@/theme";
-import { ThemeProvider } from "@/theme";
+import { sizes , ThemeProvider } from "@/theme";
+import { setWidth } from "@/test/viewport";
 
 import { AppShell } from "./AppShell";
-
-async function setWidth(width: number, height = 800) {
-  await act(async () => {
-    Dimensions.set({
-      window: { width, height, scale: 1, fontScale: 1 },
-      screen: { width, height, scale: 1, fontScale: 1 },
-    });
-  });
-}
 
 function shellRoutes(
   props: { showOnboarding?: boolean; sidebarFooter?: React.ReactNode } = {},

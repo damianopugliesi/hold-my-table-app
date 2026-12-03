@@ -31,13 +31,13 @@ import { Text } from 'react-native';
 import { fireEvent } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import * as fs from 'fs';
-import { HttpResponse, http as mswHttp } from 'msw';
+import { HttpResponse } from 'msw';
 import * as path from 'path';
 import { useTranslation } from 'react-i18next';
 
 import { tokenStore } from '@/features/auth/tokenStore';
-import { server } from '@/test/server';
 import { useTheme } from '@/theme';
+import { mockRefresh, refreshCalls } from '@/test/authHandlers';
 
 import RootLayout from '../../../app/_layout';
 
@@ -66,7 +66,6 @@ function Login() {
 
 const routes = { _layout: RootLayout, index: Home, login: Login };
 
-const REFRESH_URL = 'http://localhost:8080/api/v1/manager/auth/refresh';
 const launchLabel =
   (
     JSON.parse(
@@ -77,16 +76,6 @@ const launchLabel =
     ) as { launch?: { label?: string } }
   ).launch?.label ?? '__missing launch.label__';
 
-let refreshCalls = 0;
-
-function mockRefresh(resolver: () => Response | Promise<Response>) {
-  server.use(
-    mswHttp.post(REFRESH_URL, () => {
-      refreshCalls += 1;
-      return resolver();
-    }),
-  );
-}
 
 const ok = () => HttpResponse.json({ accessToken: 'a', tokenType: 'Bearer', expiresIn: 900 });
 const unauthorized = () =>
@@ -98,7 +87,7 @@ const unauthorized = () =>
 describe('RootLayout', () => {
   beforeEach(() => {
     mockUseFonts.mockReset();
-    refreshCalls = 0;
+    refreshCalls.n = 0;
     tokenStore.clear('logout');
     mockRefresh(ok);
   });
@@ -147,7 +136,7 @@ describe('RootLayout session bootstrap (task 02-03)', () => {
   beforeEach(() => {
     mockUseFonts.mockReset();
     mockUseFonts.mockReturnValue([true, null]);
-    refreshCalls = 0;
+    refreshCalls.n = 0;
     tokenStore.clear('logout');
   });
   afterEach(() => tokenStore.clear('logout'));
@@ -179,7 +168,7 @@ describe('RootLayout session bootstrap (task 02-03)', () => {
     await renderRouter(routes, { initialUrl: '/' });
     expect(await screen.findByText('Oggi')).toBeTruthy();
     expect(screen.queryByLabelText(launchLabel)).toBeNull();
-    expect(refreshCalls).toBe(1);
+    expect(refreshCalls.n).toBe(1);
   });
 
   it('refresh 401 renders the route (guards come in 02-04)', async () => {
@@ -194,13 +183,13 @@ describe('RootLayout session bootstrap (task 02-03)', () => {
 
     expect(await screen.findByRole('button', { name: 'Riprova' })).toBeTruthy();
     expect(screen.queryByText('Oggi')).toBeNull();
-    const before = refreshCalls;
+    const before = refreshCalls.n;
 
     mockRefresh(ok);
     await fireEvent.press(screen.getByRole('button', { name: 'Riprova' }));
 
     expect(await screen.findByText('Oggi')).toBeTruthy();
-    expect(refreshCalls).toBe(before + 1);
+    expect(refreshCalls.n).toBe(before + 1);
   });
 
   it('shows the launch screen while the fonts are still loading', async () => {
@@ -221,6 +210,6 @@ describe('RootLayout session bootstrap (task 02-03)', () => {
 
     expect(await screen.findByText('Oggi')).toBeTruthy();
     expect(screen.queryByLabelText(launchLabel)).toBeNull();
-    expect(refreshCalls).toBe(1);
+    expect(refreshCalls.n).toBe(1);
   });
 });

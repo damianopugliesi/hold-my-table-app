@@ -9,13 +9,8 @@
  *
  * `expo-font` is mocked at module boundary only to make the fonts "loaded".
  */
-import {
-  act,
-  fireEvent,
-  renderRouter,
-  screen,
-} from "expo-router/testing-library";
-import { Dimensions, Text } from "react-native";
+import { fireEvent, renderRouter, screen } from "expo-router/testing-library";
+import { Text } from "react-native";
 
 import AppLayout from "../../../app/(app)/_layout";
 import RootLayout from "../../../app/_layout";
@@ -25,20 +20,12 @@ import {
   mockRefreshSignedIn,
   sessionReady,
 } from "@/test/sessionHandlers";
+import { setWidth } from "@/test/viewport";
 
 jest.mock("expo-font", () => ({
   ...jest.requireActual("expo-font"),
   useFonts: () => [true, null],
 }));
-
-async function setWidth(width: number) {
-  await act(async () => {
-    Dimensions.set({
-      window: { width, height: 800, scale: 1, fontScale: 1 },
-      screen: { width, height: 800, scale: 1, fontScale: 1 },
-    });
-  });
-}
 
 const routes = {
   _layout: RootLayout,

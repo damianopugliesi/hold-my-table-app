@@ -62,6 +62,9 @@ import {
   mockRefreshSignedOut,
   sessionReady,
 } from "@/test/sessionHandlers";
+import { settle } from "@/test/act";
+import { mockResend } from "@/test/authHandlers";
+import { problem } from "@/test/problem";
 
 import AppLayout from "../../../app/(app)/_layout";
 import AuthLayout from "../../../app/(auth)/_layout";
@@ -81,7 +84,6 @@ jest.mock("expo-font", () => ({
 }));
 
 const VERIFY_URL = "http://localhost:8080/api/v1/manager/auth/verify-email";
-const RESEND_URL = `${VERIFY_URL}/resend`;
 const ME_URL = "http://localhost:8080/api/v1/manager/me";
 const TOKEN = "tok-secret-abc123";
 
@@ -101,17 +103,7 @@ const baseRoutes = {
   "(app)/index": () => <Text>Page oggi</Text>,
 };
 
-function problem(status: number, code: string, headers: object = {}) {
-  return HttpResponse.json(
-    { type: "about:blank", title: code, status, code, traceId: "t-1" },
-    {
-      status,
-      headers: { "Content-Type": "application/problem+json", ...headers },
-    },
-  );
-}
 const noContent = () => new HttpResponse(null, { status: 204 });
-const accepted = () => HttpResponse.json({ message: "ok" }, { status: 202 });
 
 type Body = Record<string, unknown>;
 function mockPost(
@@ -131,10 +123,6 @@ const mockVerify = (
   resolver: () => Response | Promise<Response> = noContent,
   calls: Body[] = [],
 ) => mockPost(VERIFY_URL, resolver, calls);
-const mockResend = (
-  resolver: () => Response | Promise<Response> = accepted,
-  calls: Body[] = [],
-) => mockPost(RESEND_URL, resolver, calls);
 
 let router: Awaited<ReturnType<typeof renderRouter>>;
 
@@ -153,13 +141,6 @@ async function open(
   );
   await sessionReady();
 }
-
-const settle = () =>
-  act(async () => {
-    for (let i = 0; i < 100; i += 1) {
-      await new Promise((resolve) => setImmediate(resolve));
-    }
-  });
 
 /** Every console method, so a test can prove the token never reaches them. */
 function captureConsole() {

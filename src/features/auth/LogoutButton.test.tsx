@@ -14,19 +14,14 @@
  *
  * Rendered with the real RootLayout (providers) at "/", signed in (refresh handler answers 200).
  */
-import {
-  act,
-  fireEvent,
-  renderRouter,
-  screen,
-} from "expo-router/testing-library";
-import { HttpResponse, http } from "msw";
+import { act, fireEvent, screen } from "expo-router/testing-library";
+import { HttpResponse } from "msw";
 import { StyleSheet, Text } from "react-native";
 
 import { i18n, setLanguage } from "@/i18n";
-import { server } from "@/test/server";
-import { mockRefreshSignedIn, sessionReady } from "@/test/sessionHandlers";
 import { sizes } from "@/theme";
+import { mockLogout } from "@/test/authHandlers";
+import { openRouter } from "@/test/routerFixtures";
 
 import RootLayout from "../../../app/_layout";
 import enAuth from "../../i18n/locales/en/auth.json";
@@ -39,33 +34,11 @@ jest.mock("expo-font", () => ({
   useFonts: () => [true, null],
 }));
 
-const LOGOUT_URL = "http://localhost:8080/api/v1/manager/auth/logout";
-
 const routes = {
   _layout: RootLayout,
   index: LogoutButton,
   login: () => <Text>Page login</Text>,
 };
-
-function mockLogout(
-  resolver: () => Response | Promise<Response> = () =>
-    new HttpResponse(null, { status: 204 }),
-) {
-  const calls = { n: 0 };
-  server.use(
-    http.post(LOGOUT_URL, async () => {
-      calls.n += 1;
-      return resolver();
-    }),
-  );
-  return calls;
-}
-
-async function open() {
-  mockRefreshSignedIn();
-  await renderRouter(routes, { initialUrl: "/" });
-  await sessionReady();
-}
 
 const logoutButton = (name = "Esci") => screen.getByRole("button", { name });
 const heightOf = (el: { props: { style?: unknown } }) => {
@@ -100,12 +73,12 @@ describe("LogoutButton strings", () => {
 
 describe("LogoutButton", () => {
   it("is reachable by role and name, with a touch target of at least sizes.touchTarget", async () => {
-    await open();
+    await openRouter(routes, "/");
     expect(heightOf(logoutButton())).toBeGreaterThanOrEqual(sizes.touchTarget);
   });
 
   it("follows the language", async () => {
-    await open();
+    await openRouter(routes, "/");
     await act(async () => {
       await setLanguage("en");
     });
@@ -117,7 +90,7 @@ describe("LogoutButton", () => {
 
   it("posts logout once, clears the token and lands on plain /login", async () => {
     const calls = mockLogout();
-    await open();
+    await openRouter(routes, "/");
 
     await fireEvent.press(logoutButton());
 
@@ -149,7 +122,7 @@ describe("LogoutButton", () => {
         },
       );
     });
-    await open();
+    await openRouter(routes, "/");
 
     await fireEvent.press(logoutButton());
     await act(async () => {
@@ -180,7 +153,7 @@ describe("LogoutButton", () => {
       await gate;
       return new HttpResponse(null, { status: 204 });
     });
-    await open();
+    await openRouter(routes, "/");
 
     await fireEvent.press(logoutButton());
     await fireEvent.press(logoutButton()); // sequential acts: no overlapping act()

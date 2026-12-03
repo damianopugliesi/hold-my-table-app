@@ -16,25 +16,18 @@
  * `/settings/account` is the REAL route file; the other (app) pages are fixtures. The login
  * fixture prints `reason:<value|none>`.
  */
-import { useLocalSearchParams } from "expo-router";
-import {
-  act,
-  fireEvent,
-  renderRouter,
-  screen,
-  within,
-} from "expo-router/testing-library";
+import { fireEvent, screen, within } from "expo-router/testing-library";
 import { HttpResponse, http } from "msw";
-import { Dimensions, StyleSheet, Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
 
 import { tokenStore } from "@/features/auth/tokenStore";
 import { server } from "@/test/server";
-import {
-  mockMe,
-  mockRefreshSignedIn,
-  sessionReady,
-} from "@/test/sessionHandlers";
+import { mockMe } from "@/test/sessionHandlers";
 import { sizes } from "@/theme";
+import { settle } from "@/test/act";
+import { mockLogout } from "@/test/authHandlers";
+import { makeLoginFixture, openRouter } from "@/test/routerFixtures";
+import { setWidth } from "@/test/viewport";
 
 import AccountRoute from "../../../app/(app)/settings/account";
 import AppLayout from "../../../app/(app)/_layout";
@@ -46,31 +39,8 @@ jest.mock("expo-font", () => ({
   useFonts: () => [true, null],
 }));
 
-const LOGOUT_URL = "http://localhost:8080/api/v1/manager/auth/logout";
 const ME_URL = "http://localhost:8080/api/v1/manager/me";
 const EMAIL = "owner@example.test";
-
-async function setWidth(width: number) {
-  await act(async () => {
-    Dimensions.set({
-      window: { width, height: 800, scale: 1, fontScale: 1 },
-      screen: { width, height: 800, scale: 1, fontScale: 1 },
-    });
-  });
-}
-
-function LoginFixture() {
-  const { reason, next } = useLocalSearchParams<{
-    reason?: string;
-    next?: string;
-  }>();
-  return (
-    <>
-      <Text>Page login</Text>
-      <Text>{`reason:${reason ?? "none"} next:${next ?? "none"}`}</Text>
-    </>
-  );
-}
 
 const routes = {
   _layout: RootLayout,
@@ -78,35 +48,8 @@ const routes = {
   "(auth)/_layout": AuthLayout,
   "(app)/index": () => <Text>Page oggi</Text>,
   "(app)/settings/account": AccountRoute,
-  "(auth)/login": LoginFixture,
+  "(auth)/login": makeLoginFixture(["reason", "next"]),
 };
-
-function mockLogout(
-  resolver: () => Response | Promise<Response> = () =>
-    new HttpResponse(null, { status: 204 }),
-) {
-  const calls = { n: 0 };
-  server.use(
-    http.post(LOGOUT_URL, async () => {
-      calls.n += 1;
-      return resolver();
-    }),
-  );
-  return calls;
-}
-
-async function open(url: string) {
-  mockRefreshSignedIn();
-  await renderRouter(routes, { initialUrl: url });
-  await sessionReady();
-}
-
-const settle = () =>
-  act(async () => {
-    for (let i = 0; i < 50; i += 1) {
-      await new Promise((resolve) => setImmediate(resolve));
-    }
-  });
 
 const heightOf = (el: { props: { style?: unknown } }) => {
   const s = StyleSheet.flatten(el.props.style as never) as Record<
@@ -128,7 +71,7 @@ describe("expanded layout (1280)", () => {
   });
 
   it("shows the user's e-mail and Esci in the sidebar footer", async () => {
-    await open("/");
+    await openRouter(routes, "/");
     const sidebar = screen.getByTestId("sidebar");
 
     expect(await within(sidebar).findByText(EMAIL)).toBeTruthy();
@@ -156,8 +99,8 @@ describe("expanded layout (1280)", () => {
         });
       }),
     );
-    await open("/");
-    await settle();
+    await openRouter(routes, "/");
+    await settle(50);
 
     expect(screen.queryByText(EMAIL)).toBeNull();
     expect(screen.getByRole("button", { name: "Esci" })).toBeTruthy();
@@ -167,7 +110,7 @@ describe("expanded layout (1280)", () => {
 
   it("Esci in the footer posts logout once and lands on plain /login without the shell", async () => {
     const calls = mockLogout();
-    await open("/");
+    await openRouter(routes, "/");
     await screen.findByText(EMAIL);
 
     await fireEvent.press(screen.getByRole("button", { name: "Esci" }));
@@ -198,7 +141,7 @@ describe("expanded layout (1280)", () => {
         },
       ),
     );
-    await open("/");
+    await openRouter(routes, "/");
     await screen.findByText(EMAIL);
 
     await fireEvent.press(screen.getByRole("button", { name: "Esci" }));
@@ -211,7 +154,7 @@ describe("expanded layout (1280)", () => {
 
   it("signs out from /settings/account to plain /login (no next)", async () => {
     mockLogout();
-    await open("/settings/account");
+    await openRouter(routes, "/settings/account");
     const sidebar = screen.getByTestId("sidebar");
     await within(sidebar).findByText(EMAIL);
 
@@ -231,9 +174,9 @@ describe("compact layout (390)", () => {
   });
 
   it("has no sidebar footer and no Esci on the home screen", async () => {
-    await open("/");
+    await openRouter(routes, "/");
     await screen.findByText("Page oggi");
-    await settle();
+    await settle(50);
 
     expect(screen.queryByTestId("sidebar")).toBeNull();
     expect(screen.queryByTestId("account-footer")).toBeNull();
@@ -241,7 +184,7 @@ describe("compact layout (390)", () => {
   });
 
   it("shows Account with the Esci button, reachable by role with a 44 pt target", async () => {
-    await open("/settings/account");
+    await openRouter(routes, "/settings/account");
 
     expect(screen.getByRole("header", { name: "Account" })).toBeTruthy();
     const content = screen.getByTestId("app-shell-content");
@@ -252,7 +195,7 @@ describe("compact layout (390)", () => {
 
   it("Esci on Account posts logout once and lands on plain /login", async () => {
     const calls = mockLogout();
-    await open("/settings/account");
+    await openRouter(routes, "/settings/account");
 
     await fireEvent.press(screen.getByRole("button", { name: "Esci" }));
 
@@ -267,7 +210,7 @@ describe("compact layout (390)", () => {
 
   it("Esci on Account still signs out on a network error", async () => {
     mockLogout(() => HttpResponse.error());
-    await open("/settings/account");
+    await openRouter(routes, "/settings/account");
 
     await fireEvent.press(screen.getByRole("button", { name: "Esci" }));
 
@@ -287,7 +230,7 @@ describe.each([
 
   it("appears above the content for an unverified user", async () => {
     mockMe(false, EMAIL);
-    await open("/");
+    await openRouter(routes, "/");
 
     const banner = await screen.findByTestId("unverified-email-banner");
     expect(
@@ -303,9 +246,9 @@ describe.each([
 
   it("is absent for a verified user", async () => {
     mockMe(true, EMAIL);
-    await open("/");
+    await openRouter(routes, "/");
     await screen.findByText("Page oggi");
-    await settle();
+    await settle(50);
 
     expect(screen.queryByTestId("unverified-email-banner")).toBeNull();
   });
@@ -313,7 +256,7 @@ describe.each([
   it("is gone after logout", async () => {
     mockMe(false, EMAIL);
     mockLogout();
-    await open("/settings/account");
+    await openRouter(routes, "/settings/account");
     await screen.findByTestId("unverified-email-banner");
 
     // Expanded /settings/account has two Esci buttons (footer and page): scope to the content.
@@ -342,7 +285,7 @@ describe("second press", () => {
       await gate;
       return new HttpResponse(null, { status: 204 });
     });
-    await open("/");
+    await openRouter(routes, "/");
     await screen.findByText(EMAIL);
     const button = screen.getByRole("button", { name: "Esci" });
 

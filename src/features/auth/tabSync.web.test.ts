@@ -52,6 +52,8 @@
 import { HttpResponse, http as mswHttp } from "msw";
 
 import { server } from "@/test/server";
+import { tokens } from "@/test/authHandlers";
+import { problem } from "@/test/problem";
 
 import type * as RefreshModule from "./refresh";
 import type * as TabSyncModule from "./tabSync.web";
@@ -62,17 +64,6 @@ type TokenStoreEvent = TokenStoreModule.TokenStoreEvent;
 const REFRESH_URL = "http://localhost:8080/api/v1/manager/auth/refresh";
 const LOCK_NAME = "hmt-auth-refresh";
 const CHANNEL_NAME = "hmt-auth";
-
-function tokens(accessToken: string, expiresIn = 900) {
-  return HttpResponse.json({ accessToken, tokenType: "Bearer", expiresIn });
-}
-
-function problem(status: number, code: string) {
-  return HttpResponse.json(
-    { type: "about:blank", title: code, status, code, traceId: "trace-1" },
-    { status, headers: { "Content-Type": "application/problem+json" } },
-  );
-}
 
 const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 

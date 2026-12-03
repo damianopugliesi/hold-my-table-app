@@ -29,13 +29,21 @@ import {
   screen,
   within,
 } from "expo-router/testing-library";
-import { HttpResponse, http } from "msw";
+import { HttpResponse } from "msw";
 import { StyleSheet } from "react-native";
 
 import { i18n, setLanguage } from "@/i18n";
-import { server } from "@/test/server";
-import { mockRefreshSignedIn, sessionReady } from "@/test/sessionHandlers";
+import {
+  meBody,
+  mockMe,
+  mockRefreshSignedIn,
+  sessionReady,
+} from "@/test/sessionHandlers";
 import { sizes } from "@/theme";
+import { isDisabled } from "@/test/a11y";
+import { settle } from "@/test/act";
+import { accepted, mockResend } from "@/test/authHandlers";
+import { problem } from "@/test/problem";
 
 import RootLayout from "../../../app/_layout";
 import enAuth from "../../i18n/locales/en/auth.json";
@@ -48,9 +56,6 @@ jest.mock("expo-font", () => ({
   useFonts: () => [true, null],
 }));
 
-const ME_URL = "http://localhost:8080/api/v1/manager/me";
-const RESEND_URL =
-  "http://localhost:8080/api/v1/manager/auth/verify-email/resend";
 const ME_EMAIL = "Owner@Example.test";
 
 const translate = i18n.t as unknown as (
@@ -62,44 +67,6 @@ const t = (key: string, options?: Record<string, unknown>) =>
 
 const routes = { _layout: RootLayout, index: UnverifiedEmailBanner };
 
-function me(emailVerified: boolean) {
-  return {
-    id: "11111111-1111-4111-8111-111111111111",
-    email: ME_EMAIL,
-    fullName: "Matteo Rossi",
-    locale: "it",
-    emailVerified,
-    memberships: [],
-  };
-}
-function mockMe(emailVerified: boolean, resolver?: () => Promise<Response>) {
-  server.use(
-    http.get(ME_URL, resolver ?? (() => HttpResponse.json(me(emailVerified)))),
-  );
-}
-function problem(status: number, code: string, headers: object = {}) {
-  return HttpResponse.json(
-    { type: "about:blank", title: code, status, code, traceId: "t-1" },
-    {
-      status,
-      headers: { "Content-Type": "application/problem+json", ...headers },
-    },
-  );
-}
-const accepted = () => HttpResponse.json({ message: "ok" }, { status: 202 });
-type Body = Record<string, unknown>;
-function mockResend(
-  resolver: () => Response | Promise<Response> = accepted,
-  calls: Body[] = [],
-): Body[] {
-  server.use(
-    http.post(RESEND_URL, async ({ request }) => {
-      calls.push((await request.json()) as Body);
-      return resolver();
-    }),
-  );
-  return calls;
-}
 
 async function openBanner() {
   mockRefreshSignedIn();
@@ -107,22 +74,13 @@ async function openBanner() {
   await sessionReady();
 }
 async function openUnverified() {
-  mockMe(false);
+  mockMe(false, ME_EMAIL);
   await openBanner();
   await screen.findByTestId("unverified-email-banner");
 }
 const resendButton = () =>
   screen.getByRole("button", { name: t("banner.resend") });
 const region = () => screen.getByTestId("unverified-banner-confirmation");
-const isDisabled = (el: { props: { accessibilityState?: unknown } }) =>
-  (el.props.accessibilityState as { disabled?: boolean } | undefined)
-    ?.disabled === true;
-const settle = () =>
-  act(async () => {
-    for (let i = 0; i < 100; i += 1) {
-      await new Promise((resolve) => setImmediate(resolve));
-    }
-  });
 
 beforeEach(() => tokenStore.clear("logout"));
 afterEach(async () => {
@@ -189,9 +147,9 @@ describe("UnverifiedEmailBanner visibility", () => {
 
   it("renders nothing for emailVerified: true", async () => {
     let answered = false;
-    mockMe(true, async () => {
+    mockMe(true, ME_EMAIL, async () => {
       answered = true;
-      return HttpResponse.json(me(true));
+      return HttpResponse.json(meBody(true, ME_EMAIL));
     });
     await openBanner();
     await act(async () => {
@@ -212,9 +170,9 @@ describe("UnverifiedEmailBanner visibility", () => {
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
-    mockMe(false, async () => {
+    mockMe(false, ME_EMAIL, async () => {
       await gate;
-      return HttpResponse.json(me(false));
+      return HttpResponse.json(meBody(false, ME_EMAIL));
     });
     await openBanner();
     await settle();
@@ -226,7 +184,7 @@ describe("UnverifiedEmailBanner visibility", () => {
   });
 
   it("renders nothing when /me fails", async () => {
-    mockMe(false, async () => problem(500, "INTERNAL_ERROR"));
+    mockMe(false, ME_EMAIL, async () => problem(500, "INTERNAL_ERROR"));
     await openBanner();
     await settle();
 
@@ -294,7 +252,7 @@ describe("UnverifiedEmailBanner resend", () => {
 
   it("429: stable alert, separate countdown, button disabled for Retry-After then enabled", async () => {
     const calls = mockResend(() =>
-      problem(429, "RATE_LIMITED", { "Retry-After": "20" }),
+      problem(429, "RATE_LIMITED", { headers: { "Retry-After": "20" } }),
     );
     await openUnverified();
     await fireEvent.press(resendButton());

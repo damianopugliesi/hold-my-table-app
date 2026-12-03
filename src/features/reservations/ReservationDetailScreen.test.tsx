@@ -541,12 +541,23 @@ describe("ReservationDetailScreen optimistic update (04-05 AC 3, 6)", () => {
     );
   });
 
-  it("after success the dashboard and the item are fetched again", async () => {
+  it("after success the item is fetched again and the dashboard is stale: Oggi loads it when shown again", async () => {
+    // The test router unmounts Oggi behind the detail (in the app it stays mounted), so the
+    // dashboard refetch is asserted when Oggi comes back, not while only the detail is mounted.
     const be = backend(item);
     mockReservationAction(({ action }) => be.apply(ACTION_TARGET_STATUS[action]));
     await openFromToday();
     const dashboardBefore = be.dashboard.n;
     await fireEvent.press(actionButton("seat"));
+    await waitFor(() => expect(be.search.calls).toBeGreaterThanOrEqual(1));
+    await waitFor(() =>
+      expect(screen.getByTestId("reservation-status")).toHaveTextContent(
+        t("reservations:actions.seat.done"),
+        { exact: false },
+      ),
+    );
+    await fireEvent.press(closeButton());
+    await screen.findByTestId(`today-row-${item.id}`);
     await waitFor(() => expect(be.dashboard.n).toBeGreaterThan(dashboardBefore));
     await waitFor(() => expect(be.search.calls).toBeGreaterThanOrEqual(1));
   });
@@ -609,13 +620,17 @@ describe("ReservationDetailScreen action errors (04-05 AC 3, Error mapping)", ()
       exact: false,
     });
     expect(screen.getByTestId("reservation-status")).toBeEmptyElement();
-    await waitFor(() => expect(be.dashboard.n).toBeGreaterThan(dashboardBefore));
     await waitFor(() => expect(be.search.calls).toBeGreaterThanOrEqual(1));
     // the refetched item is SEATED: the chip and the buttons follow it
     await waitFor(() => expect(chip("SEATED")).toBeOnTheScreen());
     await waitFor(() => expect(within(actionsSlot()).queryAllByRole("button")).toHaveLength(2));
     expect(actionButton("complete")).toBeOnTheScreen();
     expect(within(actionsSlot()).queryByRole("button", { name: actionLabel("seat") })).toBeNull();
+    // Oggi (unmounted by the test router) loads the invalidated dashboard when it is shown again
+    await fireEvent.press(closeButton());
+    const row = await screen.findByTestId(`today-row-${item.id}`);
+    await waitFor(() => expect(be.dashboard.n).toBeGreaterThan(dashboardBefore));
+    await waitFor(() => expect(within(row).getByText(statusLabel("SEATED"))).toBeOnTheScreen());
   });
 
   it("409 when the item did not change: the chip is back on the old status", async () => {

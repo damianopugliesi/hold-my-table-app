@@ -1,60 +1,24 @@
-import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { i18n } from "@/i18n";
 import { useTheme } from "@/theme";
 
-import { useCooldown } from "./rateLimit";
 import { useMe } from "./useMe";
-import { isVerificationError, useResendVerification } from "./verificationApi";
-
-type FailureKind = "offline" | "generic";
+import { useResendVerificationFlow } from "./useResendVerificationFlow";
 
 /** Reminder for a signed-in user whose e-mail is not verified; renders nothing otherwise. */
 export function UnverifiedEmailBanner() {
   const { t } = useTranslation("auth", { i18n });
   const { colors, typography, spacing, sizes, radii } = useTheme();
   const { data: me } = useMe();
-  const resend = useResendVerification();
-  const cooldown = useCooldown();
-
-  const [resent, setResent] = useState(false);
-  const [failure, setFailure] = useState<FailureKind | null>(null);
-  // Synchronous guard: `isPending` only updates after React re-renders.
-  const inFlight = useRef(false);
+  const flow = useResendVerificationFlow();
+  const { blocked, cooldown, failure } = flow;
 
   if (me === undefined || me.emailVerified) return null;
 
-  const blocked = resend.isPending || cooldown.active;
-
   const onResend = () => {
-    if (blocked || inFlight.current) return;
-    inFlight.current = true;
-    setResent(false);
-    setFailure(null);
-    resend.mutate(
-      { email: me.email },
-      {
-        onSettled: () => {
-          inFlight.current = false;
-        },
-        onSuccess: () => setResent(true),
-        onError: (error) => {
-          if (
-            isVerificationError(error) &&
-            error.failure.kind === "rateLimited"
-          )
-            cooldown.start(error.failure.retryAfterSeconds);
-          else
-            setFailure(
-              isVerificationError(error) && error.failure.kind === "offline"
-                ? "offline"
-                : "generic",
-            );
-        },
-      },
-    );
+    flow.resend(me.email);
   };
 
   const errorText =
@@ -109,7 +73,7 @@ export function UnverifiedEmailBanner() {
         testID="unverified-banner-confirmation"
         accessibilityLiveRegion="polite"
       >
-        {resent ? (
+        {flow.sent ? (
           <Text style={styles.confirmation}>{t("banner.resent")}</Text>
         ) : null}
       </View>
@@ -134,7 +98,7 @@ export function UnverifiedEmailBanner() {
 
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ disabled: blocked, busy: resend.isPending }}
+        accessibilityState={{ disabled: blocked, busy: flow.isPending }}
         disabled={blocked}
         onPress={onResend}
         style={styles.button}

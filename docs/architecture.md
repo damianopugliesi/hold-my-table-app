@@ -227,6 +227,7 @@ Implementation (chapter 02, ADR 005), all in `src/features/auth/`:
 | `baseUrl.ts` | `getApiBaseUrl()` (re-exported by `apiClient.ts`) |
 | `authMiddleware.ts` | adds `Authorization: Bearer` except on public auth paths (login, register, verify-email, resend, refresh, logout, logout-all); on `401` retries once with a newer token already in the store, otherwise refreshes once and retries; refresh `401` clears with `reused` (`TOKEN_REUSED`) or `expired`; no refresh when the request was sent without a token |
 | `problem.ts`, `rateLimit.ts` | RFC 9457 parsing, `Retry-After` (default 30 s, minimum 1 s), field errors, `useCooldown` |
+| `useResendVerificationFlow.ts` | the one resend-verification flow (mutation, synchronous in-flight guard, 429 cooldown, `offline`/`generic` failure, `sent`) used by Sign-up, `ResendVerificationForm` and `UnverifiedEmailBanner`; the caller validates the e-mail |
 | `tabSync.web.ts` / `.native.ts` | Web Locks `hmt-auth-refresh` around the refresh (a tab that waited reuses a token received meanwhile); BroadcastChannel `hmt-auth` with `token` and `signed-out` messages, no echo of remote events; without Web Locks still broadcasts; after a local logout ignores `token` messages until a local sign-in; native is a no-op |
 | `SessionProvider`, `SessionGate`, `useSession` | bootstrap, status, scheduled and visibility refresh (a `401` there clears with `expired`, a network failure retries after 30 s), launch and offline screens |
 | `nextParam.ts` | `buildLoginHref`, `safeNext` (see Guards) |

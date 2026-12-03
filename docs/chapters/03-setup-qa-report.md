@@ -78,3 +78,16 @@ BD-02 … BD-07 in `docs/notes/backend-defects.md` (2 medium, 4 low).
 - Dark at 375 px and light at 1280 px were not screenshotted separately (dark 1280 and light
   375 were).
 - Area 13 logs: pending the backend terminal output.
+
+## Recheck after task 03-13 (local lead, 2026-12-03)
+
+- 375 × 812 dark, real local backend: Sala new table saved ("Salva" on top, one row added,
+  focus back on "Aggiungi tavolo"); table delete confirmation "Elimina tavolo" pressed, row
+  gone; Orari edit sheet: "Elimina turno", "Annulla", "Salva" on top; Esc closes, focus back on
+  the opener. The scrim covers the tab bar. A-1 fixed.
+- 1280 × 800 dark: the shift dialog is centred in the window, sidebar under the scrim; Esc
+  closes. Accepted.
+- A-2: `SegmentedControl` radios expose `aria-checked`. Still missing on the web in
+  `src/features/settings/ShiftForm.tsx`: the day checkboxes (Lun … Dom) and the area radios
+  ("Tutto il locale", area names) have no `aria-checked` (own `accessibilityState`, same
+  react-native-web gap).

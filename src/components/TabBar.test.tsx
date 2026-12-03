@@ -18,14 +18,14 @@
  *  - bottom padding honours the safe-area inset (react-native-safe-area-context).
  */
 import { fireEvent, screen } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import glyphMap from "../assets/icons/materialSymbolsOutlined.glyphMap.json";
 import { sizes } from "@/theme";
 
 import { renderWithTheme } from "../test/renderWithTheme";
-import { getNavItems } from "./navItems";
+import { getNavItems, isNavItemActive } from "./navItems";
 import { TabBar } from "./TabBar";
 
 const frame = { x: 0, y: 0, width: 390, height: 844 };
@@ -125,5 +125,50 @@ describe("TabBar", () => {
     const style = StyleSheet.flatten(screen.getByTestId("tab-bar").props.style);
     const bottom = style.paddingBottom ?? style.paddingVertical ?? 0;
     expect(bottom).toBeGreaterThanOrEqual(34);
+  });
+
+  describe("web current page", () => {
+    beforeEach(() => {
+      jest.replaceProperty(Platform, "OS", "web");
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    const current = (el: { props: object }) =>
+      (el.props as Record<string, unknown>)["aria-current"];
+
+    it.each([
+      ["/", "Oggi"],
+      ["/layout", "Sala"],
+      ["/settings", "Impostazioni"],
+      ["/settings/rules", "Impostazioni"],
+    ])("on %s only %s has aria-current=page", async (pathname, active) => {
+      await renderBar({ pathname });
+      const entries = screen.getAllByRole("tab");
+      const marked = entries.filter((e) => current(e) === "page");
+      expect(marked).toHaveLength(1);
+      expect(marked[0].props.accessibilityLabel).toBe(active);
+      for (const e of entries.filter((x) => x !== marked[0])) {
+        expect(current(e)).toBeUndefined();
+      }
+    });
+
+    it("marks nothing on an unknown route", async () => {
+      await renderBar({ pathname: "/unknown" });
+      expect(screen.getAllByRole("tab").filter((e) => current(e) === "page")).toHaveLength(0);
+    });
+
+    it("follows isNavItemActive for every item, onboarding included", async () => {
+      await renderBar({ pathname: "/onboarding", onboarding: true });
+      const items = getNavItems({ showOnboarding: true });
+      const expected = items.filter((i) => isNavItemActive(i, "/onboarding"));
+      const marked = screen.getAllByRole("tab").filter((e) => current(e) === "page");
+      expect(marked).toHaveLength(expected.length);
+      expect(marked[0].props.accessibilityLabel).toBe("Onboarding");
+    });
+
+    it("keeps the selected state on the active entry", async () => {
+      await renderBar({ pathname: "/layout" });
+      expect(screen.getByRole("tab", { name: "Sala", selected: true })).toBeTruthy();
+    });
   });
 });

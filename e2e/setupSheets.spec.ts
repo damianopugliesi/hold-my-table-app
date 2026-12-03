@@ -24,6 +24,10 @@ test.describe("area sheet on /layout", () => {
 
     const sheet = page.getByRole("dialog", { name: floor.area.form.createTitle });
     await expect(sheet).toBeVisible();
+    // react-native-web's Modal wraps the sheet in its own role="dialog": the accessibility tree
+    // must still hold exactly one dialog, and it carries the sheet title.
+    await expect(page.getByRole("dialog")).toHaveCount(1);
+    await expect(page.getByRole("dialog")).toHaveAccessibleName(floor.area.form.createTitle);
     await sheet.getByLabel(floor.area.form.name).fill("Terrazza");
 
     const save = sheet.getByRole("button", { name: floor.form.save, exact: true });
@@ -61,5 +65,40 @@ test.describe("confirmation mode on /settings/rules", () => {
 
     await expect(manual).toHaveAttribute("aria-checked", "true");
     await expect(auto).toHaveAttribute("aria-checked", "false");
+  });
+});
+
+test.describe("current page in the navigation", () => {
+  test("375 px: only the active tab has aria-current=page", async ({ page }) => {
+    await page.goto("/layout");
+    await expect(page.getByTestId("floor-screen")).toBeVisible();
+    const bar = page.getByTestId("tab-bar");
+    await expect(bar.getByRole("tab", { name: "Sala" })).toHaveAttribute("aria-current", "page");
+    await expect(bar.getByRole("tab", { name: "Oggi" })).not.toHaveAttribute("aria-current", /.*/);
+    await expect(bar.getByRole("tab", { name: "Impostazioni" })).not.toHaveAttribute(
+      "aria-current",
+      /.*/,
+    );
+    await expect(bar.locator("[aria-current]")).toHaveCount(1);
+  });
+
+  test.describe("1280 px", () => {
+    test.use({ viewport: { width: 1280, height: 800 } });
+
+    test("only the active sidebar entry has aria-current=page", async ({ page }) => {
+      await page.goto("/layout");
+      await expect(page.getByTestId("floor-screen")).toBeVisible();
+      const nav = page.getByTestId("sidebar");
+      await expect(nav.getByRole("link", { name: "Sala" })).toHaveAttribute("aria-current", "page");
+      await expect(nav.getByRole("link", { name: "Oggi" })).not.toHaveAttribute(
+        "aria-current",
+        /.*/,
+      );
+      await expect(nav.getByRole("link", { name: "Impostazioni" })).not.toHaveAttribute(
+        "aria-current",
+        /.*/,
+      );
+      await expect(nav.locator("[aria-current]")).toHaveCount(1);
+    });
   });
 });

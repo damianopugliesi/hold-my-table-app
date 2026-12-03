@@ -153,6 +153,17 @@ describe("FormSheet closing", () => {
       expect(within(dialog).getByTestId("sheet-content")).toBeOnTheScreen();
     });
 
+    // react-native-web's Modal adds its own outer role="dialog" in the browser; Jest renders the
+    // react-native Modal mock, so that wrapper is only verifiable in Playwright
+    // (e2e/setupSheets.spec.ts). Here: whichever element carries it, exactly one dialog.
+    it("exposes exactly one dialog, named with the title", async () => {
+      await setWidth(375);
+      await renderSheet();
+      const dialogs = screen.queryAllByRole("dialog", { includeHiddenElements: true });
+      expect(dialogs).toHaveLength(1);
+      expect(screen.getByRole("dialog", { name: TITLE })).toBe(dialogs[0]);
+    });
+
     it("is modal", async () => {
       await setWidth(375);
       await renderSheet();

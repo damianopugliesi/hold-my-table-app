@@ -812,6 +812,38 @@ describe("RegisterScreen resend", () => {
     expect(screen).toHaveSearchParams({});
   });
 
+  it("has an always-mounted, empty, polite live region (not an alert) filled on success", async () => {
+    mockRegister();
+    mockResend();
+    await registerOk();
+
+    const region = () => screen.getByTestId("register-resend-status");
+    expect(region().props.accessibilityLiveRegion).toBe("polite");
+    expect(region().children).toHaveLength(0);
+    for (const prop of ["accessibilityRole", "role"]) {
+      expect(region().props[prop]).not.toBe("alert");
+    }
+
+    await fireEvent.press(resendButton());
+
+    expect(
+      await within(region()).findByText(t("register.success.resent")),
+    ).toBeTruthy();
+    expect(region().props.accessibilityLiveRegion).toBe("polite");
+  });
+
+  it("keeps the live region empty when the resend fails", async () => {
+    mockRegister();
+    mockResend(() => problem(500, "INTERNAL_ERROR"));
+    await registerOk();
+    await fireEvent.press(resendButton());
+    await screen.findByTestId("register-resend-error");
+
+    expect(screen.getByTestId("register-resend-status").children).toHaveLength(
+      0,
+    );
+  });
+
   it("disables the button while in flight and sends one request", async () => {
     mockRegister();
     let release: () => void = () => {};

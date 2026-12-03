@@ -225,6 +225,12 @@ describe("sizes [added]", () => {
   });
 });
 
+describe("sizes.detailPanelWidth (task 04-01)", () => {
+  it("is 420, the side panel width of the Oggi design", () => {
+    expect(sizes.detailPanelWidth).toBe(420);
+  });
+});
+
 describe("radii", () => {
   it("matches tokens.md", () => {
     expect(radii).toMatchObject({ sm: 4, default: 8, md: 12, lg: 16, xl: 24, full: 9999 });

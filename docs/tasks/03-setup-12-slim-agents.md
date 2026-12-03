@@ -2,7 +2,7 @@
 
 - Chapter: 03-setup
 - Owner: lead
-- Status: planned
+- Status: done
 
 ## Goal
 

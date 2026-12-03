@@ -53,6 +53,7 @@
 | 10b | `03-setup-10b-drop-problem-reexports.md`: re-exports removed from floor and onboarding | test-engineer → frontend-dev | 2 |
 | 11 | `03-setup-11-devops-automated-checks.md`: Prettier, style-literal and import lint rules, clean Jest exit | devops | config |
 | 12 | `03-setup-12-slim-agents.md`: slim agent files (retrospective) | lead | docs |
+| 13 | `03-setup-13-sheet-above-tabbar.md`: sheet above the tab bar, `aria-checked` (QA A-1, A-2) | test-engineer → frontend-dev | 2 |
 
 ## Order
 
@@ -61,6 +62,7 @@
 06 (`floor.json`, `src/features/floor/`) can run in parallel with 04, 05 or 07. 04, 05 and 07
 all write `settings.json`, so they run one after the other: 04 → 05 → 07. 08 last.
 Added after the retrospective: 09 → 10 → 10b → 11 → 12, one after the other.
+Added after the backend QA pass: 13, last, before the docs step of `/close-chapter`.
 
 ## Shared conventions
 

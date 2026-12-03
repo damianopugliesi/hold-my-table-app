@@ -2,7 +2,7 @@
 
 - Chapter: 04-today
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: done (awaiting review)
+- Status: done (reviewer APPROVED, round 1)
 - Design: none (hooks and pure logic)
 - Patterns to reuse: `src/features/floor/api.ts` (hook shape, `ApiProblemError` from
   `@/features/setup/apiProblem`), chapter file Shared conventions (Server state, Status rules)

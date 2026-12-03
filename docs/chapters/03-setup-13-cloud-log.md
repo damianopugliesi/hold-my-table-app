@@ -134,9 +134,10 @@ chapter close and retrospective.
   warnings, Prettier clean; typecheck exit 0; Jest 79 suites / 1392 tests; Playwright 170 passed
   on chromium, firefox, webkit, iphone, android.
 - Retrospective input (summary):
-  - Cloud: use the `hold-my-table-app` environment (allows `cdn.playwright.dev`); consider saving
-    a setup script there (`npm ci`, `npx playwright install chromium webkit firefox`, with
-    `install-deps webkit` if missing). The old "only installed browsers" rule is no longer needed.
+  - Cloud: use the `hold-my-table-app` environment (allows `cdn.playwright.dev`). Its setup script
+    (saved after the task, user request) runs `npm ci`, `npx playwright install-deps webkit firefox`
+    and `npx playwright install chromium webkit firefox` in every fresh container. The old "only
+    installed browsers" rule is no longer needed.
   - Planning: check HTTP methods against the contract before writing a task (PATCH vs PUT).
   - Task text over-specified a Playwright error message ("intercepts pointer events"); describe
     the behaviour, not the message.

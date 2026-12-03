@@ -64,7 +64,7 @@
     "saved": "Shift saved",
     "deleted": "Shift deleted",
     "shift": {
-      "edit": "Edit",
+      "edit": "Edit {{name}}, {{day}}",
       "every": "every {{minutes}} min",
       "afterMidnight": "ends after midnight",
       "inactive": "Inactive"

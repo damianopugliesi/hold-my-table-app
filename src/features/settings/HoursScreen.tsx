@@ -168,7 +168,10 @@ export function HoursScreen() {
         {canEdit ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={t("hours.shift.edit")}
+            accessibilityLabel={t("hours.shift.edit", {
+              name: shift.name,
+              day: tc(`weekdays.${shift.dayOfWeek}` as "weekdays.1"),
+            })}
             onPress={() => openForm(shift.id)}
             style={styles.edit}
           >

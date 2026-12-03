@@ -64,7 +64,7 @@
     "saved": "Turno salvato",
     "deleted": "Turno eliminato",
     "shift": {
-      "edit": "Modifica",
+      "edit": "Modifica {{name}}, {{day}}",
       "every": "ogni {{minutes}} min",
       "afterMidnight": "finisce dopo mezzanotte",
       "inactive": "Non attivo"

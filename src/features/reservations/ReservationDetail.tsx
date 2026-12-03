@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
-import type { ViewProps } from "react-native";
+import type { TextStyle, ViewProps } from "react-native";
 
 import { Icon, type IconName } from "@/components/Icon";
 import { StatusChip } from "@/components/StatusChip";
@@ -80,7 +80,7 @@ export function ReservationDetail({ item, now, timezone, headerAction }: Props) 
     <Icon name={name} color={color} />
   );
 
-  const link = (scheme: "tel" | "mailto", value: string, name: IconName, textStyle: object) => {
+  const link = (scheme: "tel" | "mailto", value: string, name: IconName, textStyle: TextStyle) => {
     const href = `${scheme}:${value}`;
     // react-native-web renders `href` as an anchor; native has no `href`, `onPress` opens it.
     const webLink = { href } as unknown as ViewProps;

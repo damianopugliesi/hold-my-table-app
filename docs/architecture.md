@@ -297,7 +297,15 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
 - Shared components (design review, section 6): `StatusChip`, `SegmentedControl`, `Chip`,
   `ReservationRow`, `KpiTile`, `BottomSheet`/`Dialog`, `SettingsRow`, `RequestCard`,
   `CounterCard`, and the state components `LoadingState`, `ErrorState`, `EmptyState`,
-  `OfflineBanner`, `ReadOnlyNotice`.
+  `OfflineBanner`, `ReadOnlyNotice` (uses `Icon`).
+- Setup building blocks (chapter 03): `FormSheet` (`title`, `onClose`, `actions`; mounted only
+  while open; bottom sheet below 1024 px, centred dialog from 1024 px, testIDs `form-sheet`,
+  `form-sheet-bottom|dialog`, `form-sheet-scrim`; web: `role=dialog`, `aria-modal`, Esc closes,
+  focus moves in and returns to the opener); `SegmentedControl` (`label`, `options`, `value`,
+  `onChange`, `disabled`; radiogroup, arrow keys on web, 44 pt targets).
+- `useRole()` (`src/features/auth/useRole.ts`): `{ role, canEdit, isLoading }`. One membership in
+  `GET /me`: its role; several: the one matching `GET /restaurant` (`['restaurant']`, requested
+  only then). `canEdit` is true only for OWNER; unknown, loading or failed means false.
 
 ## Infrastructure
 

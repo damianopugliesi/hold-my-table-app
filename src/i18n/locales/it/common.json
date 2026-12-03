@@ -22,5 +22,32 @@
   "launch": {
     "appName": "Hold My Table",
     "label": "Avvio dell'app in corso"
+  },
+  "sheet": {
+    "close": "Chiudi"
+  },
+  "errors": {
+    "CONCURRENT_MODIFICATION": "Qualcun altro ha modificato questi dati. Ricarica e riprova.",
+    "FORBIDDEN": "Non hai i permessi per questa operazione.",
+    "NOT_FOUND": "L'elemento non esiste più.",
+    "generic": "Qualcosa è andato storto. Riprova."
+  },
+  "weekdays": {
+    "1": "Lunedì",
+    "2": "Martedì",
+    "3": "Mercoledì",
+    "4": "Giovedì",
+    "5": "Venerdì",
+    "6": "Sabato",
+    "7": "Domenica"
+  },
+  "weekdaysShort": {
+    "1": "Lun",
+    "2": "Mar",
+    "3": "Mer",
+    "4": "Gio",
+    "5": "Ven",
+    "6": "Sab",
+    "7": "Dom"
   }
 }

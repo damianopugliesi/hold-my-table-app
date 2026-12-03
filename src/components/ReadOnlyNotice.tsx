@@ -1,7 +1,7 @@
-import { MaterialIcons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { Icon } from '@/components/Icon';
 import { i18n } from '@/i18n';
 import { useTheme } from '@/theme';
 
@@ -24,13 +24,7 @@ export function ReadOnlyNotice() {
 
   return (
     <View style={styles.root}>
-      <MaterialIcons
-        name="lock"
-        size={sizes.iconSm}
-        color={colors.onSecondaryContainer}
-        accessibilityElementsHidden
-        importantForAccessibility="no"
-      />
+      <Icon name="lock" size={sizes.iconSm} color={colors.onSecondaryContainer} />
       <Text style={styles.text}>{t('state.readOnly')}</Text>
     </View>
   );

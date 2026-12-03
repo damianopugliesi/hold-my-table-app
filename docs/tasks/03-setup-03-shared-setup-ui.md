@@ -2,7 +2,7 @@
 
 - Chapter: 03-setup
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done
 - Design: edit sheets of `stitch_design/sala_mobile_*` ("Modifica tavolo") and
   `impostazioni_orari_mobile_*` ("Modifica turno"), their desktop dialogs; segmented controls
   "Automatica / Manuale" (`impostazioni_regole_*`) and "Slot liberi / Orari fissi"

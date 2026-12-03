@@ -16,17 +16,27 @@
  *    internal note.
  *  - A field that is absent (null / empty phone, e-mail, notes, no tables) renders nothing: no
  *    text, no link, no empty row.
- *  - An empty `testID="reservation-detail-actions"` slot (task 05 fills it).
+ *  - `testID="reservation-detail-actions"` holds `ReservationActions` (task 05): the buttons of
+ *    `availableActions(item.status)`, nothing for a status without actions.
+ *  - An always-mounted polite live region `testID="reservation-status"`
+ *    (`accessibilityLiveRegion="polite"`), empty until an action succeeds, then the text
+ *    `reservations:actions.<action>.done` of the last successful action (one press or through the
+ *    confirmation). It lives in `reservation-detail`, outside the actions slot.
  *  - i18n keys read here: reservations:status.*, reservations:late, reservations:source.*,
  *    reservations:detail.* (labels; tests never read their copy).
  */
-import { fireEvent, screen, within } from "@testing-library/react-native";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { Linking } from "react-native";
 
 import { i18n } from "@/i18n";
 import { formatDate } from "@/i18n/format";
+import { problem } from "@/test/problem";
 import { renderRoutesWithSession } from "@/test/renderRoutes";
-import { type ReservationItem, reservationItem } from "@/test/reservationHandlers";
+import {
+  type ReservationItem,
+  mockReservationAction,
+  reservationItem,
+} from "@/test/reservationHandlers";
 import { counterTableFixture, mockSetupApi, tableFixture } from "@/test/setupHandlers";
 import { setWidth } from "@/test/viewport";
 
@@ -152,10 +162,78 @@ describe("ReservationDetail fields (AC 3)", () => {
     expect(open).toHaveBeenLastCalledWith("mailto:mario@example.test");
   });
 
-  it("has an empty actions slot for task 05", async () => {
-    const { root } = await renderDetail(full());
+  it("fills the actions slot with the buttons of the status (task 05)", async () => {
+    const { root } = await renderDetail(full({ status: "CONFIRMED" }));
     const slot = within(root).getByTestId("reservation-detail-actions");
-    expect(slot).toBeEmptyElement();
+    for (const action of ["seat", "no-show", "cancel"] as const) {
+      expect(
+        within(slot).getByRole("button", { name: t(`reservations:actions.${action}.label`) }),
+      ).toBeOnTheScreen();
+    }
+    expect(within(slot).getAllByRole("button")).toHaveLength(3);
+  });
+
+  it("leaves the actions slot empty for a status without actions", async () => {
+    const { root } = await renderDetail(full({ status: "COMPLETED" }));
+    expect(within(root).getByTestId("reservation-detail-actions")).toBeEmptyElement();
+  });
+});
+
+describe("ReservationDetail live region (task 05 AC 6)", () => {
+  const region = () => screen.getByTestId("reservation-status");
+  const press = async (root: ReturnType<typeof within>, action: string) =>
+    fireEvent.press(root.getByRole("button", { name: t(`reservations:actions.${action}.label`) }));
+
+  it("is a polite live region, mounted and empty before any action", async () => {
+    await renderDetail(full());
+    expect(region().props.accessibilityLiveRegion).toBe("polite");
+    expect(region()).toBeEmptyElement();
+  });
+
+  it("is mounted for a status without actions too", async () => {
+    await renderDetail(full({ status: "COMPLETED" }));
+    expect(region().props.accessibilityLiveRegion).toBe("polite");
+    expect(region()).toBeEmptyElement();
+  });
+
+  it("announces the result of a one-press action in the same region", async () => {
+    mockReservationAction();
+    const { root } = await renderDetail(full({ status: "CONFIRMED" }));
+    const before = region();
+    await press(within(root), "seat");
+    await waitFor(() =>
+      expect(region()).toHaveTextContent(t("reservations:actions.seat.done"), { exact: false }),
+    );
+    expect(region().props.accessibilityLiveRegion).toBe("polite");
+    expect(region()).toBe(before);
+  });
+
+  it("announces the result of an action confirmed in the sheet once the sheet is closed", async () => {
+    mockReservationAction();
+    const { root } = await renderDetail(full({ status: "PENDING" }));
+    await press(within(root), "confirm");
+    const sheet = await screen.findByTestId("form-sheet");
+    await fireEvent.press(
+      within(sheet).getByRole("button", { name: t("reservations:actions.confirm.confirm") }),
+    );
+    await waitFor(() => expect(screen.queryByTestId("form-sheet")).toBeNull());
+    expect(region()).toHaveTextContent(t("reservations:actions.confirm.done"), { exact: false });
+  });
+
+  it("announces nothing when the action fails or the confirmation is dismissed", async () => {
+    mockReservationAction(() => problem(500, "INTERNAL_ERROR"));
+    const { root } = await renderDetail(full({ status: "CONFIRMED" }));
+    await press(within(root), "seat");
+    await screen.findByTestId("reservation-form-error");
+    expect(region()).toBeEmptyElement();
+
+    await press(within(root), "cancel");
+    const sheet = await screen.findByTestId("form-sheet");
+    await fireEvent.press(
+      within(sheet).getByRole("button", { name: t("reservations:actionForm.cancel") }),
+    );
+    await waitFor(() => expect(screen.queryByTestId("form-sheet")).toBeNull());
+    expect(region()).toBeEmptyElement();
   });
 });
 

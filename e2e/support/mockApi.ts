@@ -71,6 +71,19 @@
  *  - `GET /restaurant` (task 04-04, the time zone of the detail on a direct load): 200
  *    `ManagerRestaurantResponse` (`name` `MOCK_RESTAURANT_NAME`, `timezone` = `dashboard.timezone`,
  *    default `Europe/Rome`). Counted in `restaurantCalls`. Needs a Bearer token.
+ *  - `POST /reservations/{id}/{action}` (task 04-05, the actions of the detail): applies the
+ *    `applyReservationAction` table of the contract to the mock items (`confirm` PENDING ->
+ *    CONFIRMED, `reject` PENDING -> REJECTED, `seat` CONFIRMED or NO_SHOW -> SEATED, `unseat`
+ *    SEATED -> CONFIRMED, `complete` SEATED -> COMPLETED, `no-show` CONFIRMED -> NO_SHOW, `cancel`
+ *    PENDING or CONFIRMED -> CANCELLED_BY_RESTAURANT) and answers 200 with the item (`version`
+ *    + 1). The new status is kept: later `GET /dashboard/today` and `GET /reservations?q=` serve
+ *    it (the counters `pending` and `seated` that a shift does not give explicitly are derived
+ *    from the current statuses; explicit ones are moved by the same difference). A forbidden
+ *    transition is `409 INVALID_STATE_TRANSITION` and changes nothing; an unknown id or action is
+ *    `404 NOT_FOUND`; a `reason` over 500 characters is `400 VALIDATION_ERROR` with
+ *    `errors: [{ field: 'reason', message }]`. Needs a Bearer token. EVERY request (accepted or
+ *    refused, whatever the answer) is recorded in `reservationActionCalls` as `{ id, action, body }`
+ *    (`body` undefined when there is none), so a test can check what the app sent.
  *  - `GET /areas` and `GET /tables` serve the option `floor` (`{ areas, tables }`) in addition to the
  *    areas created with `POST /areas`; default `[]`, so existing specs are unchanged. `MOCK_AREA`
  *    ("Sala") and `MOCK_TABLE` ("T1", the table of `mockReservation`) are ready-made entries:
@@ -120,6 +133,24 @@ export type MockReservation = {
   guestNotes: string | null;
   internalNotes: string | null;
   version: number;
+};
+
+/** One call recorded by `POST /reservations/{id}/{action}`. */
+export type MockActionCall = {
+  id: string;
+  action: string;
+  body: { reason?: string | null; notifyGuest?: boolean | null } | undefined;
+};
+
+/** `applyReservationAction` of the contract: action -> statuses it may start from, status it leads to. */
+const ACTION_TABLE: Record<string, { from: string[]; to: string }> = {
+  confirm: { from: ["PENDING"], to: "CONFIRMED" },
+  reject: { from: ["PENDING"], to: "REJECTED" },
+  seat: { from: ["CONFIRMED", "NO_SHOW"], to: "SEATED" },
+  unseat: { from: ["SEATED"], to: "CONFIRMED" },
+  complete: { from: ["SEATED"], to: "COMPLETED" },
+  "no-show": { from: ["CONFIRMED"], to: "NO_SHOW" },
+  cancel: { from: ["PENDING", "CONFIRMED"], to: "CANCELLED_BY_RESTAURANT" },
 };
 
 /** A dashboard shift; the four counters default to what `items` add up to. */
@@ -243,6 +274,8 @@ export type MockApi = {
   readonly reservationSearchQueries: readonly string[];
   /** GET /restaurant calls answered 200. */
   readonly restaurantCalls: number;
+  /** Every POST /reservations/{id}/{action} received, in order, refused ones included. */
+  readonly reservationActionCalls: readonly MockActionCall[];
   /** JSON bodies of every accepted POST /auth/register (201). */
   readonly registerBodies: readonly Record<string, unknown>[];
   /** JSON bodies of every POST /auth/verify-email/resend. */
@@ -335,6 +368,14 @@ export async function installMockApi(
   let dashboardCalls = 0;
   let restaurantCalls = 0;
   const reservationSearchQueries: string[] = [];
+  const reservationActionCalls: MockActionCall[] = [];
+  // Items changed by an action, by id: the dashboard and the search serve these over the options.
+  const changed = new Map<string, MockReservation>();
+  const current = (item: MockReservation) => changed.get(item.id) ?? item;
+  const allItems = () => [
+    ...(options.dashboard?.shifts ?? []).flatMap((shift) => shift.items),
+    ...(options.reservations ?? []),
+  ];
   let shiftCreateCalls = 0;
   const shifts: Record<string, unknown>[] = [];
   const areas: Record<string, unknown>[] = [];
@@ -584,6 +625,8 @@ export async function installMockApi(
         return;
       }
       dashboardCalls += 1;
+      const count = (items: MockReservation[], status: string) =>
+        items.filter((item) => item.status === status).length;
       const shifts = (
         options.dashboard?.shifts ?? [
           {
@@ -594,14 +637,21 @@ export async function installMockApi(
             items: [],
           },
         ]
-      ).map((shift) => ({
-        areaId: null,
-        reservations: shift.items.length,
-        covers: shift.items.reduce((sum, item) => sum + item.partySize, 0),
-        pending: shift.items.filter((item) => item.status === "PENDING").length,
-        seated: shift.items.filter((item) => item.status === "SEATED").length,
-        ...shift,
-      }));
+      ).map((shift) => {
+        const items = shift.items.map(current);
+        // Explicit counters move by the difference the actions made; derived ones follow the items.
+        const pending = count(items, "PENDING") - count(shift.items, "PENDING");
+        const seated = count(items, "SEATED") - count(shift.items, "SEATED");
+        return {
+          areaId: null,
+          reservations: items.length,
+          covers: items.reduce((sum, item) => sum + item.partySize, 0),
+          ...shift,
+          pending: (shift.pending ?? count(shift.items, "PENDING")) + pending,
+          seated: (shift.seated ?? count(shift.items, "SEATED")) + seated,
+          items,
+        };
+      });
       await route.fulfill({
         status: 200,
         headers: { ...CORS_HEADERS, "content-type": "application/json" },
@@ -624,8 +674,9 @@ export async function installMockApi(
       const q = url.searchParams.get("q") ?? "";
       reservationSearchQueries.push(q);
       const needle = q.toLowerCase();
-      const pool =
-        options.reservations ?? (options.dashboard?.shifts ?? []).flatMap((shift) => shift.items);
+      const pool = (
+        options.reservations ?? (options.dashboard?.shifts ?? []).flatMap((shift) => shift.items)
+      ).map(current);
       const items = pool.filter((item) =>
         [item.code, item.guest.fullName, item.guest.email, item.guest.phone].some((field) =>
           field.toLowerCase().includes(needle),
@@ -667,6 +718,53 @@ export async function installMockApi(
           publishedAt: null,
           version: 1,
         }),
+      });
+      return;
+    }
+
+    const actionMatch = /^\/api\/v1\/manager\/reservations\/([^/]+)\/([^/]+)$/.exec(path);
+    if (method === "POST" && actionMatch) {
+      const [, id, action] = actionMatch;
+      if (!(headers.authorization ?? "").startsWith("Bearer ")) {
+        violations.push("POST /reservations/{id}/{action} without a Bearer token");
+        await route.fulfill(problem(401, "UNAUTHORIZED"));
+        return;
+      }
+      const text = request.postData();
+      const body = text ? (JSON.parse(text) as MockActionCall["body"]) : undefined;
+      reservationActionCalls.push({ id, action, body });
+      const rule = ACTION_TABLE[action];
+      const found = allItems().find((item) => item.id === id);
+      if (!rule || !found) {
+        await route.fulfill(problem(404, "NOT_FOUND"));
+        return;
+      }
+      if ((body?.reason ?? "").length > 500) {
+        await route.fulfill({
+          status: 400,
+          headers: { ...CORS_HEADERS, "content-type": "application/problem+json" },
+          body: JSON.stringify({
+            type: "about:blank",
+            title: "VALIDATION_ERROR",
+            status: 400,
+            code: "VALIDATION_ERROR",
+            traceId: "mock-validation_error",
+            errors: [{ field: "reason", message: "reason must be at most 500 characters" }],
+          }),
+        });
+        return;
+      }
+      const item = current(found);
+      if (!rule.from.includes(item.status)) {
+        await route.fulfill(problem(409, "INVALID_STATE_TRANSITION"));
+        return;
+      }
+      const next = { ...item, status: rule.to, version: item.version + 1 };
+      changed.set(id, next);
+      await route.fulfill({
+        status: 200,
+        headers: { ...CORS_HEADERS, "content-type": "application/json" },
+        body: JSON.stringify(next),
       });
       return;
     }
@@ -879,6 +977,7 @@ export async function installMockApi(
       return restaurantCalls;
     },
     reservationSearchQueries,
+    reservationActionCalls,
     issuedAccessTokens,
     registerBodies,
     resendBodies,

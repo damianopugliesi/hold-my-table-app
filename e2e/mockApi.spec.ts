@@ -411,3 +411,237 @@ test.describe("GET and POST /shifts (task 04-08)", () => {
     expect(api.shiftCreateCalls).toBe(2);
   });
 });
+
+test.describe("POST /reservations/{id}/{action} (task 04-05)", () => {
+  type Page = import("@playwright/test").Page;
+  const send = (page: Page, id: string, action: string, body?: Record<string, unknown>) =>
+    page.evaluate(
+      async ({ origin, id, action, body }) => {
+        const response = await fetch(`${origin}/api/v1/manager/reservations/${id}/${action}`, {
+          method: "POST",
+          headers: { Authorization: "Bearer test", "content-type": "application/json" },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        });
+        return {
+          status: response.status,
+          body: (await response.json()) as Record<string, unknown>,
+        };
+      },
+      { origin: API_ORIGIN, id, action, body },
+    );
+  const get = (page: Page, path: string) =>
+    page.evaluate(
+      async ({ origin, path }) => {
+        const response = await fetch(`${origin}/api/v1/manager${path}`, {
+          headers: { Authorization: "Bearer test" },
+        });
+        return (await response.json()) as Record<string, unknown>;
+      },
+      { origin: API_ORIGIN, path },
+    );
+  const pending = mockReservation({
+    id: "eeeeeeee-0000-4000-8000-0000000000a1",
+    status: "PENDING",
+  });
+  const confirmed = mockReservation({
+    id: "eeeeeeee-0000-4000-8000-0000000000a2",
+    code: "ANNA22",
+    status: "CONFIRMED",
+  });
+  const dashboard = {
+    shifts: [
+      { shiftId: null, name: null, start: null, lastSeating: null, items: [pending, confirmed] },
+    ],
+  };
+  const shiftOf = (body: Record<string, unknown>) =>
+    (
+      body.shifts as { pending: number; seated: number; items: { id: string; status: string }[] }[]
+    )[0];
+
+  // [action, id, status it starts from, status it leads to]
+  const allowed: [string, typeof pending, string][] = [
+    ["confirm", pending, "CONFIRMED"],
+    ["reject", pending, "REJECTED"],
+    ["cancel", pending, "CANCELLED_BY_RESTAURANT"],
+    ["seat", confirmed, "SEATED"],
+    ["no-show", confirmed, "NO_SHOW"],
+    ["cancel", confirmed, "CANCELLED_BY_RESTAURANT"],
+  ];
+  for (const [action, item, to] of allowed) {
+    test(`${action} on ${item.status} answers the item as ${to} with version + 1`, async ({
+      page,
+      context,
+    }) => {
+      await installMockApi(context, { signedIn: false, dashboard });
+      await page.goto("/");
+      const { status, body } = await send(page, item.id, action);
+      expect(status).toBe(200);
+      expect(body).toEqual(expect.objectContaining({ id: item.id, status: to, version: 2 }));
+    });
+  }
+
+  test("the chain seat, unseat, seat, complete, and no-show then seat, follow the table", async ({
+    page,
+    context,
+  }) => {
+    await installMockApi(context, { signedIn: false, dashboard });
+    await page.goto("/");
+    const statuses = async (id: string, action: string) =>
+      (await send(page, id, action)).body.status;
+    expect(await statuses(confirmed.id, "seat")).toBe("SEATED");
+    expect(await statuses(confirmed.id, "unseat")).toBe("CONFIRMED");
+    expect(await statuses(confirmed.id, "seat")).toBe("SEATED");
+    expect(await statuses(confirmed.id, "complete")).toBe("COMPLETED");
+    expect(await statuses(pending.id, "confirm")).toBe("CONFIRMED");
+    expect(await statuses(pending.id, "no-show")).toBe("NO_SHOW");
+    expect(await statuses(pending.id, "seat")).toBe("SEATED");
+  });
+
+  test("a forbidden transition is 409 INVALID_STATE_TRANSITION and changes nothing", async ({
+    page,
+    context,
+  }) => {
+    await installMockApi(context, { signedIn: false, dashboard });
+    await page.goto("/");
+    for (const [id, action] of [
+      [pending.id, "seat"],
+      [pending.id, "complete"],
+      [pending.id, "no-show"],
+      [confirmed.id, "confirm"],
+      [confirmed.id, "reject"],
+      [confirmed.id, "unseat"],
+      [confirmed.id, "complete"],
+    ]) {
+      const refused = await send(page, id, action);
+      expect(refused.status, `${action} on ${id}`).toBe(409);
+      expect(refused.body).toEqual(expect.objectContaining({ code: "INVALID_STATE_TRANSITION" }));
+    }
+    const after = shiftOf(await get(page, "/dashboard/today"));
+    expect(after.items.map((i) => i.status)).toEqual(["PENDING", "CONFIRMED"]);
+  });
+
+  test("a terminal status refuses every action", async ({ page, context }) => {
+    await installMockApi(context, { signedIn: false, dashboard });
+    await page.goto("/");
+    expect((await send(page, pending.id, "reject")).status).toBe(200);
+    for (const action of ["confirm", "reject", "seat", "unseat", "complete", "no-show", "cancel"]) {
+      expect((await send(page, pending.id, action)).status, action).toBe(409);
+    }
+  });
+
+  test("an unknown id or action is 404 NOT_FOUND", async ({ page, context }) => {
+    await installMockApi(context, { signedIn: false, dashboard });
+    await page.goto("/");
+    const unknownId = await send(page, "eeeeeeee-0000-4000-8000-0000000000ff", "confirm");
+    expect(unknownId.status).toBe(404);
+    expect(unknownId.body).toEqual(expect.objectContaining({ code: "NOT_FOUND" }));
+    expect((await send(page, pending.id, "teleport")).status).toBe(404);
+  });
+
+  test("a reason over 500 characters is 400 VALIDATION_ERROR on `reason`; 500 is accepted", async ({
+    page,
+    context,
+  }) => {
+    await installMockApi(context, { signedIn: false, dashboard });
+    await page.goto("/");
+    const refused = await send(page, pending.id, "confirm", { reason: "x".repeat(501) });
+    expect(refused.status).toBe(400);
+    expect(refused.body).toEqual(
+      expect.objectContaining({
+        code: "VALIDATION_ERROR",
+        errors: [expect.objectContaining({ field: "reason" })],
+      }),
+    );
+    expect((await send(page, pending.id, "confirm", { reason: "x".repeat(500) })).status).toBe(200);
+  });
+
+  test("the new status is served by the dashboard (counters follow) and by the search", async ({
+    page,
+    context,
+  }) => {
+    await installMockApi(context, { signedIn: false, dashboard });
+    await page.goto("/");
+    const before = shiftOf(await get(page, "/dashboard/today"));
+    expect([before.pending, before.seated]).toEqual([1, 0]);
+
+    await send(page, pending.id, "confirm");
+    await send(page, confirmed.id, "seat");
+    const after = shiftOf(await get(page, "/dashboard/today"));
+    expect(after.items.map((i) => i.status)).toEqual(["CONFIRMED", "SEATED"]);
+    expect([after.pending, after.seated]).toEqual([0, 1]);
+    const found = (await get(page, "/reservations?q=ANNA22")).items as { status: string }[];
+    expect(found.map((i) => i.status)).toEqual(["SEATED"]);
+    // the options themselves are not mutated: a new install starts from the original statuses
+    expect(pending.status).toBe("PENDING");
+    expect(confirmed.status).toBe("CONFIRMED");
+  });
+
+  test("explicit counters of a shift move by the difference the actions make", async ({
+    page,
+    context,
+  }) => {
+    await installMockApi(context, {
+      signedIn: false,
+      dashboard: {
+        shifts: [
+          {
+            shiftId: null,
+            name: null,
+            start: null,
+            lastSeating: null,
+            items: [pending, confirmed],
+            pending: 4,
+            seated: 2,
+          },
+        ],
+      },
+    });
+    await page.goto("/");
+    await send(page, pending.id, "confirm");
+    await send(page, confirmed.id, "seat");
+    const after = shiftOf(await get(page, "/dashboard/today"));
+    expect([after.pending, after.seated]).toEqual([3, 3]);
+  });
+
+  test("records every call with its body, refused ones included, and keeps no body when none", async ({
+    page,
+    context,
+  }) => {
+    const api = await installMockApi(context, { signedIn: false, dashboard });
+    await page.goto("/");
+    await send(page, pending.id, "confirm", { reason: "Tavolo vicino", notifyGuest: false });
+    await send(page, confirmed.id, "confirm"); // 409
+    await send(page, confirmed.id, "seat");
+    expect(api.reservationActionCalls).toEqual([
+      {
+        id: pending.id,
+        action: "confirm",
+        body: { reason: "Tavolo vicino", notifyGuest: false },
+      },
+      { id: confirmed.id, action: "confirm", body: undefined },
+      { id: confirmed.id, action: "seat", body: undefined },
+    ]);
+    expect(api.unhandled).toEqual([]);
+  });
+
+  test("refuses an action without a Bearer token and records the violation", async ({
+    page,
+    context,
+  }) => {
+    const api = await installMockApi(context, { signedIn: false, dashboard });
+    await page.goto("/");
+    const status = await page.evaluate(
+      async ({ origin, id }) =>
+        (
+          await fetch(`${origin}/api/v1/manager/reservations/${id}/confirm`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: "{}",
+          })
+        ).status,
+      { origin: API_ORIGIN, id: pending.id },
+    );
+    expect(status).toBe(401);
+    expect(api.violations).toEqual(["POST /reservations/{id}/{action} without a Bearer token"]);
+  });
+});

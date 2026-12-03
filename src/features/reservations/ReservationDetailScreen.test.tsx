@@ -24,6 +24,11 @@
  *    `data === null` or a 404 -> container `reservation-not-found` with ONE `role="link"` to
  *    Oggi (`/`); other failure -> `ErrorState` (`common:state.error`, trace id, Riprova refetches);
  *    offline -> `OfflineBanner` (`common:state.offline`) above the cached item.
+ *  - Task 04-05 (actions, see the describe blocks at the end): `ReservationDetail` mounts the
+ *    actions; an optimistic status change shows in the chip before the response and in Oggi after
+ *    closing; errors and rollback follow the chapter Error mapping; with the confirmation open on
+ *    the web, Esc closes ONLY the confirmation (the detail's own Esc listener must not close the
+ *    detail), and focus returns to the action button that opened it.
  *  - i18n keys read here: common:sheet.close, common:state.{loading,error,retry,traceId,offline};
  *    reservations:detail.*, reservations:errors.NOT_FOUND (tests never read their copy).
  */
@@ -33,14 +38,18 @@ import { HttpResponse, http } from "msw";
 import { Platform, StyleSheet } from "react-native";
 
 import { i18n } from "@/i18n";
+import { settle } from "@/test/act";
 import { spyOnFocus } from "@/test/focusSpy";
 import { problem } from "@/test/problem";
 import { renderRoutesWithSession } from "@/test/renderRoutes";
 import {
+  ACTION_TARGET_STATUS,
+  type ReservationItem,
   RESERVATION_ID,
   RESERVATION_URLS,
   dashboardBody,
   mockDashboard,
+  mockReservationAction,
   mockReservationSearch,
   reservationItem,
 } from "@/test/reservationHandlers";
@@ -406,6 +415,482 @@ describe("ReservationDetailScreen on the web (AC 2)", () => {
       await pressEscape();
       await screen.findByTestId("today-screen");
       expect(opener.focus).toHaveBeenCalled();
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Task 04-05: actions in the detail, opened from Oggi (the cache is seeded from the dashboard).
+
+const actionLabel = (action: string) => t(`reservations:actions.${action}.label`);
+const actionConfirm = (action: string) => t(`reservations:actions.${action}.confirm`);
+const statusLabel = (status: string) => t(`reservations:status.${status}`);
+const actionsSlot = () => screen.getByTestId("reservation-detail-actions");
+const actionButton = (action: string) =>
+  within(actionsSlot()).getByRole("button", { name: actionLabel(action) });
+// A confirmation sheet hides the detail behind it from the queries, but it is still mounted.
+const hidden = { includeHiddenElements: true } as const;
+const chip = (status: string) =>
+  within(screen.getByTestId("reservation-detail", hidden)).queryByText(statusLabel(status), hidden);
+const gate = () => {
+  let release: () => void = () => undefined;
+  const promise = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { promise, release };
+};
+const sheet = () => screen.getByTestId("form-sheet");
+
+/** A backend that remembers the status: the dashboard and the search follow the actions. */
+function backend(initial: ReservationItem) {
+  let current = initial;
+  const dashboard = mockDashboard(() => dashboardBody({}, [current]));
+  const search = mockReservationSearch(() => ({ items: [current] }));
+  const apply = (status: ReservationItem["status"]) => {
+    current = { ...current, status };
+    return current;
+  };
+  return { dashboard, search, apply, set: (i: ReservationItem) => (current = i) };
+}
+
+describe("ReservationDetailScreen actions (04-05 AC 1)", () => {
+  it("shows the buttons of the status of the opened reservation", async () => {
+    await openFromToday();
+    expect(within(actionsSlot()).getAllByRole("button")).toHaveLength(3);
+    for (const action of ["seat", "no-show", "cancel"]) {
+      expect(actionButton(action)).toBeOnTheScreen();
+    }
+  });
+
+  it("shows them after a direct load too", async () => {
+    found();
+    await loadDirect();
+    await screen.findByTestId("reservation-detail");
+    expect(within(actionsSlot()).getAllByRole("button")).toHaveLength(3);
+  });
+});
+
+describe("ReservationDetailScreen optimistic update (04-05 AC 3, 6)", () => {
+  it("one-press seat: the chip changes before the response, the live region announces it after", async () => {
+    const be = backend(item);
+    const hold = gate();
+    const calls = mockReservationAction(async ({ action }) => {
+      await hold.promise;
+      return be.apply(ACTION_TARGET_STATUS[action]);
+    });
+    await openFromToday();
+    expect(chip("CONFIRMED")).toBeOnTheScreen();
+
+    await fireEvent.press(actionButton("seat"));
+    await waitFor(() => expect(chip("SEATED")).toBeOnTheScreen());
+    expect(chip("CONFIRMED")).toBeNull();
+    expect(calls).toHaveLength(1);
+    expect(screen.getByTestId("reservation-status")).toBeEmptyElement();
+
+    await act(async () => hold.release());
+    await waitFor(() =>
+      expect(screen.getByTestId("reservation-status")).toHaveTextContent(
+        t("reservations:actions.seat.done"),
+        { exact: false },
+      ),
+    );
+    expect(chip("SEATED")).toBeOnTheScreen();
+    // the buttons follow the new status
+    await waitFor(() => expect(within(actionsSlot()).getAllByRole("button")).toHaveLength(2));
+    expect(actionButton("complete")).toBeOnTheScreen();
+    expect(actionButton("unseat")).toBeOnTheScreen();
+  });
+
+  it("through the confirmation: the chip changes before the response, the sheet closes on success", async () => {
+    const pending = { ...item, status: "PENDING" as const };
+    const be = backend(pending);
+    const hold = gate();
+    const calls = mockReservationAction(async ({ action }) => {
+      await hold.promise;
+      return be.apply(ACTION_TARGET_STATUS[action]);
+    });
+    await openFromToday();
+    expect(chip("PENDING")).toBeOnTheScreen();
+
+    await fireEvent.press(actionButton("confirm"));
+    await screen.findByTestId("form-sheet");
+    await fireEvent.changeText(
+      within(sheet()).getByLabelText(t("reservations:actionForm.reason")),
+      "Benvenuto",
+    );
+    await fireEvent(
+      within(sheet()).getByLabelText(t("reservations:actionForm.notifyGuest")),
+      "valueChange",
+      false,
+    );
+    await fireEvent.press(within(sheet()).getByRole("button", { name: actionConfirm("confirm") }));
+
+    await waitFor(() => expect(chip("CONFIRMED")).toBeOnTheScreen());
+    expect(chip("PENDING")).toBeNull();
+    expect(screen.getByTestId("form-sheet")).toBeOnTheScreen(); // not closed before the answer
+
+    await act(async () => hold.release());
+    await waitFor(() => expect(screen.queryByTestId("form-sheet")).toBeNull());
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ id: item.id, action: "confirm" });
+    expect(calls[0].body).toEqual({ reason: "Benvenuto", notifyGuest: false });
+    expect(chip("CONFIRMED")).toBeOnTheScreen();
+    expect(screen.getByTestId("reservation-status")).toHaveTextContent(
+      t("reservations:actions.confirm.done"),
+      { exact: false },
+    );
+  });
+
+  it("after success the dashboard and the item are fetched again", async () => {
+    const be = backend(item);
+    mockReservationAction(({ action }) => be.apply(ACTION_TARGET_STATUS[action]));
+    await openFromToday();
+    const dashboardBefore = be.dashboard.n;
+    await fireEvent.press(actionButton("seat"));
+    await waitFor(() => expect(be.dashboard.n).toBeGreaterThan(dashboardBefore));
+    await waitFor(() => expect(be.search.calls).toBeGreaterThanOrEqual(1));
+  });
+
+  it("Oggi shows the new status and counters when the detail is closed, no reload", async () => {
+    const be = backend(item);
+    mockReservationAction(({ action }) => be.apply(ACTION_TARGET_STATUS[action]));
+    await openFromToday();
+    await fireEvent.press(actionButton("seat"));
+    await waitFor(() =>
+      expect(screen.getByTestId("reservation-status")).toHaveTextContent(
+        t("reservations:actions.seat.done"),
+        { exact: false },
+      ),
+    );
+    await fireEvent.press(closeButton());
+    const row = await screen.findByTestId(`today-row-${item.id}`);
+    expect(within(row).getByText(statusLabel("SEATED"))).toBeOnTheScreen();
+    expect(within(row).queryByText(statusLabel("CONFIRMED"))).toBeNull();
+    await waitFor(() =>
+      expect(screen.getByTestId("today-kpi-seated")).toHaveTextContent("1", { exact: false }),
+    );
+  });
+
+  it("a PENDING request: the pending counter of Oggi goes down after confirm", async () => {
+    const pending = { ...item, status: "PENDING" as const };
+    const be = backend(pending);
+    mockReservationAction(({ action }) => be.apply(ACTION_TARGET_STATUS[action]));
+    await openFromToday();
+    await fireEvent.press(actionButton("confirm"));
+    await fireEvent.press(
+      within(await screen.findByTestId("form-sheet")).getByRole("button", {
+        name: actionConfirm("confirm"),
+      }),
+    );
+    await waitFor(() => expect(screen.queryByTestId("form-sheet")).toBeNull());
+    await fireEvent.press(closeButton());
+    const kpi = await screen.findByTestId("today-kpi-pending");
+    await waitFor(() => expect(kpi).toHaveTextContent("0", { exact: false }));
+    expect(
+      within(screen.getByTestId(`today-row-${item.id}`)).getByText(statusLabel("CONFIRMED")),
+    ).toBeOnTheScreen();
+  });
+});
+
+describe("ReservationDetailScreen action errors (04-05 AC 3, Error mapping)", () => {
+  it("409 on a one-press action: rolls back, alert, refetches and follows the refetched status", async () => {
+    const be = backend(item);
+    mockReservationAction(() => {
+      // somebody else seated the guest in the meantime
+      be.set({ ...item, status: "SEATED" });
+      return problem(409, "INVALID_STATE_TRANSITION");
+    });
+    await openFromToday();
+    const dashboardBefore = be.dashboard.n;
+    await fireEvent.press(actionButton("seat"));
+
+    const alert = await screen.findByTestId("reservation-form-error");
+    expect(alert).toHaveTextContent(t("reservations:errors.INVALID_STATE_TRANSITION"), {
+      exact: false,
+    });
+    expect(screen.getByTestId("reservation-status")).toBeEmptyElement();
+    await waitFor(() => expect(be.dashboard.n).toBeGreaterThan(dashboardBefore));
+    await waitFor(() => expect(be.search.calls).toBeGreaterThanOrEqual(1));
+    // the refetched item is SEATED: the chip and the buttons follow it
+    await waitFor(() => expect(chip("SEATED")).toBeOnTheScreen());
+    await waitFor(() => expect(within(actionsSlot()).queryAllByRole("button")).toHaveLength(2));
+    expect(actionButton("complete")).toBeOnTheScreen();
+    expect(within(actionsSlot()).queryByRole("button", { name: actionLabel("seat") })).toBeNull();
+  });
+
+  it("409 when the item did not change: the chip is back on the old status", async () => {
+    backend(item);
+    const hold = gate();
+    mockReservationAction(async () => {
+      await hold.promise;
+      return problem(409, "INVALID_STATE_TRANSITION");
+    });
+    await openFromToday();
+    await fireEvent.press(actionButton("seat"));
+    await waitFor(() => expect(chip("SEATED")).toBeOnTheScreen());
+    await act(async () => hold.release());
+    await screen.findByTestId("reservation-form-error");
+    await waitFor(() => expect(chip("CONFIRMED")).toBeOnTheScreen());
+    expect(chip("SEATED")).toBeNull();
+  });
+
+  it("409 through the confirmation: the alert is in the open sheet, the chip is rolled back", async () => {
+    const pending = { ...item, status: "PENDING" as const };
+    const be = backend(pending);
+    mockReservationAction(() => {
+      be.set({ ...item, status: "REJECTED" });
+      return problem(409, "INVALID_STATE_TRANSITION");
+    });
+    await openFromToday();
+    await fireEvent.press(actionButton("confirm"));
+    await screen.findByTestId("form-sheet");
+    await fireEvent.press(within(sheet()).getByRole("button", { name: actionConfirm("confirm") }));
+    const alert = await within(sheet()).findByTestId("reservation-form-error");
+    expect(alert).toHaveTextContent(t("reservations:errors.INVALID_STATE_TRANSITION"), {
+      exact: false,
+    });
+    expect(screen.getByTestId("form-sheet")).toBeOnTheScreen();
+    expect(chip("CONFIRMED")).toBeNull();
+    await waitFor(() => expect(be.search.calls).toBeGreaterThanOrEqual(1));
+  });
+
+  it("404 on the action: the detail shows its not-found state and the sheet is gone", async () => {
+    backend(item);
+    mockReservationSearch(() => ({ items: [] }));
+    mockReservationAction(() => problem(404, "NOT_FOUND"));
+    await openFromToday();
+    await fireEvent.press(actionButton("cancel"));
+    await screen.findByTestId("form-sheet");
+    await fireEvent.press(within(sheet()).getByRole("button", { name: actionConfirm("cancel") }));
+    expect(await screen.findByTestId("reservation-not-found")).toBeOnTheScreen();
+    expect(screen.queryByTestId("form-sheet")).toBeNull();
+    expect(screen.queryByTestId("reservation-detail")).toBeNull();
+    expect(within(screen.getByTestId("reservation-not-found")).getByRole("link")).toBeOnTheScreen();
+  });
+
+  it("404 on a one-press action: the same not-found state", async () => {
+    backend(item);
+    mockReservationSearch(() => ({ items: [] }));
+    mockReservationAction(() => problem(404, "NOT_FOUND"));
+    await openFromToday();
+    await fireEvent.press(actionButton("seat"));
+    expect(await screen.findByTestId("reservation-not-found")).toBeOnTheScreen();
+  });
+
+  it("400 on `reason` through the confirmation: the field is invalid, the chip is rolled back", async () => {
+    backend(item);
+    mockReservationAction(() =>
+      problem(400, "VALIDATION_ERROR", { errors: [{ field: "reason", message: "Too long" }] }),
+    );
+    await openFromToday();
+    await fireEvent.press(actionButton("cancel"));
+    await screen.findByTestId("form-sheet");
+    await fireEvent.changeText(
+      within(sheet()).getByLabelText(t("reservations:actionForm.reason")),
+      "Motivo",
+    );
+    await fireEvent.press(within(sheet()).getByRole("button", { name: actionConfirm("cancel") }));
+    expect(await within(sheet()).findByText("Too long")).toBeOnTheScreen();
+    expect(
+      within(sheet()).getByLabelText(t("reservations:actionForm.reason")).props["aria-invalid"],
+    ).toBe(true);
+    await waitFor(() => expect(chip("CONFIRMED")).toBeOnTheScreen());
+    expect(chip("CANCELLED_BY_RESTAURANT")).toBeNull();
+  });
+
+  it("403: rolls back, shows the common message and fetches /me again", async () => {
+    backend(item);
+    mockReservationAction(() => problem(403, "FORBIDDEN"));
+    const { client, meCalls } = await openFromToday();
+    // `['me']` is not observed here: seed it, then it is either refetched or marked invalidated.
+    client.setQueryData(["me"], { seeded: true });
+    const before = meCalls.n;
+    await fireEvent.press(actionButton("seat"));
+    const alert = await screen.findByTestId("reservation-form-error");
+    expect(alert).toHaveTextContent(t("common:errors.FORBIDDEN"), { exact: false });
+    await waitFor(() =>
+      expect(client.getQueryState(["me"])?.isInvalidated === true || meCalls.n > before).toBe(true),
+    );
+    await waitFor(() => expect(chip("CONFIRMED")).toBeOnTheScreen());
+  });
+
+  it("5xx: rolls back and shows the alert with the trace id", async () => {
+    backend(item);
+    mockReservationAction(() => problem(500, "INTERNAL_ERROR"));
+    await openFromToday();
+    await fireEvent.press(actionButton("seat"));
+    const alert = await screen.findByTestId("reservation-form-error");
+    expect(alert).toHaveTextContent("t-1", { exact: false });
+    await waitFor(() => expect(chip("CONFIRMED")).toBeOnTheScreen());
+    expect(chip("SEATED")).toBeNull();
+    expect(screen.getByTestId("reservation-detail")).toBeOnTheScreen();
+  });
+
+  it("a network error: rolls back and shows the offline banner, the detail stays", async () => {
+    backend(item);
+    mockReservationAction(() => HttpResponse.error());
+    await openFromToday();
+    await fireEvent.press(actionButton("seat"));
+    expect((await screen.findAllByText(t("common:state.offline"))).length).toBeGreaterThanOrEqual(
+      1,
+    );
+    await waitFor(() => expect(chip("CONFIRMED")).toBeOnTheScreen());
+    expect(chip("SEATED")).toBeNull();
+    expect(screen.getByTestId("reservation-detail")).toBeOnTheScreen();
+    expect(screen.queryByTestId("reservation-not-found")).toBeNull();
+  });
+
+  it("after a failure the same action can be pressed again and succeeds", async () => {
+    const be = backend(item);
+    const calls = mockReservationAction((_c, n) =>
+      n === 1 ? problem(500, "INTERNAL_ERROR") : be.apply("SEATED"),
+    );
+    await openFromToday();
+    await fireEvent.press(actionButton("seat"));
+    await screen.findByTestId("reservation-form-error");
+    await fireEvent.press(actionButton("seat"));
+    await waitFor(() =>
+      expect(screen.getByTestId("reservation-status")).toHaveTextContent(
+        t("reservations:actions.seat.done"),
+        { exact: false },
+      ),
+    );
+    expect(calls).toHaveLength(2);
+  });
+});
+
+describe("ReservationDetailScreen offline and double press (04-05 AC 4, 5)", () => {
+  it("offline: every action is disabled, the banner and the reason are shown, nothing is sent", async () => {
+    backend(item);
+    const calls = mockReservationAction();
+    await openFromToday();
+    await act(async () => onlineManager.setOnline(false));
+    expect(await screen.findAllByText(t("common:state.offline"))).not.toHaveLength(0);
+    for (const action of ["seat", "no-show", "cancel"]) {
+      expect(actionButton(action).props.accessibilityState).toMatchObject({ disabled: true });
+    }
+    expect(within(actionsSlot()).getByText(t("reservations:actions.offline"))).toBeOnTheScreen();
+    await fireEvent.press(actionButton("seat"));
+    await fireEvent.press(actionButton("cancel"));
+    await settle(20);
+    expect(calls).toHaveLength(0);
+    expect(screen.queryByTestId("form-sheet")).toBeNull();
+
+    await act(async () => onlineManager.setOnline(true));
+    await waitFor(() =>
+      expect(actionButton("seat").props.accessibilityState).not.toMatchObject({ disabled: true }),
+    );
+  });
+
+  it("a double press on a one-press action sends one request and disables the buttons meanwhile", async () => {
+    const be = backend(item);
+    const hold = gate();
+    const calls = mockReservationAction(async () => {
+      await hold.promise;
+      return be.apply("SEATED");
+    });
+    await openFromToday();
+    await fireEvent.press(actionButton("seat"));
+    await waitFor(() =>
+      expect(actionButton("seat").props.accessibilityState).toMatchObject({ disabled: true }),
+    );
+    expect(actionButton("cancel").props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.press(actionButton("seat"));
+    await fireEvent.press(actionButton("cancel"));
+    await act(async () => hold.release());
+    await waitFor(() =>
+      expect(screen.getByTestId("reservation-status")).toHaveTextContent(
+        t("reservations:actions.seat.done"),
+        { exact: false },
+      ),
+    );
+    await settle(20);
+    expect(calls).toHaveLength(1);
+    expect(screen.queryByTestId("form-sheet")).toBeNull();
+  });
+});
+
+describe("ReservationDetailScreen confirmation on the web (04-05 AC 7)", () => {
+  let doc: EventTarget & { activeElement: { focus: jest.Mock } | null };
+
+  beforeEach(() => {
+    jest.replaceProperty(Platform, "OS", "web");
+    doc = Object.assign(new EventTarget(), { activeElement: { focus: jest.fn() } });
+    globals.document = doc;
+    globals.window = doc;
+  });
+  afterEach(async () => {
+    await screen.unmount();
+    delete globals.document;
+    delete globals.window;
+  });
+
+  const pressEscape = () =>
+    act(async () => {
+      doc.dispatchEvent(Object.assign(new Event("keydown"), { key: "Escape" }));
+    });
+
+  describe.each([375, 1280])("at %i px", (width) => {
+    beforeEach(async () => {
+      await setWidth(width);
+    });
+
+    it("the confirmation is a named dialog; Esc closes it only, the detail stays", async () => {
+      const calls = mockReservationAction();
+      await openFromToday();
+      await fireEvent.press(actionButton("cancel"));
+      const title = t("reservations:actions.cancel.title");
+      const dialog = await screen.findByRole("dialog", { name: title });
+      expect(dialog).toBeOnTheScreen();
+      const props = dialog.props as Record<string, unknown>;
+      expect(props["aria-modal"] === true || props.accessibilityViewIsModal === true).toBe(true);
+
+      await pressEscape();
+      await waitFor(() => expect(screen.queryByTestId("form-sheet")).toBeNull());
+      expect(screen.getByTestId("reservation-detail")).toBeOnTheScreen();
+      expect(screen.queryByTestId("today-screen")).toBeNull();
+      expect(actionButton("cancel")).toBeOnTheScreen();
+      await settle(20);
+      expect(calls).toHaveLength(0);
+    });
+
+    it("focus returns to the element that opened the confirmation, the detail's opener is untouched", async () => {
+      await openFromToday();
+      const detailOpener = doc.activeElement;
+      const trigger = { focus: jest.fn() };
+      doc.activeElement = trigger; // the action button has the focus when it is pressed
+      await fireEvent.press(actionButton("cancel"));
+      await screen.findByTestId("form-sheet");
+      expect(trigger.focus).not.toHaveBeenCalled();
+
+      doc.activeElement = { focus: jest.fn() }; // the focus moved into the sheet
+      await pressEscape();
+      await waitFor(() => expect(screen.queryByTestId("form-sheet")).toBeNull());
+      expect(trigger.focus).toHaveBeenCalled();
+      expect(detailOpener?.focus).not.toHaveBeenCalled();
+    });
+
+    it("a second Esc, with no confirmation open, closes the detail", async () => {
+      await openFromToday();
+      await fireEvent.press(actionButton("cancel"));
+      await screen.findByTestId("form-sheet");
+      await pressEscape();
+      await waitFor(() => expect(screen.queryByTestId("form-sheet")).toBeNull());
+      await pressEscape();
+      expect(await screen.findByTestId("today-screen")).toBeOnTheScreen();
+    });
+
+    it("Esc after a failed confirmation also closes only the confirmation", async () => {
+      mockReservationAction(() => problem(500, "INTERNAL_ERROR"));
+      await openFromToday();
+      await fireEvent.press(actionButton("cancel"));
+      await screen.findByTestId("form-sheet");
+      await fireEvent.press(within(sheet()).getByRole("button", { name: actionConfirm("cancel") }));
+      await within(sheet()).findByTestId("reservation-form-error");
+      await pressEscape();
+      await waitFor(() => expect(screen.queryByTestId("form-sheet")).toBeNull());
+      expect(screen.getByTestId("reservation-detail")).toBeOnTheScreen();
+      await waitFor(() => expect(chip("CONFIRMED")).toBeOnTheScreen());
     });
   });
 });

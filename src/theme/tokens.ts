@@ -272,6 +272,7 @@ export const sizes = {
   sidebarWidth: 240,
   compactContentMaxWidth: 600,
   contentMaxWidth: 960,
+  detailPanelWidth: 420,
 };
 
 export const radii = {

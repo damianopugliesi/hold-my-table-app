@@ -1,4 +1,27 @@
 {
-  "new": { "title": "New reservation" },
-  "detail": { "title": "Reservation details" }
+  "new": {
+    "title": "New reservation"
+  },
+  "detail": {
+    "title": "Reservation details"
+  },
+  "status": {
+    "PENDING": "Pending",
+    "AWAITING_CARD": "Awaiting card",
+    "CONFIRMED": "Confirmed",
+    "SEATED": "Seated",
+    "COMPLETED": "Completed",
+    "NO_SHOW": "No-show",
+    "CANCELLED_BY_GUEST": "Cancelled",
+    "CANCELLED_BY_RESTAURANT": "Cancelled",
+    "REJECTED": "Rejected",
+    "EXPIRED": "Expired"
+  },
+  "late": "Late",
+  "source": {
+    "WIDGET": "Widget",
+    "HOSTED_PAGE": "Booking page",
+    "API": "API",
+    "MANAGER": "Entered by the restaurant"
+  }
 }

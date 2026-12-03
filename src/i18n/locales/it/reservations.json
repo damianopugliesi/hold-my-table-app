@@ -1,4 +1,27 @@
 {
-  "new": { "title": "Nuova prenotazione" },
-  "detail": { "title": "Dettaglio prenotazione" }
+  "new": {
+    "title": "Nuova prenotazione"
+  },
+  "detail": {
+    "title": "Dettaglio prenotazione"
+  },
+  "status": {
+    "PENDING": "In attesa",
+    "AWAITING_CARD": "In attesa carta",
+    "CONFIRMED": "Confermata",
+    "SEATED": "Arrivato",
+    "COMPLETED": "Completata",
+    "NO_SHOW": "No-show",
+    "CANCELLED_BY_GUEST": "Cancellata",
+    "CANCELLED_BY_RESTAURANT": "Cancellata",
+    "REJECTED": "Rifiutata",
+    "EXPIRED": "Scaduta"
+  },
+  "late": "In ritardo",
+  "source": {
+    "WIDGET": "Widget",
+    "HOSTED_PAGE": "Pagina di prenotazione",
+    "API": "API",
+    "MANAGER": "Inserita dal ristorante"
+  }
 }

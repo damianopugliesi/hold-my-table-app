@@ -126,3 +126,58 @@ who relays the PR draft to the user and runs the retrospective.
   - The session attribution line that cloud sessions normally add after the 🤖 line was not
     added: the task asked to end with the 🤖 line.
 - ADR 008: one code span split across lines reworded (Prettier markdown check, below).
+
+### Final status
+
+- Steps 3–7 done. Only docs changed: `docs/architecture.md`, `docs/adr/004…010`,
+  `docs/progress.md`, `CHANGELOG.md`, `docs/chapters/03-setup-pr.md`, this log. No
+  application code, tests, config or `src/api/` touched; no PR opened, nothing merged.
+- Checks (`npm ci` in the container):
+  - `npm run lint`: 0 errors, the 2 pre-existing `import/no-named-as-default` warnings
+    (`i18n`); `format:check` clean.
+  - `npx prettier --check <touched docs>`: "All matched files use Prettier code style", but
+    `.prettierignore` lists `*.md` and `docs/`, so the files were skipped, not checked.
+    Run once more with `--ignore-path /dev/null` on the new files: ADR 007–010 and the PR
+    draft pass (after the ADR 008 fix). `CHANGELOG.md` would gain blank lines after the
+    "Added" / "Changed" / "Fixed" labels: left as is, to keep the style of the earlier
+    entries. `architecture.md` and `progress.md` were never Prettier-formatted (ignored).
+  - Typecheck, Jest and Playwright not rerun: no code changed since `ee8416e`, where the
+    03-13 lead and reviewer ran them green.
+- Commits on `chapter/03-setup` after `ee8416e` (all pushed):
+  - `3873854` docs: architecture at the end of chapter 03
+  - `27d7c46` docs: ADRs 007 to 010 from chapter 03, ADR 004 consequences
+  - `0add8be` docs: chapter 03 summary in progress
+  - `b99235b` docs: changelog entry for chapter 03
+  - `08adc01` docs: chapter 03 PR description draft
+  - this commit: docs: final close cloud log entry
+
+## Open items for the local lead
+
+- Relay `docs/chapters/03-setup-pr.md` to the user; the user opens the PR. Then CI green on
+  the PR (chapter definition of done).
+- BD-02 needs the user's decision (backend follows the contract, or contract and the area
+  delete confirmation change); it decides whether A-7 is an app change in chapter 04.
+- QA area 13 (backend logs) is still pending on the user's machine; update the QA report and
+  the progress line when done.
+- Check the chapter progress line: rejection counts for 09–12 (none recorded), and whether
+  the local QA recheck also covered dark 375 / light 1280 (the QA report says not shot).
+- Decide whether Prettier and the style-literal lint rules deserve their own ADR (skipped
+  here, see step 4).
+- Optional: a device run of the `Modal` sheet in Expo Go before native work starts (ADR 007).
+
+## Retrospective input
+
+- `.prettierignore` excludes all markdown and `docs/`: the "run prettier --check on the docs"
+  instruction is a no-op. Either drop it from the close-chapter steps or decide to format
+  docs (large one-off diff, tables would be realigned).
+- `architecture.md` had two stale statements written by tasks earlier in the same chapter
+  (`ApiProblemError` "imported from floor/api.ts", `ShiftForm` "plain useState"): the task
+  that changes a fact (03-07 switch to react-hook-form, 03-09/10) did not update the earlier
+  sentence. Reviewer could grep `architecture.md` for the names a task touches.
+- Task 03-11 specified the lint mechanism (`no-restricted-imports`), devops chose
+  `no-restricted-syntax`; fine, but task files should state the behaviour, not the
+  mechanism (same lesson as the 03-13 Playwright message).
+- `architecture.md` "i18n" section holds the shared and setup component descriptions; a
+  "Shared components" section would be easier to find (not moved here: not stale).
+- The progress line format makes chapter summaries very long single lines; a chapter file
+  section or the QA report may be the better home for the debt list.

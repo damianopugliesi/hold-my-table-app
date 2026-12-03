@@ -354,6 +354,17 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
 - Fonts and icons: bundled packages `@expo-google-fonts/{alata,instrument-sans,spline-sans-mono}`,
   `expo-font` and `@expo/vector-icons` (`MaterialIcons`, all 48 icon names used by the design
   exist); loading is done in the root layout (task 01-05).
+- Icons, Material Symbols Outlined (task 03-01, ADR 004 point 4 amended): package
+  `@expo-google-fonts/material-symbols-outlined` (400 Regular, unfilled; only the 976 KB TTF is
+  bundled). The package has no glyph map, so `src/assets/icons/materialSymbolsOutlined.glyphMap.json`
+  (name to code point, generated from the font cmap by
+  `scripts/generate-material-symbols-glyphmap.py`) is committed. The `Icon` wrapper (03-02) builds
+  `createIconSet(glyphMap, 'MaterialSymbolsOutlined', require(<ttf>))` from `@expo/vector-icons`,
+  which loads the font itself on first mount: `app/_layout.tsx` needs no change. Glyph names are
+  snake case (`table_restaurant`, `visibility_off`), not kebab case as in `MaterialIcons`. A Jest
+  test checks that every glyph of the app and the designs is in the map.
+- `scripts/seed-local.sh` (task 03-01): local-only script that creates a published restaurant on
+  the local backend (see `docs/backend-testing.md`); never run in CI.
 - HTTPS only outside local; CSP on the web host (recommended by ADR 001).
 - Backend settings: `CORS_ALLOWED_ORIGINS` and `MANAGER_APP_BASE_URL` set to
   `https://holdmytable.devarchitect.it`.

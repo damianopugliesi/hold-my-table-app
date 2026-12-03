@@ -112,6 +112,19 @@ Not called by this app, but used to create guest bookings that the app must show
 every run and prints the slug and owner credentials at the end. Use it for ready data, but
 also test sign-up from scratch when the feature touches access.
 
+## Seed script (local, devops)
+
+`scripts/seed-local.sh` (needs `bash`, `curl`, `jq`) creates a new owner (unique `@example.test`
+e-mail) and a published restaurant like the first real one: profile data, area "Sala" with 5
+tables, "Bancone" counter (10 seats, max 4 per party), "Aperitivo" with one table, Tuesday to
+Sunday shifts (dinner ROLLING 19:00-22:00 every 15 min on Sala, FIXED omakase 19:00 and 21:15 on
+the counter, aperitivo ROLLING 17:30-18:30 on its area), confirmation mode MANUAL. It reads the
+verification link from Mailpit, runs the preflight first (stops with a message and creates
+nothing if the backend or Mailpit is down; it never starts anything) and prints e-mail, password
+and slug once at the end. Every run is an independent tenant. Run it from the repo root after the
+preflight: `scripts/seed-local.sh`. Override the addresses with `API_BASE` and `MAILPIT_BASE`.
+Never run it in CI or against production.
+
 ## Data isolation
 
 - **Every scenario uses a new tenant** (e-mail and restaurant name with a unique suffix, for

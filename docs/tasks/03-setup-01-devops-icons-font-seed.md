@@ -2,7 +2,7 @@
 
 - Chapter: 03-setup
 - Owner: devops
-- Status: planned
+- Status: done
 - Design: icons of `stitch_design/*` (Material Symbols Outlined, ADR 004 point 4 amended)
 
 ## Goal

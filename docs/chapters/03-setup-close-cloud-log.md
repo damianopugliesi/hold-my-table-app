@@ -96,3 +96,13 @@ who relays the PR draft to the user and runs the retrospective.
   the local lead knows otherwise for 09–12, correct the line.
 - Not added as a separate progress line for this cloud session: the chapter line already
   names the docs written here and this log.
+
+### 2026-12-03, step 6: `CHANGELOG.md`
+
+- The file exists (Keep a Changelog style, one entry per chapter under `[Unreleased]`, groups
+  Added / Changed / Fixed, user-facing wording). Added "Chapter 03: Setup and publish
+  (2026-12-03)" above chapter 02b, same style.
+- Left out on purpose (not user-facing, as in earlier entries): the problem error refactor
+  (03-08b…10b), slim agents (03-12); the ADRs and automated checks are listed, as chapter 01
+  and 02 listed theirs.
+- Date: the chapter file gives due date 2026-12-08; the entry uses the close date 2026-12-03.

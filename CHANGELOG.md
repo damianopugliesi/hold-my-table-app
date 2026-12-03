@@ -4,6 +4,40 @@ All notable changes to the Hold My Table Manager app. One entry per chapter.
 
 ## [Unreleased]
 
+### Chapter 03: Setup and publish (2026-12-03)
+
+Added
+- Onboarding checklist (e-mail verified, restaurant profile, a table, a shift) with links to
+  each step and "Pubblica il locale"; an unpublished restaurant opens on Onboarding and shows
+  an Onboarding tab until it is published. Missing steps are listed when publishing fails.
+- Settings index with its sections; Locale (name, phone, address, city, postal code) and
+  Regole (automatic or manual confirmation).
+- Sala: areas and tables, the shared omakase counter ("10 posti · max 4 per gruppo"),
+  inactive tables, delete confirmations, "Applica comunque" when a change touches future
+  reservations.
+- Orari: weekly shifts by day, rolling or fixed seating times, duration, maximum covers, area
+  and active flag; one shift can be created for several days at once, and a partial failure
+  names the days created and the days not created.
+- Read-only setup screens for roles other than the owner.
+- Material Symbols Outlined icons, as in the design (ADR 004).
+- Local seed script that creates a configured, published restaurant on the local backend
+  (`scripts/seed-local.sh`, never run in CI).
+- Automated checks: Prettier formatting in `npm run lint`, lint rules against hard-coded
+  sizes and colours and against importing the API error from the wrong module, `npm test`
+  failing when Jest does not exit by itself (ADR 010), shellcheck in CI.
+- ADR 007 (form sheet in a modal), ADR 008 (`aria-*` on the web), ADR 009 (shared API
+  problem error), ADR 010 (Jest exit gate).
+
+Changed
+- Edit and delete sheets cover the whole window, tab bar and sidebar included; on desktop the
+  dialog is centred in the window.
+
+Fixed
+- On phones in the browser the tab bar no longer covers the sheet's "Salva", "Annulla" and
+  "Elimina" buttons.
+- Screen readers on the web now hear which option is selected in the Regole, Sala and Orari
+  choices (`aria-checked`).
+
 ### Chapter 02b: Technical debt (2026-12-03)
 
 Changed

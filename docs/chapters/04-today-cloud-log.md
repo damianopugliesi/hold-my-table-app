@@ -20,3 +20,11 @@ was blocked, decisions. Input for the local lead's chapter close.
   Default environment; the lead switched its network to the existing personal environment
   `hold-my-table-app` (allows `cdn.playwright.dev`, created in chapter 03) and ran
   `npx playwright install chromium webkit firefox`.
+- First e2e run: chromium, iphone, android green (102); firefox and webkit failed to launch
+  ("Host system is missing dependencies"). `npx playwright install-deps firefox webkit` (apt,
+  package managers allowed) fixed it: baseline 170/170 on five projects.
+
+### Task 01
+
+- test-engineer `6efda2a`, frontend-dev `8e63a82` + `b696621`; lead checks: lint 0 errors,
+  typecheck clean, Jest 83 / 1483. Reviewer APPROVED round 1. Backend check: not applicable.

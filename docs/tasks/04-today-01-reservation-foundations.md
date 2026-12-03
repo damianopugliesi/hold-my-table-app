@@ -2,7 +2,7 @@
 
 - Chapter: 04-today
 - Owner: test-engineer (tests first, and the shared helper file), then frontend-dev
-- Status: done (frontend-dev; awaiting review)
+- Status: done (reviewer APPROVED, round 1)
 - Design: status chips in `stitch_design/oggi_*` (all four Oggi files); `docs/design/tokens.md`
   "Reservation status colors" and "Status → chip mapping"
 - Patterns to reuse: `Icon`, theme tokens through `useTheme()`, the online subscription already

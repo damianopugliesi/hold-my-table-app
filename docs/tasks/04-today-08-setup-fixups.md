@@ -2,7 +2,7 @@
 
 - Chapter: 04-today (carried from `docs/chapters/03-setup-qa-report.md`)
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: done (awaiting review)
+- Status: done (reviewer APPROVED, round 1)
 - Design: `stitch_design/sala_*`, `impostazioni_orari_*` (no visual change except the alert
   position)
 - Patterns to reuse: chapter 03 form patterns, `FormSheet` focus return (ADR 007)

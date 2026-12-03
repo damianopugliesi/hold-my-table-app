@@ -2,7 +2,7 @@
 
 - Chapter: 04-today
 - Owner: test-engineer (tests first, e2e mock), then frontend-dev
-- Status: done (awaiting review)
+- Status: done (reviewer APPROVED, round 1)
 - Design: `stitch_design/oggi_mobile_hold_my_table`, `oggi_mobile_light_hold_my_table`
   (< 1024 px), `oggi_hold_my_table`, `oggi_light_hold_my_table` (≥ 1024 px). Without: day arrows
   (M3), search (m9), "+" / "Nuova prenotazione" (chapter 05), requests and counter card (task 06),

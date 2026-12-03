@@ -2,7 +2,7 @@
 
 - Chapter: 02b-tech-debt
 - Owner: test-engineer (test files only)
-- Status: planned
+- Status: done (2026-12-03, reviewer approved)
 - Sources: task 02b-06 report (Jest worker warning), 02b-05 reports (overlapping act)
 
 ## Goal

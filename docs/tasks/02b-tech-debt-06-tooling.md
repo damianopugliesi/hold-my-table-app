@@ -2,7 +2,7 @@
 
 - Chapter: 02b-tech-debt
 - Owner: devops
-- Status: planned
+- Status: done (2026-12-03, reviewer approved)
 
 ## Goal
 

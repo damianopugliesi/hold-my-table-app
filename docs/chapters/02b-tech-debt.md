@@ -3,6 +3,7 @@
 - Due date: 2026-12-04
 - Branch: `chapter/02b-tech-debt` (from `origin/docs/backend-testing`, PR #6 not merged yet)
 - Phase: 1 (technical, no new screens)
+- Status: closed 2026-12-03 (backend QA pass left to the local session)
 
 ## Scope
 

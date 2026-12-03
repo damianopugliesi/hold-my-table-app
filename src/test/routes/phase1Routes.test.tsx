@@ -11,6 +11,8 @@
  *    phone, "sidebar" on a desktop).
  *  - the detail placeholder shows only its title; the `code` param is verified through the
  *    router state (getSearchParams), so the dynamic segment must be named [code].
+ *  - "/" is the real TodayScreen (task 04-03, testID "today-screen"), checked in its own block with
+ *    the dashboard and setup handlers; it is not a placeholder any more.
  *  - phase 2 paths (e.g. /calendar) fall into app/+not-found.tsx.
  *
  * `expo-font` is mocked at module boundary only to make the fonts "loaded".
@@ -23,6 +25,7 @@ import {
   mockRefreshSignedOut,
   sessionReady,
 } from "@/test/sessionHandlers";
+import { mockDashboard } from "@/test/reservationHandlers";
 import { mockSetupApi } from "@/test/setupHandlers";
 import { setWidth } from "@/test/viewport";
 
@@ -38,7 +41,6 @@ const authRoutes: [string, string][] = [
 ];
 
 const appRoutes: [string, string][] = [
-  ["/", "Oggi"],
   ["/reservations/new", "Nuova prenotazione"],
   ["/reservations/K7M2QX", "Dettaglio prenotazione"],
   ["/settings/account", "Account"],
@@ -88,6 +90,31 @@ describe("phase 1 routes", () => {
       await setWidth(1280);
       await renderRouter("./app", { initialUrl: url });
       await sessionReady();
+      expect(screen.getByTestId("sidebar")).toBeTruthy();
+      expect(screen.queryByTestId("tab-bar")).toBeNull();
+    });
+  });
+
+  // Task 04-03: "/" is the real Today screen, no longer a placeholder.
+  describe("/ (today screen)", () => {
+    beforeEach(() => {
+      mockSetupApi();
+      mockDashboard();
+    });
+
+    it("renders the today screen inside the tab bar shell on a phone", async () => {
+      await renderRouter("./app", { initialUrl: "/" });
+      await sessionReady();
+      expect(await screen.findByTestId("today-screen")).toBeTruthy();
+      expect(screen.getByTestId("tab-bar")).toBeTruthy();
+      expect(screen.getByTestId("app-shell-content")).toBeTruthy();
+    });
+
+    it("renders the today screen inside the sidebar shell on a desktop", async () => {
+      await setWidth(1280);
+      await renderRouter("./app", { initialUrl: "/" });
+      await sessionReady();
+      expect(await screen.findByTestId("today-screen")).toBeTruthy();
       expect(screen.getByTestId("sidebar")).toBeTruthy();
       expect(screen.queryByTestId("tab-bar")).toBeNull();
     });

@@ -68,6 +68,11 @@ export function ReservationDetailScreen() {
     if (router.canGoBack()) router.back();
     else router.replace("/");
   }, [router]);
+  // True while an action confirmation is open: its own Esc handler closes it, not the detail.
+  const confirming = useRef(false);
+  const onConfirmingChange = useCallback((open: boolean) => {
+    confirming.current = open;
+  }, []);
   const closeRef = useRef(close);
   useEffect(() => {
     closeRef.current = close;
@@ -79,7 +84,8 @@ export function ReservationDetailScreen() {
     const opener = doc.activeElement;
     panelRef.current?.focus?.();
     const onKey = (event: Event) => {
-      if ((event as KeyboardEvent).key === "Escape") closeRef.current();
+      // This listener runs before the confirmation's own: the flag is still set when it closes.
+      if ((event as KeyboardEvent).key === "Escape" && !confirming.current) closeRef.current();
     };
     doc.addEventListener("keydown", onKey);
     return () => {
@@ -177,6 +183,7 @@ export function ReservationDetailScreen() {
           now={new Date()}
           timezone={timezone}
           headerAction={closeButton}
+          onConfirmingChange={onConfirmingChange}
         />
       );
     standaloneClose = timezone === undefined;

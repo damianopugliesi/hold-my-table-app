@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import type { TextStyle, ViewProps } from "react-native";
@@ -12,7 +12,8 @@ import { formatDate, formatTime } from "@/i18n/format";
 import { useTheme } from "@/theme";
 
 import type { ReservationItem } from "./api";
-import { isLate } from "./status";
+import { ReservationActions } from "./ReservationActions";
+import { isLate, type ReservationAction } from "./status";
 
 type Props = {
   item: ReservationItem;
@@ -22,14 +23,23 @@ type Props = {
   timezone: string;
   /** Rendered at the right end of the header row (the presentation's close button). */
   headerAction?: ReactNode;
+  /** Called with `true` while an action confirmation is open (the screen ignores Esc then). */
+  onConfirmingChange?: (open: boolean) => void;
 };
 
 /** Content of the reservation detail (no presentation): header, fields and notes. */
-export function ReservationDetail({ item, now, timezone, headerAction }: Props) {
+export function ReservationDetail({
+  item,
+  now,
+  timezone,
+  headerAction,
+  onConfirmingChange,
+}: Props) {
   const { t } = useTranslation("reservations", { i18n });
   const { colors, typography, spacing, sizes, radii } = useTheme();
   const areas = useAreas();
   const tables = useTables();
+  const [done, setDone] = useState<ReservationAction | null>(null);
 
   const start = new Date(item.startAt);
   const table = tableLabel(item, tables.data ?? [], areas.data ?? []);
@@ -74,6 +84,7 @@ export function ReservationDetail({ item, now, timezone, headerAction }: Props) 
     noteLabel: { ...typography.labelMd },
     noteText: { ...typography.bodyMd },
     actions: { gap: spacing.gutterSm },
+    status: { ...typography.labelLg, color: colors.onSurfaceVariant },
   });
 
   const icon = (name: IconName, color: string = colors.onSurfaceVariant) => (
@@ -164,7 +175,17 @@ export function ReservationDetail({ item, now, timezone, headerAction }: Props) 
         </View>
       ) : null}
 
-      <View testID="reservation-detail-actions" style={styles.actions} />
+      <View testID="reservation-detail-actions" style={styles.actions}>
+        <ReservationActions
+          reservation={item}
+          onDone={setDone}
+          onConfirmingChange={onConfirmingChange}
+        />
+      </View>
+      {/* Always mounted so a screen reader announces the result when its text appears. */}
+      <View testID="reservation-status" accessibilityLiveRegion="polite">
+        {done === null ? null : <Text style={styles.status}>{t(`actions.${done}.done`)}</Text>}
+      </View>
     </View>
   );
 }

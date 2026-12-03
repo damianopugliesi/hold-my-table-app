@@ -33,6 +33,58 @@
     "note": "Nota: {{text}}"
   },
   "errors": {
-    "NOT_FOUND": "Prenotazione non trovata. Controlla il codice e riprova."
+    "NOT_FOUND": "Prenotazione non trovata. Controlla il codice e riprova.",
+    "INVALID_STATE_TRANSITION": "La prenotazione è cambiata nel frattempo."
+  },
+  "actions": {
+    "confirm": {
+      "label": "Conferma",
+      "title": "Conferma prenotazione",
+      "confirm": "Conferma",
+      "done": "Prenotazione confermata"
+    },
+    "reject": {
+      "label": "Rifiuta",
+      "title": "Rifiuta prenotazione",
+      "confirm": "Rifiuta",
+      "done": "Prenotazione rifiutata"
+    },
+    "seat": {
+      "label": "Segna arrivato",
+      "title": "Segna arrivato",
+      "confirm": "Segna arrivato",
+      "done": "Ospite segnato come arrivato"
+    },
+    "unseat": {
+      "label": "Annulla arrivo",
+      "title": "Annulla arrivo",
+      "confirm": "Annulla arrivo",
+      "done": "Arrivo annullato"
+    },
+    "complete": {
+      "label": "Completa",
+      "title": "Completa",
+      "confirm": "Completa",
+      "done": "Prenotazione completata"
+    },
+    "no-show": {
+      "label": "No-show",
+      "title": "Segna come no-show",
+      "confirm": "Segna no-show",
+      "done": "Prenotazione segnata come no-show"
+    },
+    "cancel": {
+      "label": "Cancella prenotazione",
+      "title": "Cancella prenotazione",
+      "confirm": "Cancella prenotazione",
+      "done": "Prenotazione cancellata"
+    },
+    "offline": "Sei offline: le azioni sono disattivate finché la connessione non torna."
+  },
+  "actionForm": {
+    "reason": "Motivo (facoltativo)",
+    "reasonTooLong": "Al massimo {{max}} caratteri.",
+    "notifyGuest": "Avvisa l'ospite via e-mail",
+    "cancel": "Annulla"
   }
 }

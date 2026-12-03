@@ -33,6 +33,58 @@
     "note": "Note: {{text}}"
   },
   "errors": {
-    "NOT_FOUND": "Reservation not found. Check the code and try again."
+    "NOT_FOUND": "Reservation not found. Check the code and try again.",
+    "INVALID_STATE_TRANSITION": "The reservation has changed in the meantime."
+  },
+  "actions": {
+    "confirm": {
+      "label": "Confirm",
+      "title": "Confirm reservation",
+      "confirm": "Confirm",
+      "done": "Reservation confirmed"
+    },
+    "reject": {
+      "label": "Reject",
+      "title": "Reject reservation",
+      "confirm": "Reject",
+      "done": "Reservation rejected"
+    },
+    "seat": {
+      "label": "Mark as arrived",
+      "title": "Mark as arrived",
+      "confirm": "Mark as arrived",
+      "done": "Guest marked as arrived"
+    },
+    "unseat": {
+      "label": "Undo arrival",
+      "title": "Undo arrival",
+      "confirm": "Undo arrival",
+      "done": "Arrival undone"
+    },
+    "complete": {
+      "label": "Complete",
+      "title": "Complete",
+      "confirm": "Complete",
+      "done": "Reservation completed"
+    },
+    "no-show": {
+      "label": "No-show",
+      "title": "Mark as no-show",
+      "confirm": "Mark no-show",
+      "done": "Reservation marked as no-show"
+    },
+    "cancel": {
+      "label": "Cancel reservation",
+      "title": "Cancel reservation",
+      "confirm": "Cancel reservation",
+      "done": "Reservation cancelled"
+    },
+    "offline": "You are offline: actions are disabled until the connection returns."
+  },
+  "actionForm": {
+    "reason": "Reason (optional)",
+    "reasonTooLong": "At most {{max}} characters.",
+    "notifyGuest": "Notify the guest by e-mail",
+    "cancel": "Cancel"
   }
 }

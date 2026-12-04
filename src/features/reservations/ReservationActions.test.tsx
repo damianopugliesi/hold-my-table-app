@@ -27,6 +27,7 @@
 import { onlineManager } from "@tanstack/react-query";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { HttpResponse } from "msw";
+import { useState } from "react";
 
 import { i18n } from "@/i18n";
 import { isDisabled } from "@/test/a11y";
@@ -85,6 +86,19 @@ async function renderActions(item: ReservationItem = reservationItem(), now: Dat
     <ReservationActions reservation={item} now={now} onDone={onDone} />,
   );
   return { ...view, onDone };
+}
+
+// Stands in for the refetch of the detail: the host swaps the reservation without remounting, and
+// the providers of renderWithSession stay (rerender would drop them).
+async function renderReloadable(item: ReservationItem) {
+  let reload: (next: ReservationItem) => void = () => undefined;
+  function Host() {
+    const [current, setCurrent] = useState(item);
+    reload = setCurrent;
+    return <ReservationActions reservation={current} now={AFTER_GRACE} />;
+  }
+  const view = await renderWithSession(<Host />);
+  return { ...view, reload: (next: ReservationItem) => act(async () => reload(next)) };
 }
 
 const button = (action: ReservationAction) => screen.getByRole("button", { name: label(action) });
@@ -374,17 +388,12 @@ describe("ReservationActions errors of a one-press action (Error mapping)", () =
   it("keeps the alert when the reservation reloaded after a 409 has no actions left (task 04-12 AC 2)", async () => {
     const item = reservationItem({ status: "CONFIRMED" });
     mockReservationAction(() => problem(409, "INVALID_STATE_TRANSITION"));
-    const { rerender } = await renderActions(item);
+    const { reload } = await renderReloadable(item);
     await fireEvent.press(button("seat"));
     await screen.findByTestId("reservation-form-error");
 
     // the refetch brings the item back as cancelled from another device: no actions any more
-    await rerender(
-      <ReservationActions
-        reservation={reservationItem({ status: "CANCELLED_BY_RESTAURANT" })}
-        now={AFTER_GRACE}
-      />,
-    );
+    await reload(reservationItem({ status: "CANCELLED_BY_RESTAURANT" }));
     expect(screen.queryAllByRole("button")).toHaveLength(0);
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent(t("reservations:errors.INVALID_STATE_TRANSITION"), {
@@ -395,15 +404,10 @@ describe("ReservationActions errors of a one-press action (Error mapping)", () =
 
   it("keeps the generic alert and its trace id when no actions are left", async () => {
     mockReservationAction(() => problem(500, "INTERNAL_ERROR"));
-    const { rerender } = await renderActions(reservationItem({ status: "CONFIRMED" }));
+    const { reload } = await renderReloadable(reservationItem({ status: "CONFIRMED" }));
     await fireEvent.press(button("seat"));
     await screen.findByTestId("reservation-form-error");
-    await rerender(
-      <ReservationActions
-        reservation={reservationItem({ status: "COMPLETED" })}
-        now={AFTER_GRACE}
-      />,
-    );
+    await reload(reservationItem({ status: "COMPLETED" }));
     expect(screen.queryAllByRole("button")).toHaveLength(0);
     expect(screen.getByRole("alert")).toHaveTextContent("t-1", { exact: false });
   });

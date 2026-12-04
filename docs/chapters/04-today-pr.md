@@ -58,10 +58,9 @@ bookings with a SECRET key for requests to confirm, the restaurant is in MANUAL 
 
 ## Risks
 
-- **Known app issues** (chapter 04 debt, one small fix task): "No-show" is offered before
-  start + 15 min and the backend's `409` is shown as "La prenotazione è cambiata nel
-  frattempo"; after a `409` that leaves the reservation without actions, the error message is
-  not shown at all.
+- **Fixed in task 04-12** (found by the QA pass): "No-show" is offered only from start +
+  15 min (the backend's grace period, not exposed by the API: the app uses 15); the action
+  alert stays visible when the reservation reloaded after a `409` has no actions left.
 - **BD-08**: the backend honours `notifyGuest: false` only for `cancel`; on Conferma and
   Rifiuta the switch has no effect. Needs a decision (backend or contract + app).
 - **Refresh**: Oggi polls every 30 s; backlog E8-1 asks for new bookings within 10 s.

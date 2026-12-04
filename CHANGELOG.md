@@ -30,10 +30,11 @@ Fixed
 - Sala and Orari: focus lands on the first area after creating it, the partial-failure alert of
   a multi-day shift is in view, and row buttons name their area, table or shift.
 
+- "No-show" appears only once the booking is 15 minutes late (before that the backend refuses
+  it); an action that fails because another device changed the reservation always shows its
+  message.
+
 Known issues
-- "No-show" is offered before the booking is 15 minutes late and the backend refuses it with a
-  misleading message; when another device changed a reservation, a one-press action can fail
-  without a message.
 - Turning off "Avvisa l'ospite" on Conferma or Rifiuta does not stop the e-mail (backend BD-08).
 
 ### Chapter 03: Setup and publish (2026-12-03)

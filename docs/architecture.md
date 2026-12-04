@@ -248,9 +248,9 @@ Reservation rules shared by Oggi, the detail and later Prenotazioni live in
 `src/features/reservations/`: `status.ts` (`availableActions`, `notifiesGuest`, `isLate`,
 `occupiesSeats`), `tableLabel.ts` ("T3 · Sala" from the `tables` / `areas` lookups) and
 `actionFailure.ts` (`classifyActionFailure`: offline, validation, conflict, forbidden, not
-found, generic with `traceId`). `canMarkNoShow(item, now)` offers "No-show" only from start + `LATE_AFTER_MIN` (15 min, the backend
-grace period, E8-5); `ReservationActions` shows the action alert and offline banner also when no
-actions are left (task 04-12).
+found, generic with `traceId`). `canMarkNoShow(item, now)` offers "No-show" only from start +
+`LATE_AFTER_MIN` (15 min, the backend grace period, E8-5); `ReservationActions` shows the action
+alert and offline banner also when no actions are left (task 04-12).
 
 ### Reservation detail URL
 

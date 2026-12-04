@@ -2,7 +2,7 @@
 
 - Chapter: 04-today
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done (reviewer APPROVED, round 1)
 - Sources: chapter 04 backend QA pass, cases J5c and J6 (`docs/chapters/04-today-qa-report.md`)
 
 ## Goal

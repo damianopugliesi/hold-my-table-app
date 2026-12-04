@@ -35,7 +35,6 @@
  */
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 
-import { Platform } from "react-native";
 
 import { i18n } from "@/i18n";
 import { isDisabled } from "@/test/a11y";
@@ -53,6 +52,7 @@ import {
   tableFixture,
 } from "@/test/setupHandlers";
 import { setWidth } from "@/test/viewport";
+import { installWebDocument } from "@/test/webKeyboard";
 
 import { FloorScreen } from "./FloorScreen";
 
@@ -621,40 +621,6 @@ describe("delete table", () => {
 const globals = globalThis as unknown as Record<string, unknown>;
 
 // ---- Task 04-09: Esc typed in a text field (web) -------------------------------------------
-// react-native-web's TextInput stops `keydown` from bubbling to `document`, so only a
-// capture-phase listener (or a handler on the panel) sees Esc typed in a field. The fake
-// `document` below records the phase of every keydown listener so the test can deliver the event
-// the way the browser does: to the capture listeners only, then to the panel through React.
-// (Same helper in the other 04-09 test files: candidate for src/test/ once that is free.)
-function installWebDocument() {
-  jest.replaceProperty(Platform, "OS", "web");
-  const keydown = new Map<unknown, boolean>();
-  const { addEventListener, removeEventListener } = EventTarget.prototype;
-  const target = Object.assign(new EventTarget(), { activeElement: { focus: jest.fn() } });
-  const doc = Object.assign(target, {
-    addEventListener(type: string, fn: EventListener, options?: boolean | AddEventListenerOptions) {
-      const capture = options === true || (typeof options === "object" && options.capture === true);
-      if (type === "keydown") keydown.set(fn, capture);
-      addEventListener.call(target, type, fn, options);
-    },
-    removeEventListener(type: string, fn: EventListener, options?: boolean | EventListenerOptions) {
-      if (type === "keydown") keydown.delete(fn);
-      removeEventListener.call(target, type, fn, options);
-    },
-  });
-  globals.document = doc;
-  globals.window = doc;
-  return {
-    doc,
-    escapeInField: (input: Parameters<typeof fireEvent>[0]) =>
-      act(async () => {
-        const event = Object.assign(new Event("keydown"), { key: "Escape" });
-        keydown.forEach((capture, fn) => capture && (fn as EventListener)(event));
-        await fireEvent(input, "keyDown", { nativeEvent: { key: "Escape" }, key: "Escape" });
-      }),
-  };
-}
-
 describe("TableForm Esc typed in a text field (web, task 04-09)", () => {
   let web: ReturnType<typeof installWebDocument>;
 

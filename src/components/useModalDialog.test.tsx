@@ -27,9 +27,10 @@
  */
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react-native";
 import { useEffect } from "react";
-import { Modal, Platform, Text, TextInput, View } from "react-native";
+import { Modal, Text, TextInput, View } from "react-native";
 
 import { spyOnFocus } from "@/test/focusSpy";
+import { installWebDocument } from "@/test/webKeyboard";
 
 import { useModalDialog } from "./useModalDialog";
 
@@ -40,26 +41,6 @@ type FakeDocument = EventTarget & { activeElement: { focus: jest.Mock } | null }
 let doc: FakeDocument;
 // Listeners registered on `document` for keydown, with their phase.
 let keydown: Map<unknown, boolean>;
-
-function installWebDocument() {
-  jest.replaceProperty(Platform, "OS", "web");
-  keydown = new Map();
-  const { addEventListener, removeEventListener } = EventTarget.prototype;
-  const target = Object.assign(new EventTarget(), { activeElement: { focus: jest.fn() } });
-  doc = Object.assign(target, {
-    addEventListener(type: string, fn: EventListener, options?: boolean | AddEventListenerOptions) {
-      const capture = options === true || (typeof options === "object" && options.capture === true);
-      if (type === "keydown") keydown.set(fn, capture);
-      addEventListener.call(target, type, fn, options);
-    },
-    removeEventListener(type: string, fn: EventListener, options?: boolean | EventListenerOptions) {
-      if (type === "keydown") keydown.delete(fn);
-      removeEventListener.call(target, type, fn, options);
-    },
-  });
-  globals.document = doc;
-  globals.window = doc;
-}
 
 const keydownEvent = (key: string) => Object.assign(new Event("keydown"), { key });
 /** An Esc that reaches `document` normally (focus on a button or on the page). */
@@ -98,7 +79,9 @@ function Probe({
 afterEach(() => jest.restoreAllMocks());
 
 describe("useModalDialog on the web", () => {
-  beforeEach(installWebDocument);
+  beforeEach(() => {
+    ({ doc, keydown } = installWebDocument());
+  });
   afterEach(async () => {
     await screen.unmount();
     delete globals.document;

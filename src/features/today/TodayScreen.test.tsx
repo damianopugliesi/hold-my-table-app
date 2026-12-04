@@ -339,6 +339,8 @@ describe("TodayScreen header and KPIs (AC 2, 5)", () => {
     await screen.findByTestId("today-shifts");
     const date = formatDate(new Date("2026-12-03T12:00:00Z"), "Europe/Rome");
     expect(screen.getAllByText(date, { exact: false }).length).toBeGreaterThanOrEqual(1);
+    // Task 04-11: the date starts with the weekday (3 December 2026 is a Thursday).
+    expect(screen.getAllByText(/Giovedì/, { exact: false }).length).toBeGreaterThanOrEqual(1);
   });
 
   it("shows generatedAt in the restaurant time zone, not the device clock", async () => {

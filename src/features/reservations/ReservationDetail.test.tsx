@@ -124,6 +124,7 @@ describe("ReservationDetail fields (AC 3)", () => {
         exact: false,
       },
     );
+    expect(root).toHaveTextContent("Giovedì", { exact: false }); // task 04-11
     expect(root).toHaveTextContent(/14:00\s*[–-]\s*15:30/, { exact: false });
     expect(root).not.toHaveTextContent("20:00", { exact: false });
   });
@@ -135,6 +136,7 @@ describe("ReservationDetail fields (AC 3)", () => {
     expect(root).toHaveTextContent(formatDate(new Date("2026-12-04T12:00:00Z"), "Europe/Rome"), {
       exact: false,
     });
+    expect(root).toHaveTextContent("Venerdì", { exact: false }); // 4 December, task 04-11
     expect(root).toHaveTextContent(/00:30\s*[–-]\s*02:00/, { exact: false });
   });
 

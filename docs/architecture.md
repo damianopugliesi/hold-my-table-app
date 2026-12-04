@@ -468,6 +468,14 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   (`openapi-typescript docs/api-contract/openapi.yaml -o src/api/schema.d.ts`).
   Playwright (`npx playwright test`, tests in `e2e/`) starts the web dev server itself and runs
   on Chromium, Firefox, WebKit and an iPhone and an Android profile.
+- Test tooling (task 04-14): `npm run e2e` (`scripts/e2e.sh`) runs the whole Playwright suite
+  (arguments passed through), prints `E2E: <passed> passed / <total> total` (total from
+  `playwright test --list`) and fails unless the two are equal (failed, flaky, skipped and not-run
+  tests all count); CI uses it. Tests run in a fixed device time zone that is neither UTC nor the
+  restaurant zone: `TZ=America/New_York` in `scripts/test.sh`, `timezoneId: "America/New_York"` in
+  `playwright.config.ts`. `npm run lint` also runs `scripts/check-task-budget.sh`
+  (`npm run check:tasks`): a file in `docs/tasks/` with `Source (n):`, n > 4, fails unless it has a
+  `budget-exception:` line. CI shellchecks every `scripts/*.sh`.
 - Test setup: MSW runs in Jest through `src/test/` (`setup.ts`, `server.ts`, typed `http`
   factory from `openapi-msw`); unhandled requests fail the test. `src/test/environment.js`
   keeps Node's `fetch` because jest-expo replaces it with native stubs that MSW cannot

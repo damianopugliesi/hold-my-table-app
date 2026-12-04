@@ -2,7 +2,7 @@
 
 - Chapter: 04-today
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: done, awaiting review
+- Status: done (reviewer APPROVED, round 1)
 - Source: user answer of 2026-12-04 (`docs/chapters/04-today-cloud-log.md`, User answers):
   extend `formatDate` with the weekday, as the Oggi and detail designs ("Martedì 1 dicembre").
 - Design: `stitch_design/oggi_hold_my_table` (header "Martedì 1 dicembre"),

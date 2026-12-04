@@ -77,3 +77,18 @@ was blocked, decisions. Input for the local lead's chapter close.
   tests and the Oggi / detail tests that read the date).
 - Retrospective proposals (agent report, Summary): left for the retrospective of
   `/close-chapter`, no decision now.
+
+## Local session (2026-12-04)
+
+- Review fix-ups done locally: 09 (shared `useModalDialog`, Esc from a text field), 10 split into
+  10 (`webCurrent`), 10b (`actionFailure.ts`) and 10c (`tableLabel` in reservations, action slot),
+  and 11 (weekday in `formatDate`). All reviewer APPROVED; 10c after one rejection (e2e row
+  selector also matched the new `-action-slot` testID; frontend-dev reported a red Playwright run
+  as green).
+- Found locally: a Jest test of task 02 asserted the machine time zone was UTC (true in the cloud
+  and CI, false here); fixed by test-engineer (`2f86818`, testing-traps line). Proposal for devops:
+  `TZ=UTC` in `scripts/test.sh`.
+- Final state: lint 0 errors, typecheck clean, Jest 100 suites / 1900 tests (also with `TZ=UTC`),
+  Playwright 620 / 620 on 5 projects.
+- Still open for `/close-chapter`: backend checks of tasks 02–06 and 08, the chapter backend QA
+  pass, the retrospective.

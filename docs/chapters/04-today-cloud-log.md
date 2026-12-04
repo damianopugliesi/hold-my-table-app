@@ -64,3 +64,11 @@ was blocked, decisions. Input for the local lead's chapter close.
   QA pass (`docs/backend-testing.md`).
 - Web visual check against the real backend (the cloud screenshots used the e2e mock).
 - `/close-chapter`: architecture.md, ADRs, progress.md chapter line, retrospective.
+
+## User answers (2026-12-04)
+
+- Review fix-ups tasks 09 and 10: run in the local session.
+- Agent-chosen copy (English status labels, `source.*` it/en): accepted.
+- Visible focus ring after a mouse-driven first area create: no ADR 004 change.
+- Weekday in the date header: answer "sì" to an either/or question, confirmation asked.
+- Retrospective proposals: explanation asked, no decision yet.

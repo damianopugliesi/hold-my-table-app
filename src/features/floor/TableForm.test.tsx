@@ -35,7 +35,6 @@
  */
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 
-
 import { i18n } from "@/i18n";
 import { isDisabled } from "@/test/a11y";
 import { settle } from "@/test/act";

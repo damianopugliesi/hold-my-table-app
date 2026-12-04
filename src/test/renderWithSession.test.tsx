@@ -1,4 +1,5 @@
 import { screen, waitFor } from "@testing-library/react-native";
+import { useQueryClient } from "@tanstack/react-query";
 import { Text } from "react-native";
 
 import { settle } from "./act";
@@ -10,6 +11,11 @@ import { renderWithSession } from "./renderWithSession";
 function Role() {
   const { data } = useMe();
   return <Text testID="role">{data?.memberships[0]?.role ?? "none"}</Text>;
+}
+
+function Client({ label }: { label: string }) {
+  useQueryClient();
+  return <Text testID="client">{label}</Text>;
 }
 
 afterEach(() => tokenStore.clear("logout"));
@@ -25,6 +31,14 @@ describe("renderWithSession", () => {
   it("defaults to OWNER", async () => {
     await renderWithSession(<Role />);
     await waitFor(() => expect(screen.getByTestId("role")).toHaveTextContent("OWNER"));
+  });
+});
+
+describe("renderWithSession rerender", () => {
+  it("keeps the QueryClient and session providers", async () => {
+    const { rerender } = await renderWithSession(<Client label="one" />);
+    await rerender(<Client label="two" />);
+    expect(screen.getByTestId("client")).toHaveTextContent("two");
   });
 });
 

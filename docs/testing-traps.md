@@ -6,7 +6,7 @@ test as wrong. Add a trap here when a chapter retrospective finds one, not to th
 
 ## Rendering and queries
 
-- Render helpers wrap providers with RNTL's `wrapper` option, so `rerender` keeps them.
+- `renderWithTheme` and `renderWithSession` pass their providers through RNTL's `wrapper`, so `rerender` keeps them.
 - `getByRole` returns the host element: it has no `onPress`.
 - Find layout containers and groups (radiogroup, list) by testID, interactive elements by
   role. A role query on a group forces `accessible` on it, which merges its children into one

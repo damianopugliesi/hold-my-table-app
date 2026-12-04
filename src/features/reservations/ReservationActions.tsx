@@ -10,11 +10,13 @@ import { useTheme } from "@/theme";
 import { ActionConfirmSheet } from "./ActionConfirmSheet";
 import { classifyActionFailure, type ActionFailure } from "./actionFailure";
 import { useReservationAction, type ReservationItem } from "./api";
-import { availableActions, type ReservationAction } from "./status";
+import { availableActions, canMarkNoShow, type ReservationAction } from "./status";
 import { useIsOnline } from "./useIsOnline";
 
 type Props = {
   reservation: ReservationItem;
+  /** Current time: "No-show" is offered only after the start plus the grace period. */
+  now: Date;
   /** Called once after a successful action (one press or through the confirmation). */
   onDone?: (action: ReservationAction) => void;
 };
@@ -39,7 +41,7 @@ const ONE_PRESS: ReservationAction[] = ["seat", "complete"];
  * "No-show" and "Cancella prenotazione" below). All are disabled while a request is pending and
  * while offline, with the reason in text.
  */
-export function ReservationActions({ reservation, onDone }: Props) {
+export function ReservationActions({ reservation, now, onDone }: Props) {
   const { t } = useTranslation("reservations", { i18n });
   const { t: tc } = useTranslation("common", { i18n });
   const { colors, typography, spacing, sizes, radii } = useTheme();
@@ -51,7 +53,9 @@ export function ReservationActions({ reservation, onDone }: Props) {
   const [failure, setFailure] = useState<ActionFailure | null>(null);
   const inFlight = useRef(false);
 
-  const actions = availableActions(reservation.status);
+  const actions = availableActions(reservation.status).filter(
+    (action) => action !== "no-show" || canMarkNoShow(reservation, now),
+  );
   const blocked = pending || !online;
 
   const press = async (action: ReservationAction) => {
@@ -131,11 +135,16 @@ export function ReservationActions({ reservation, onDone }: Props) {
 
   return (
     <>
-      {actions.length === 0 ? null : (
+      {actions.length === 0 && alertText === undefined && failure?.kind !== "offline" ? null : (
         <View style={styles.root}>
           <OfflineBanner offline={failure?.kind === "offline"} />
           {alertText === undefined ? null : (
-            <View testID="reservation-form-error" accessibilityRole="alert" style={styles.alert}>
+            <View
+              testID="reservation-form-error"
+              accessible
+              accessibilityRole="alert"
+              style={styles.alert}
+            >
               <Text style={styles.alertText}>{alertText}</Text>
               {traceId === undefined ? null : <Text style={styles.alertTrace}>{traceId}</Text>}
             </View>

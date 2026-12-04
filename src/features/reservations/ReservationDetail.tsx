@@ -168,7 +168,7 @@ export function ReservationDetail({ item, now, timezone, headerAction }: Props) 
       ) : null}
 
       <View testID="reservation-detail-actions" style={styles.actions}>
-        <ReservationActions reservation={item} onDone={setDone} />
+        <ReservationActions reservation={item} now={now} onDone={setDone} />
       </View>
       {/* Always mounted so a screen reader announces the result when its text appears. */}
       <View testID="reservation-status" accessibilityLiveRegion="polite">

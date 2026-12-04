@@ -39,6 +39,15 @@ export function isLate(item: { status: ReservationStatus; startAt: string }, now
   return now.getTime() > Date.parse(item.startAt) + LATE_AFTER_MIN * 60_000;
 }
 
+/** "No-show" is accepted by the backend from `startAt` + the grace period (inclusive). */
+export function canMarkNoShow(
+  item: { status: ReservationStatus; startAt: string },
+  now: Date,
+): boolean {
+  if (item.status !== "CONFIRMED") return false;
+  return now.getTime() >= Date.parse(item.startAt) + LATE_AFTER_MIN * 60_000;
+}
+
 export function occupiesSeats(status: ReservationStatus): boolean {
   return OCCUPYING.includes(status);
 }

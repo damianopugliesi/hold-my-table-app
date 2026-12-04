@@ -333,8 +333,11 @@ for (const scheme of ["light", "dark"] as const) {
           actionText("confirm", "done"),
         );
         await expect(page.getByRole("dialog")).toHaveCount(1);
-        // the buttons follow the new status
-        await expect(actionsOf(page).getByRole("button")).toHaveCount(3);
+        // the buttons follow the new status; the start is in the future: no No-show yet (04-12)
+        await expect(actionsOf(page).getByRole("button")).toHaveCount(2);
+        await expect(
+          actionsOf(page).getByRole("button", { name: actionText("no-show", "label") }),
+        ).toHaveCount(0);
 
         // Oggi behind it shows the new status without a reload
         await page.getByRole("dialog").getByRole("button", { name: common.sheet.close }).click();

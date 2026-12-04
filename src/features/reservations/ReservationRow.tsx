@@ -11,7 +11,7 @@ import { i18n } from "@/i18n";
 import { formatTime } from "@/i18n/format";
 import { useBreakpoint, useTheme } from "@/theme";
 
-import { classifyActionFailure, type ActionFailure } from "./ActionConfirmSheet";
+import { classifyActionFailure, type ActionFailure } from "./actionFailure";
 import { useReservationAction, type ReservationItem } from "./api";
 import { availableActions, isLate } from "./status";
 import { useIsOnline } from "./useIsOnline";

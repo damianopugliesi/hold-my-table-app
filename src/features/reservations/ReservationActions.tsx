@@ -7,11 +7,8 @@ import { OfflineBanner } from "@/components/OfflineBanner";
 import { i18n } from "@/i18n";
 import { useTheme } from "@/theme";
 
-import {
-  ActionConfirmSheet,
-  classifyActionFailure,
-  type ActionFailure,
-} from "./ActionConfirmSheet";
+import { ActionConfirmSheet } from "./ActionConfirmSheet";
+import { classifyActionFailure, type ActionFailure } from "./actionFailure";
 import { useReservationAction, type ReservationItem } from "./api";
 import { availableActions, type ReservationAction } from "./status";
 import { useIsOnline } from "./useIsOnline";

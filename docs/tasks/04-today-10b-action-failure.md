@@ -2,7 +2,7 @@
 
 - Chapter: 04-today
 - Owner: test-engineer (unit test for the new module), then frontend-dev
-- Status: todo
+- Status: done, awaiting review
 - Sources: reviewer notes on 04-05 (c) and 04-06 (d); split from the cloud plan of task 10
 
 ## Goal

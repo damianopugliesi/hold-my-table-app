@@ -2,7 +2,7 @@
 
 - Chapter: 04-today
 - Owner: test-engineer (tests for the slot), then frontend-dev
-- Status: todo
+- Status: done, awaiting review
 - Sources: reviewer notes on 04-01 (4), 04-03 (1), 04-06 (d); split from the cloud plan of
   task 10
 - Design: `stitch_design/oggi_hold_my_table(_light)` (timeline "Azione" column: one column

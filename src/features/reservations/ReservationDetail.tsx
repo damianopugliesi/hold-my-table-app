@@ -6,7 +6,6 @@ import type { TextStyle, ViewProps } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
 import { StatusChip } from "@/components/StatusChip";
 import { useAreas, useTables } from "@/features/floor/api";
-import { tableLabel } from "@/features/today/dashboard";
 import { i18n } from "@/i18n";
 import { formatDate, formatTime } from "@/i18n/format";
 import { useTheme } from "@/theme";
@@ -14,6 +13,7 @@ import { useTheme } from "@/theme";
 import type { ReservationItem } from "./api";
 import { ReservationActions } from "./ReservationActions";
 import { isLate, type ReservationAction } from "./status";
+import { tableLabel } from "./tableLabel";
 
 type Props = {
   item: ReservationItem;

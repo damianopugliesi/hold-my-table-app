@@ -14,8 +14,8 @@ import { useBreakpoint, useTheme } from "@/theme";
 import { classifyActionFailure, type ActionFailure } from "./actionFailure";
 import { useReservationAction, type ReservationItem } from "./api";
 import { availableActions, isLate } from "./status";
+import { tableLabel } from "./tableLabel";
 import { useIsOnline } from "./useIsOnline";
-import { tableLabel } from "@/features/today/dashboard";
 
 type Props = {
   item: ReservationItem;
@@ -96,6 +96,8 @@ export function ReservationRow({ item, now, timezone, testID, onQuickSeat }: Pro
     nameLine: { flexDirection: "row", alignItems: "center", gap: spacing.gutterSm },
     name: { ...typography.titleMd, color: colors.onSurface, flexShrink: 1 },
     detail: { ...typography.bodyMd, color: colors.onSurfaceVariant },
+    // One width for every row so the right edges align (from 1024 px).
+    slot: { width: sizes.touchTarget * 3, justifyContent: "center" },
     quick: {
       minHeight: sizes.touchTarget,
       paddingHorizontal: spacing.gutterMd,
@@ -133,18 +135,22 @@ export function ReservationRow({ item, now, timezone, testID, onQuickSeat }: Pro
         </View>
         <StatusChip status={item.status} late={late} />
       </Pressable>
-      {canSeat ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${t("row.arrived")} ${item.guest.fullName}`}
-          accessibilityState={{ disabled: blocked, busy: pending }}
-          aria-disabled={blocked}
-          disabled={blocked}
-          onPress={() => void seat()}
-          style={styles.quick}
-        >
-          <Text style={styles.quickText}>{t("row.arrived")}</Text>
-        </Pressable>
+      {expanded ? (
+        <View testID={testID ? `${testID}-action-slot` : undefined} style={styles.slot}>
+          {canSeat ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${t("row.arrived")} ${item.guest.fullName}`}
+              accessibilityState={{ disabled: blocked, busy: pending }}
+              aria-disabled={blocked}
+              disabled={blocked}
+              onPress={() => void seat()}
+              style={styles.quick}
+            >
+              <Text style={styles.quickText}>{t("row.arrived")}</Text>
+            </Pressable>
+          ) : null}
+        </View>
       ) : null}
     </View>
   );

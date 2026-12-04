@@ -202,7 +202,7 @@ the opener row and Oggi visible next to the panel). On a direct load or reload t
 detail alone, over the app background; closing there does `router.replace("/")`, otherwise
 `router.back()` (`canGoBack`). `ReservationDetailScreen` renders its own transparent `Modal`
 exactly as `FormSheet` does (ADR 007: portal to `body`, the Modal wrapper is the single named
-dialog, own `document` keydown for Esc, focus in and back to the opener), but `FormSheet` itself
+dialog, Esc, focus in and back to the opener, all through the shared `useModalDialog` hook), but `FormSheet` itself
 is not reused because its shapes are bottom sheet and centred dialog: here compact is a bottom
 sheet (`reservation-detail-sheet`, scrim `reservation-detail-scrim`) and expanded is a right panel
 of `sizes.detailPanelWidth` (`reservation-detail-panel`, transparent backdrop that still closes on
@@ -214,8 +214,7 @@ come from `availableActions(status)`; `seat` and `complete` run on one press, `c
 `cancel`, `no-show` and `unseat` open `ActionConfirmSheet` (a `FormSheet`, reused by task 06) with
 the optional reason and, for the notifying actions, the "Avvisa l'ospite" switch. Failures follow
 the Error mapping through `classifyActionFailure`; both components keep a synchronous in-flight
-ref. While a confirmation is open the screen ignores Esc (`onConfirmingChange`), so Esc closes only
-the confirmation.
+ref. Esc closes only the confirmation (the topmost dialog, see `useModalDialog`), also from the reason field.
 
 Implementation (chapter 01, ADR 004): `app/(app)/_layout.tsx` renders `AppShell` around a
 `Stack` without headers. `AppShell` is the only component that talks to Expo Router
@@ -397,10 +396,12 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   included (on the web react-native-web portals it to `body`; inside the screen the tab bar
   would paint over it, QA A-1); bottom sheet below 1024 px, centred dialog from 1024 px
   (centred in the window, sidebar included), testIDs `form-sheet`, `form-sheet-bottom|dialog`,
-  `form-sheet-scrim`; web: `role=dialog`, `aria-modal`, Esc closes through the component's own
-  keydown listener (`Modal.onRequestClose` is passed on native only: react-native-web's Modal
-  also closes on keyup Esc, which would be a second close), focus moves in and returns to the
-  opener); `SegmentedControl` (`label`, `options`, `value`, `onChange`, `disabled`; radiogroup,
+  `form-sheet-scrim`; web: `role=dialog`, `aria-modal`; the dialog behaviour is the shared hook
+  `useModalDialog({ title, onClose })` (`{ modalProps, panelProps }`, also used by the reservation
+  detail): Esc through a capture-phase `document` keydown listener, so it works from a focused
+  `TextInput` too, calling the latest `onClose`, only for the topmost open dialog (module-level
+  stack); `Modal.onRequestClose` is passed on native only: react-native-web's Modal also closes on
+  keyup Esc, which would be a second close; focus moves in and returns to the opener); `SegmentedControl` (`label`, `options`, `value`, `onChange`, `disabled`; radiogroup,
   arrow keys on web, 44 pt targets; on the web it also sets `aria-checked` / `aria-disabled`,
   because react-native-web 0.21 does not turn `accessibilityState` into ARIA attributes, ADR 008;
   the `ShiftForm` day checkboxes and area radios do the same. `TabBar` and `Sidebar` keep

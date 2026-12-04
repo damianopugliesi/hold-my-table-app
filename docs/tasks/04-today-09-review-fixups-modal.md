@@ -2,7 +2,7 @@
 
 - Chapter: 04-today
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: todo (planned by the cloud lead at the end of the run; not executed, waits for the user)
+- Status: done, awaiting review
 - Sources: reviewer notes on 04-04 (1) and 04-05 (e), frontend-dev report of 04-05 (2)
 
 ## Goal

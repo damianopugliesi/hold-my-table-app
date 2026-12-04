@@ -15,7 +15,8 @@ never sees it: chapter 03 forms and the action confirmation are affected).
 
 ## Files to create or change
 
-Source (4):
+Source (6):
+budget-exception: accepted by the lead, the shared hook replaced two copies of the same logic (6 source files touched).
 - `src/components/useModalDialog.ts` (new): the shared logic now duplicated in `FormSheet.tsx`
   (~L43-72) and `ReservationDetailScreen.tsx` (~L35-80): wrapper-is-dialog ref, Esc (capture
   phase or a keydown handler on the panel, so a focused `TextInput` does not swallow it), focus

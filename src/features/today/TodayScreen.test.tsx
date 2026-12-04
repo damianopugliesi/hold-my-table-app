@@ -219,7 +219,7 @@ async function renderToday(url = "/") {
 
 const rowIds = () =>
   within(screen.getByTestId("today-timeline"))
-    .getAllByTestId(/^today-row-/)
+    .getAllByTestId(/^today-row-(?!.*-action-slot$)/)
     .map((el) => String(el.props.testID));
 
 const advance = (ms: number) =>

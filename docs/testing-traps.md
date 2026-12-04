@@ -45,3 +45,4 @@ test as wrong. Add a trap here when a chapter retrospective finds one, not to th
 - react-native-web 0.21 ignores `accessibilityState`: for states a screen reader must hear on the web
   (checked, selected, disabled) pass `aria-*` props as well, and assert them in Playwright (`toHaveAttribute`).
 - Never assert the machine time zone (e.g. `getTimezoneOffset()`): developers and CI differ. Pick instants whose answer differs between the restaurant zone and UTC, and run the file with `TZ=UTC` as well.
+- A testID must not be a prefix of another testID (`today-row-<id>` vs `today-row-<id>-action-slot`): selectors by prefix (`^=`, `/^.../`) must exclude the longer ids, or they count elements twice (task 04-10c).

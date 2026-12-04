@@ -64,7 +64,9 @@ test.use({
 // Task 04-06: at 1280 px a row also has the quick "Arrivato" button, so the rows are found by
 // testID (the row button itself), not by counting every button of the timeline.
 const rows = (page: import("@playwright/test").Page) =>
-  page.getByTestId("today-timeline").locator('[data-testid^="today-row-"]');
+  page
+    .getByTestId("today-timeline")
+    .locator('[data-testid^="today-row-"]:not([data-testid$="-action-slot"])');
 
 async function expectDinnerTimeline(page: import("@playwright/test").Page, api: MockApi) {
   await expect(page.getByTestId("today-screen")).toBeVisible();
@@ -224,7 +226,7 @@ test.describe("Oggi quick Arrivato", () => {
     await expect(quick(page)).toHaveCount(1);
     await quick(page).click();
 
-    const mario = page.getByTestId("today-timeline").locator('[data-testid^="today-row-"]').nth(1);
+    const mario = rows(page).nth(1);
     await expect(mario).toContainText(reservations.status.SEATED);
     await expect(kpi(page, "seated")).toContainText("1");
     await expect(page.getByTestId("today-status")).toContainText(copy.actions.seat.done);

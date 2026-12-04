@@ -12,7 +12,8 @@ Write the tests from the task's acceptance criteria: they must fail until the co
   empty states.
 - Mocks (MSW, e2e mockApi) apply the backend rules of the ACs you cite (time windows, state
   after an error), not only the status table.
-- Run the tests and confirm they fail for the right reason, not a syntax error.
+- Run the tests and confirm they fail for the right reason, not a syntax error. If you touched
+  e2e/, run npm run e2e and quote its final "E2E:" line.
 - You may only create and edit test files; a `test:` commit holds nothing else.
 - Never force a production prop just to make a query work.
 - Never write production code: describe in your report what it must do to pass the tests.

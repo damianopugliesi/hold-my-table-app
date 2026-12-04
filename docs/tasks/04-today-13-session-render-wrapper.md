@@ -2,7 +2,7 @@
 
 - Chapter: 04-today (retrospective, point D)
 - Owner: test-engineer
-- Status: planned
+- Status: done (reviewer APPROVED, round 1)
 
 ## Goal
 

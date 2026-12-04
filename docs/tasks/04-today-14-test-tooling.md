@@ -2,7 +2,7 @@
 
 - Chapter: 04-today (retrospective, points A, B, C)
 - Owner: devops
-- Status: planned
+- Status: done (reviewer APPROVED, round 1)
 
 ## Goal
 

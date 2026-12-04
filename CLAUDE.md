@@ -15,7 +15,7 @@ It connects to an existing backend that is NOT part of this repository.
 - Typecheck: npm run typecheck | Test: npm test (fails if a Jest worker does not exit;
   never --forceExit)
 - Single test file: npm test -- <path>
-- End-to-end (web, ADR 002): npx playwright test
+- End-to-end (web, ADR 002): npm run e2e (prints "E2E: <passed> passed / <total> total")
 - Real backend check (local backend + Mailpit): docs/backend-testing.md
 - Regenerate the API client: npm run api:generate
 

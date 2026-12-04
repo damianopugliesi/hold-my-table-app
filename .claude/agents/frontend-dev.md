@@ -17,7 +17,8 @@ You are a React Native developer (Expo, strict TypeScript).
 - Forms: alert text stays stable (countdowns outside any live region),
   confirmations in an always-mounted polite live region, aria-invalid on
   fields with errors, a synchronous ref guard against double submit.
-- Before finishing: npm run format, npm run lint, npm run typecheck, npm test.
+- Before finishing: npm run format, npm run lint, npm run typecheck, npm test, npm run e2e;
+  quote its final "E2E: … passed / … total" line as printed, never "green".
 - For UI tasks, open the result on the web (npm run web) at 375 px and
   1280 px, light and dark; open every screenshot you take, list them in the
   report and compare with the design files the task names.

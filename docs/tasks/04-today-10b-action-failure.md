@@ -2,7 +2,7 @@
 
 - Chapter: 04-today
 - Owner: test-engineer (unit test for the new module), then frontend-dev
-- Status: done, awaiting review
+- Status: done (reviewer APPROVED, round 1)
 - Sources: reviewer notes on 04-05 (c) and 04-06 (d); split from the cloud plan of task 10
 
 ## Goal
@@ -20,7 +20,8 @@ Source (4):
 - `src/features/reservations/ReservationActions.tsx`, `src/features/today/TodayScreen.tsx`:
   import it; remove their copies.
 
-`ReservationRow.tsx` keeps its copy until 10c (budget); 10c switches it.
+`ReservationRow.tsx` had no copy: it imported the classifier from `ActionConfirmSheet`, so its
+import moved to `./actionFailure` (5th source file, one line, accepted by the lead).
 
 Not counted: `actionFailure.test.ts` (new, test-engineer: one case per mapped failure), the
 existing tests of the three files (import paths only if needed).

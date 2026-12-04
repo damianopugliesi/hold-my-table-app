@@ -21,8 +21,8 @@ Source (4):
   `src/features/today/dashboard.ts`.
 - `src/features/today/dashboard.ts`: remove it (and its import of areas / tables types if
   unused); `counterOccupancy` stays.
-- `src/features/reservations/ReservationRow.tsx`: import `tableLabel` and
-  `classifyActionFailure` from the reservations feature; at ≥ 1024 px a fixed-width action slot
+- `src/features/reservations/ReservationRow.tsx`: import `tableLabel` from the
+  reservations feature; at ≥ 1024 px a fixed-width action slot
   on every row (empty when the row has no "Arrivato"), width from a theme token or an existing
   size (no literal: lint rule).
 - `src/features/reservations/ReservationDetail.tsx`: import `tableLabel` from the new module.
@@ -41,8 +41,7 @@ existing size fits (say which in the report).
 2. At 1280 px the right edges of rows with and without "Arrivato" align (screenshot in the
    report, light and dark); below 1024 px no slot.
 3. No behaviour change otherwise; existing tests green, none weakened.
-4. `classifyActionFailure` has one definition in `src/`.
-5. Lint, typecheck, `npm test`, Playwright green.
+4. Lint, typecheck, `npm test`, Playwright green.
 
 ## Backend check
 

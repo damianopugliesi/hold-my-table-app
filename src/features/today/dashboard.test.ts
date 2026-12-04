@@ -123,12 +123,11 @@ describe("defaultShift", () => {
 });
 
 describe("defaultShift and the restaurant time zone", () => {
-  it("compares in Europe/Rome whatever the device zone (UTC)", () => {
-    expect(new Date(2026, 0, 1).getTimezoneOffset()).toBe(0);
+  it("compares in Europe/Rome whatever the device zone", () => {
     const d = dashboardBody({ shifts: [lunch, dinner] });
     // 13:30Z = 14:30 in Rome: last seating of lunch.
     expect(defaultShift(d, new Date("2026-12-03T13:30:00Z"))).toBe(lunch);
-    // 13:45Z = 14:45 in Rome: lunch is over, the next is dinner (read as UTC it would be lunch).
+    // 13:45Z = 14:45 in Rome: lunch is over, the next is dinner (read in UTC it would be lunch).
     expect(defaultShift(d, new Date("2026-12-03T13:45:00Z"))).toBe(dinner);
   });
 

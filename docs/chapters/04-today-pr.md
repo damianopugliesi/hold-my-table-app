@@ -69,8 +69,8 @@ bookings with a SECRET key for requests to confirm, the restaurant is in MANUAL 
   backend; chapter 05 needs E8-10).
 - Not verified: the sheets on a native iOS / Android device (web and Jest only); backend logs
   for personal data (area 13, the logs are in the user's terminal).
-- 77 commits; the shell and `FormSheet` changes touch every chapter 03 setup screen. Jest
-  (100 suites, 1900 tests) and Playwright (620, 5 projects) cover them.
+- 88 commits; the shell and `FormSheet` changes touch every chapter 03 setup screen. Jest
+  (100 suites, 1925 tests) and Playwright (625, 5 projects) cover them.
 
 ---
 

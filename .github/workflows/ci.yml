@@ -26,8 +26,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
-      - name: Shellcheck the test wrapper
-        run: shellcheck scripts/test.sh
+      - name: Shellcheck the scripts
+        run: shellcheck scripts/*.sh
       - run: npm run typecheck
       # scripts/test.sh fails when Jest reports a worker that did not exit gracefully.
       - run: npm test
@@ -49,7 +49,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps
-      - run: npx playwright test
+      # scripts/e2e.sh prints "E2E: <passed> passed / <total> total" and fails when they differ.
+      - run: npm run e2e
       - name: Upload the Playwright report
         if: failure()
         uses: actions/upload-artifact@v7

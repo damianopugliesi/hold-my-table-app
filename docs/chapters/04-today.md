@@ -43,7 +43,10 @@ the low app defects A-3, A-5, A-6 of the chapter 03 QA report.
 | 07 | `04-today-07-shell-a11y-fixups.md`: `aria-current` in TabBar / Sidebar, named Modal dialog | test-engineer → frontend-dev | 3 |
 | 08 | `04-today-08-setup-fixups.md`: chapter 03 QA A-3, A-5, A-6 | test-engineer → frontend-dev | 3 |
 | 09 | `04-today-09-review-fixups-modal.md`: shared modal dialog hook, Esc from a focused text field (added at the end of the cloud run, not executed) | test-engineer → frontend-dev | 4 |
-| 10 | `04-today-10-review-fixups-sharing.md`: shared helpers, timeline action slot (added at the end of the cloud run, not executed) | test-engineer → frontend-dev | 5 |
+| 10 | `04-today-10-review-fixups-sharing.md`: typed `aria-current` helper for TabBar / Sidebar (cloud task 10 split by the local lead) | test-engineer → frontend-dev | 3 |
+| 10b | `04-today-10b-action-failure.md`: one action failure classifier | test-engineer → frontend-dev | 4 |
+| 10c | `04-today-10c-table-label-action-slot.md`: `tableLabel` in reservations, aligned action slot | test-engineer → frontend-dev | 4 |
+| 11 | `04-today-11-date-weekday.md`: weekday in `formatDate` (user answer 2026-12-04) | test-engineer → frontend-dev | 1 |
 
 ## Order
 
@@ -53,6 +56,8 @@ sheet of 05). 07 and 08 touch no file of 01–06 and no i18n file of them: each 
 parallel with any of 02–06 (07 and 08 not with each other: 07 changes `FormSheet`, which the
 screens of 08 use, so their sheet tests would run against a moving component).
 A review fix-ups task is added at the end if needed.
+Local session after the cloud run: 09 ∥ 10, then 10b → 10c → 11 (09 and 10b both change
+`ActionConfirmSheet.tsx`; 10c moves code that 11's tests read).
 
 ## Shared conventions
 

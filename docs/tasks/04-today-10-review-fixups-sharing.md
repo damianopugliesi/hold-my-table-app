@@ -1,36 +1,38 @@
-# Task 04-10: Review fix-ups, shared helpers and the timeline action slot
+# Task 04-10: Review fix-ups, typed `aria-current` helper for the shell
 
 - Chapter: 04-today
-- Owner: test-engineer (tests first, where behaviour changes), then frontend-dev
-- Status: todo (planned by the cloud lead at the end of the run; not executed, waits for the user)
-- Sources: reviewer notes on 04-01 (4), 04-03 (1), 04-05 (c), 04-06 (d), 04-07 (1)
+- Owner: test-engineer (tests only if behaviour is not already covered), then frontend-dev
+- Status: todo
+- Sources: reviewer note on 04-07 (1). Split by the local lead from the cloud plan of task 10
+  (it counted 9 source files): this is 10, then 10b (action failure) and 10c (`tableLabel`,
+  action slot).
 
 ## Goal
 
-Remove the duplications and cross-feature imports the reviewers left as non-blocking.
+One typed web-aria helper for the current entry, used by `TabBar` and `Sidebar`, with no
+`as PressableProps` cast (ADR 008).
 
 ## Files to create or change
 
-Source (5, split in two tasks if the planner counts more):
-- `src/components/navItems.ts`: a typed `webCurrent(active)` web-aria helper (ADR 008, typed
-  object, no `as PressableProps` cast), used by `src/components/TabBar.tsx` and
-  `src/components/Sidebar.tsx` (today duplicated in both).
-- `src/features/reservations/actionFailure.ts` (new): `classifyActionFailure`, `ActionFailure`
-  and the alert texts map, now exported from `ActionConfirmSheet.tsx` and duplicated in
-  `ReservationActions.tsx` / `ReservationRow.tsx` / `TodayScreen.tsx`.
-- `tableLabel`: move from `src/features/today/dashboard.ts` to the reservations feature (it is
-  used by `ReservationRow` and `ReservationDetail`, reused by Prenotazioni), fix the import order.
-- `ReservationRow` at ≥ 1024 px: reserve the same action slot width on every row so the right
-  edges align when only some rows have "Arrivato" (04-06 screenshot).
-- Test helper `src/test/reservationHandlers.ts`: import `ReservationStatus` / `ReservationAction`
-  from `src/features/reservations/status.ts` instead of redeclaring them (test file, not counted).
+Source (3):
+- `src/components/navItems.ts`: `webCurrent(active)` returning the typed web props
+  (`aria-current: "page"` only when active, nothing on native), as ADR 008's typed object.
+- `src/components/TabBar.tsx`, `src/components/Sidebar.tsx`: use it; remove the local copies.
+
+Not counted: existing tests (`TabBar.test.tsx`, `Sidebar.test.tsx`, `navItems.test.ts`; add a
+unit test for `webCurrent`).
 
 ## Acceptance criteria
 
-1. No behaviour change except the aligned action slot; existing tests green, none weakened.
-2. No `as PressableProps` cast for `aria-current`; no cross-feature import of `tableLabel`.
-3. Lint, typecheck, `npm test`, Playwright green; 1280 px screenshot of Oggi with the slot.
+1. No behaviour change: existing TabBar / Sidebar tests and the e2e `aria-current` assertions
+   green, none weakened.
+2. No `as PressableProps` (or other) cast for `aria-current` in `src/components/`.
+3. Lint, typecheck, `npm test`, Playwright green.
 
 ## Backend check
 
-None.
+None (no API call).
+
+## Dependencies
+
+None. Can run in parallel with 09 (no shared files).

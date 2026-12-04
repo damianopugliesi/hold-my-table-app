@@ -228,6 +228,31 @@ content is centred with `sizes.compactContentMaxWidth` (600); the sidebar is
 (expanded shows both). Safe areas come from the
 `SafeAreaProvider` that Expo Router mounts; the tab bar pads the bottom inset.
 
+### Oggi screen (chapter 04)
+
+`TodayScreen` (`src/features/today/`, route `/`) renders one `GET /dashboard/today`
+(`useTodayDashboard`, every 30 s while visible). The pure helpers live in
+`src/features/today/dashboard.ts`: `shiftOptions` (the API's shift order, then the group
+without a shift as "Fuori turno", value `none`), `defaultShift` (the current or next shift by
+restaurant time), `selectShift` (from `?shift=`), `timeline`, `pendingRequests`,
+`counterOccupancy`. KPI tiles show the selected group's own counters, never sums computed by the
+app. The side column (from 1024 px, above the timeline below it) holds `RequestCard` (PENDING
+items, Conferma / Rifiuta through `ActionConfirmSheet`, owned by `TodayScreen` so the sheet
+survives the card leaving the list) and `CounterCard` (seats taken out of the counter capacity,
+counted with `occupiesSeats`). A `CONFIRMED` / `NO_SHOW` row gets a quick "Arrivato" button
+(one press, `seat`); from 1024 px every row reserves the same action slot
+(`<testID>-action-slot`, `sizes.touchTarget * 3`) so the right edges align. Results and quick
+action errors are announced in the polite live region `today-status`.
+
+Reservation rules shared by Oggi, the detail and later Prenotazioni live in
+`src/features/reservations/`: `status.ts` (`availableActions`, `notifiesGuest`, `isLate`,
+`occupiesSeats`), `tableLabel.ts` ("T3 · Sala" from the `tables` / `areas` lookups) and
+`actionFailure.ts` (`classifyActionFailure`: offline, validation, conflict, forbidden, not
+found, generic with `traceId`). Known gaps, found in the chapter 04 QA pass: "No-show" is
+offered before start + 15 min although the backend refuses it (E8-5), and the action alert is
+not shown when the refetch after a `409` leaves the reservation with no actions (both in
+`docs/progress.md`, chapter 04 debt).
+
 ### Reservation detail URL
 
 The manager API has no `GET /reservations/{id}`. The detail route uses the reservation
@@ -348,7 +373,11 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   `@/features/setup/apiProblem` (ADR 009); any other error counts as a network failure
   (`OfflineBanner`). A `429` on a setup endpoint is handled like an unknown error: the contract
   documents it only on `/auth/**`.
-- Toasts for action results ("Prenotazione confermata"), inline states for screen data.
+- Reservation actions (chapter 04) classify failures once with `classifyActionFailure`
+  (`src/features/reservations/actionFailure.ts`); `ActionConfirmSheet`, `ReservationActions`,
+  `ReservationRow` and `TodayScreen` map its kinds to their messages.
+- Action results ("Prenotazione confermata") are announced in a polite live region
+  (`reservation-status` in the detail, `today-status` on Oggi); inline states for screen data.
 - Forms (Login, Sign-up, resend) share the same patterns: field errors with `aria-invalid`, a
   form-level alert, a synchronous in-flight guard against double submit, success messages in
   an always-mounted polite live region.

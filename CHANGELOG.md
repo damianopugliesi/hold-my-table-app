@@ -4,6 +4,38 @@ All notable changes to the Hold My Table Manager app. One entry per chapter.
 
 ## [Unreleased]
 
+### Chapter 04: Today (2026-12-04)
+
+Added
+- Oggi: the day's service by shift ("Fuori turno" for bookings outside every shift), with the
+  shift kept in the link, booking, cover, to-confirm and arrived counts, the timeline with
+  table and area, "In ritardo" after 15 minutes, and the date with the weekday. It refreshes
+  every 30 seconds and shows when it was last updated.
+- Requests to confirm with Conferma and Rifiuta, the counter card ("Bancone · 19:00 · 4/10
+  posti") and a one-press "Arrivato" on each row.
+- Reservation detail with its own link (bottom sheet on phones, side panel on desktop):
+  guest, time, party, table, contacts, source, and the actions allowed by the status. "Segna
+  arrivato" and "Completa" act on one press; Conferma, Rifiuta, Cancella, No-show and
+  "Annulla arrivo" ask first, with an optional reason and, where it applies, "Avvisa l'ospite
+  via e-mail".
+- ADR 011 (reservation actions and Oggi refresh).
+
+Changed
+- Esc closes only the topmost sheet, also while typing in a field.
+- On desktop the "Arrivato" column has the same width on every row.
+
+Fixed
+- Screen readers on the web hear the current entry of the tab bar and sidebar, and sheets are
+  announced once with their title.
+- Sala and Orari: focus lands on the first area after creating it, the partial-failure alert of
+  a multi-day shift is in view, and row buttons name their area, table or shift.
+
+Known issues
+- "No-show" is offered before the booking is 15 minutes late and the backend refuses it with a
+  misleading message; when another device changed a reservation, a one-press action can fail
+  without a message.
+- Turning off "Avvisa l'ospite" on Conferma or Rifiuta does not stop the e-mail (backend BD-08).
+
 ### Chapter 03: Setup and publish (2026-12-03)
 
 Added

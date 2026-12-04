@@ -2,7 +2,7 @@
 
 - Chapter: 04-today
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: done, awaiting review
+- Status: done (reviewer APPROVED, round 1)
 - Sources: reviewer notes on 04-04 (1) and 04-05 (e), frontend-dev report of 04-05 (2)
 
 ## Goal

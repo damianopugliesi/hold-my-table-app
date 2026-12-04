@@ -64,11 +64,16 @@ was blocked, decisions. Input for the local lead's chapter close.
   QA pass (`docs/backend-testing.md`).
 - Web visual check against the real backend (the cloud screenshots used the e2e mock).
 - `/close-chapter`: architecture.md, ADRs, progress.md chapter line, retrospective.
+- Review fix-ups tasks 09 and 10 and the `formatDate` weekday change (user answers below).
 
 ## User answers (2026-12-04)
 
 - Review fix-ups tasks 09 and 10: run in the local session.
 - Agent-chosen copy (English status labels, `source.*` it/en): accepted.
 - Visible focus ring after a mouse-driven first area create: no ADR 004 change.
-- Weekday in the date header: answer "sì" to an either/or question, confirmation asked.
-- Retrospective proposals: explanation asked, no decision yet.
+- Weekday in the date header: extend `formatDate` (`src/i18n/format.ts`) with the weekday
+  ("Giovedì 3 dicembre", design of Oggi and of the detail). To do in the local session (task
+  to plan there: `formatDate` is shared, every screen that shows a date changes; check its
+  tests and the Oggi / detail tests that read the date).
+- Retrospective proposals (agent report, Summary): left for the retrospective of
+  `/close-chapter`, no decision now.

@@ -33,10 +33,13 @@
  *  - Delete: menu -> `floor:menu.delete` -> confirmation sheet with `floor:table.delete.confirm`
  *    and `floor:form.cancel`. One request per double press on save, force and confirm.
  */
-import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
+
+import { Platform } from "react-native";
 
 import { i18n } from "@/i18n";
 import { isDisabled } from "@/test/a11y";
+import { settle } from "@/test/act";
 import { problem } from "@/test/problem";
 import { nameStarting } from "@/test/names";
 import { renderWithSession } from "@/test/renderWithSession";
@@ -612,5 +615,75 @@ describe("delete table", () => {
     release();
     await closed();
     expect(api.requestsTo("DELETE", `/tables/${tableFixture.id}`)).toHaveLength(1);
+  });
+});
+
+const globals = globalThis as unknown as Record<string, unknown>;
+
+// ---- Task 04-09: Esc typed in a text field (web) -------------------------------------------
+// react-native-web's TextInput stops `keydown` from bubbling to `document`, so only a
+// capture-phase listener (or a handler on the panel) sees Esc typed in a field. The fake
+// `document` below records the phase of every keydown listener so the test can deliver the event
+// the way the browser does: to the capture listeners only, then to the panel through React.
+// (Same helper in the other 04-09 test files: candidate for src/test/ once that is free.)
+function installWebDocument() {
+  jest.replaceProperty(Platform, "OS", "web");
+  const keydown = new Map<unknown, boolean>();
+  const { addEventListener, removeEventListener } = EventTarget.prototype;
+  const target = Object.assign(new EventTarget(), { activeElement: { focus: jest.fn() } });
+  const doc = Object.assign(target, {
+    addEventListener(type: string, fn: EventListener, options?: boolean | AddEventListenerOptions) {
+      const capture = options === true || (typeof options === "object" && options.capture === true);
+      if (type === "keydown") keydown.set(fn, capture);
+      addEventListener.call(target, type, fn, options);
+    },
+    removeEventListener(type: string, fn: EventListener, options?: boolean | EventListenerOptions) {
+      if (type === "keydown") keydown.delete(fn);
+      removeEventListener.call(target, type, fn, options);
+    },
+  });
+  globals.document = doc;
+  globals.window = doc;
+  return {
+    doc,
+    escapeInField: (input: Parameters<typeof fireEvent>[0]) =>
+      act(async () => {
+        const event = Object.assign(new Event("keydown"), { key: "Escape" });
+        keydown.forEach((capture, fn) => capture && (fn as EventListener)(event));
+        await fireEvent(input, "keyDown", { nativeEvent: { key: "Escape" }, key: "Escape" });
+      }),
+  };
+}
+
+describe("TableForm Esc typed in a text field (web, task 04-09)", () => {
+  let web: ReturnType<typeof installWebDocument>;
+
+  beforeEach(() => {
+    web = installWebDocument();
+  });
+  afterEach(async () => {
+    // The session provider cleans up on `document`: unmount before it goes away.
+    await screen.unmount();
+    delete globals.document;
+    delete globals.window;
+  });
+
+  it("closes the sheet without saving", async () => {
+    const { api } = await renderFloor();
+    await openCreate();
+    await fireEvent.changeText(field("label"), "T9");
+    await web.escapeInField(field("label"));
+    await closed();
+    await settle(20);
+    expect(api.requestsTo("POST", "/tables")).toHaveLength(0);
+  });
+
+  it("another key typed in the field keeps the sheet open", async () => {
+    await renderFloor();
+    await openCreate();
+    await act(async () => {
+      await fireEvent(field("label"), "keyDown", { nativeEvent: { key: "a" }, key: "a" });
+    });
+    expect(sheet()).toBeOnTheScreen();
   });
 });

@@ -6,6 +6,9 @@
  *  - /layout: open "Aggiungi area", fill the name, a normal Playwright click on "Salva" (it fails
  *    with "intercepts pointer events" while the tab bar paints over the sheet) sends exactly one
  *    `POST /areas`. While the sheet is open, the element at the centre of "Salva" is inside it.
+ *  - Task 04-09: Esc pressed while a text field of the sheet has the focus closes the sheet (a
+ *    focused react-native-web TextInput stops `keydown` from reaching `document`), nothing is
+ *    created and the focus is back on the opener.
  *  - /settings/rules: the selected option of the confirmation radiogroup has `aria-checked="true"`,
  *    the other "false", and they flip after a click.
  */
@@ -44,6 +47,29 @@ test.describe("area sheet on /layout", () => {
     await expect(sheet).toBeHidden();
     await expect(page.getByText("Terrazza")).toBeVisible();
     expect(api.areaCreateCalls).toBe(1);
+  });
+});
+
+test.describe("Esc typed in a text field of a sheet (task 04-09)", () => {
+  test("closes the area sheet, creates nothing and gives the focus back to the opener", async ({
+    page,
+    api,
+  }) => {
+    await page.goto("/layout");
+    await expect(page.getByTestId("floor-screen")).toBeVisible();
+    const opener = page.getByRole("button", { name: floor.area.add }).first();
+    await opener.click();
+
+    const sheet = page.getByRole("dialog", { name: floor.area.form.createTitle });
+    const name = sheet.getByLabel(floor.area.form.name);
+    await name.fill("Terrazza");
+    await expect(name).toBeFocused();
+
+    await page.keyboard.press("Escape");
+
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    expect(api.areaCreateCalls).toBe(0);
   });
 });
 

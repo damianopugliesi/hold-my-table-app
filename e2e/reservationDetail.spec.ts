@@ -459,6 +459,38 @@ test.describe("keyboard on the confirmation", () => {
     });
   }
 
+  for (const { name, width, height } of [
+    { name: "375 px", width: 375, height: 812 },
+    { name: "1280 px", width: 1280, height: 800 },
+  ]) {
+    test(`Esc typed in the reason field closes only the confirmation (${name}, task 04-09)`, async ({
+      page,
+      api,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await openRow(page, mario.id);
+      await actionButton(page, "cancel").click();
+
+      const dialog = confirmation(page, "cancel");
+      const reason = dialog.getByLabel(formText("reason"));
+      await reason.fill("Tavolo vicino alla finestra");
+      await expect(reason).toBeFocused();
+
+      await page.keyboard.press("Escape");
+      await expect(confirmation(page, "cancel")).toHaveCount(0);
+      // one Esc: the detail is still there, on the same URL, and the focus is back on the button
+      await expect(page.getByRole("dialog")).toHaveCount(1);
+      await expect(page.getByTestId("reservation-detail")).toBeVisible();
+      await expect.poll(pathname(page)).toBe(`/reservations/${CODE}`);
+      await expect(actionButton(page, "cancel")).toBeFocused();
+      expect(api.reservationActionCalls).toEqual([]);
+
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect.poll(pathname(page)).toBe("/");
+    });
+  }
+
   test("at 375 px the confirm button is not covered by the tab bar", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await openRow(page, mario.id);

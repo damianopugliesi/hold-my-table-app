@@ -1,3 +1,5 @@
+import { Platform } from "react-native";
+
 import type { IconName } from "./Icon";
 
 export type NavItemKey = "today" | "floor" | "settings" | "onboarding";
@@ -37,4 +39,9 @@ export function isNavItemActive(item: NavItem, pathname: string): boolean {
   const current = stripTrailingSlash(pathname);
   if (item.route === "/") return current === "/";
   return current === item.route || current.startsWith(`${item.route}/`);
+}
+
+/** Web only: react-native-web forwards `aria-current` to the DOM (ADR 008). */
+export function webCurrent(active: boolean): { "aria-current"?: "page" } {
+  return active && Platform.OS === "web" ? { "aria-current": "page" } : {};
 }

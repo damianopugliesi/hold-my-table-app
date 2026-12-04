@@ -1,6 +1,5 @@
 import { useContext } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import type { PressableProps } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 
@@ -8,12 +7,8 @@ import { i18n } from "@/i18n";
 import { useTheme } from "@/theme";
 
 import { Icon } from "./Icon";
-import { isNavItemActive } from "./navItems";
+import { isNavItemActive, webCurrent } from "./navItems";
 import type { NavItem } from "./navItems";
-
-/** Web only: react-native-web forwards `aria-current` to the DOM (ADR 008). */
-const webCurrent = (active: boolean) =>
-  (active ? { "aria-current": "page" } : {}) as PressableProps;
 
 type Props = {
   items: NavItem[];
@@ -59,7 +54,7 @@ export function TabBar({ items, pathname, onNavigate }: Props) {
             accessibilityRole="tab"
             accessibilityLabel={label}
             accessibilityState={{ selected: active }}
-            {...(Platform.OS === "web" ? webCurrent(active) : null)}
+            {...webCurrent(active)}
             onPress={() => onNavigate(item.route)}
             style={styles.tab}
           >

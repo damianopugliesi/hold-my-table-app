@@ -248,10 +248,9 @@ Reservation rules shared by Oggi, the detail and later Prenotazioni live in
 `src/features/reservations/`: `status.ts` (`availableActions`, `notifiesGuest`, `isLate`,
 `occupiesSeats`), `tableLabel.ts` ("T3 · Sala" from the `tables` / `areas` lookups) and
 `actionFailure.ts` (`classifyActionFailure`: offline, validation, conflict, forbidden, not
-found, generic with `traceId`). Known gaps, found in the chapter 04 QA pass: "No-show" is
-offered before start + 15 min although the backend refuses it (E8-5), and the action alert is
-not shown when the refetch after a `409` leaves the reservation with no actions (both in
-`docs/progress.md`, chapter 04 debt).
+found, generic with `traceId`). `canMarkNoShow(item, now)` offers "No-show" only from start + `LATE_AFTER_MIN` (15 min, the backend
+grace period, E8-5); `ReservationActions` shows the action alert and offline banner also when no
+actions are left (task 04-12).
 
 ### Reservation detail URL
 

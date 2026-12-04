@@ -12,20 +12,20 @@
 import { HttpResponse, http } from "msw";
 
 import type { components } from "@/api/schema";
+import type { ReservationAction, ReservationStatus } from "@/features/reservations/status";
 
 import { server } from "./server";
+
+export type { ReservationAction, ReservationStatus };
 
 const BASE = "http://localhost:8080/api/v1/manager";
 
 type Schemas = components["schemas"];
 export type ReservationItem = Schemas["ReservationItem"];
-export type ReservationStatus = Schemas["ReservationStatus"];
 export type DashboardBody = Schemas["DashboardResponse"];
 export type DashboardShift = DashboardBody["shifts"][number];
 export type ReservationPage = Schemas["ReservationPage"];
 export type ReservationActionBody = Schemas["ReservationActionRequest"];
-export type ReservationAction =
-  "confirm" | "reject" | "seat" | "unseat" | "complete" | "no-show" | "cancel";
 
 export const RESERVATION_URLS = {
   dashboard: `${BASE}/dashboard/today`,

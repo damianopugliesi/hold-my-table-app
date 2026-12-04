@@ -43,6 +43,7 @@ describe("installWebDocument", () => {
     );
     await escapeInField(screen.getByLabelText("field"));
     expect(capturing).toHaveBeenCalledTimes(1);
+    expect(onKeyPress).toHaveBeenCalled();
     expect(bubbling).not.toHaveBeenCalled();
   });
 });

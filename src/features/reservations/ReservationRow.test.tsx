@@ -329,3 +329,38 @@ describe("ReservationRow quick Arrivato (task 04-06 AC 3, 4)", () => {
     expect(calls).toHaveLength(0);
   });
 });
+
+describe("ReservationRow action slot (task 04-10c)", () => {
+  // The slot testID is `<row testID>-action-slot` (the screen passes `today-row-<id>`).
+  it.each<ReservationStatus>(["PENDING", "COMPLETED", "SEATED"])(
+    "a %s row without the quick action still has the slot at 1280 px, empty",
+    async (status) => {
+      await setWidth(1280);
+      await renderRow(reservationItem({ status }));
+      const slot = await screen.findByTestId("row-action-slot");
+      expect(within(slot).queryAllByRole("button")).toHaveLength(0);
+    },
+  );
+
+  it.each(["CONFIRMED", "NO_SHOW"] as const)(
+    "a %s row has the quick button inside the slot at 1280 px",
+    async (status) => {
+      await setWidth(1280);
+      await renderRow(reservationItem({ status }));
+      const slot = await screen.findByTestId("row-action-slot");
+      expect(
+        within(slot).getByRole("button", { name: nameContaining(t("reservations:row.arrived")) }),
+      ).toBeOnTheScreen();
+    },
+  );
+
+  it.each<ReservationStatus>(["PENDING", "CONFIRMED"])(
+    "a %s row has no slot below 1024 px",
+    async (status) => {
+      await setWidth(1023);
+      await renderRow(reservationItem({ status }));
+      await screen.findByTestId("row");
+      expect(screen.queryByTestId("row-action-slot")).toBeNull();
+    },
+  );
+});

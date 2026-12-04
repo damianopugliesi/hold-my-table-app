@@ -19,10 +19,12 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { Platform } from "react-native";
+
 import { i18n } from "@/i18n";
 
 import glyphMap from "../assets/icons/materialSymbolsOutlined.glyphMap.json";
-import { getNavItems, isNavItemActive } from "./navItems";
+import { getNavItems, isNavItemActive, webCurrent } from "./navItems";
 
 describe("getNavItems", () => {
   it("returns Oggi, Sala, Impostazioni in order with their routes", () => {
@@ -112,5 +114,26 @@ describe("isNavItemActive", () => {
 
   it("ignores a trailing slash", () => {
     expect(isNavItemActive(settings, "/settings/")).toBe(true);
+  });
+});
+
+describe("webCurrent", () => {
+  // ADR 008: typed web aria props, `aria-current="page"` only for the active entry, web only.
+  afterEach(() => jest.restoreAllMocks());
+
+  it("on web returns aria-current=page when active", () => {
+    jest.replaceProperty(Platform, "OS", "web");
+    expect(webCurrent(true)).toEqual({ "aria-current": "page" });
+  });
+
+  it("on web returns no props when not active", () => {
+    jest.replaceProperty(Platform, "OS", "web");
+    expect(webCurrent(false)).toEqual({});
+  });
+
+  it.each(["ios", "android"] as const)("on %s returns nothing even when active", (os) => {
+    jest.replaceProperty(Platform, "OS", os);
+    expect(webCurrent(true)).toEqual({});
+    expect(webCurrent(false)).toEqual({});
   });
 });

@@ -385,8 +385,10 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   and placeholders identical.
 - Components call `useTranslation(ns, { i18n })` with the instance from `@/i18n`, so they work
   with or without the `I18nextProvider` mounted in the root layout (same instance).
-- `format.ts`: `formatTime(date, timeZone)` is always `HH:mm` 24 h; `formatDate(date, timeZone)`
-  is a long date in the active language. Both use `Intl`.
+- `format.ts`: `formatTime(date, timeZone)` is always `HH:mm` 24 h; `formatDate(date, timeZone, now = new Date())`
+  is a long date with weekday in the active language ("Giovedì 3 dicembre", "Thursday, December 3"),
+  with the year only when it differs from the year of `now` in the same zone (both read with `Intl`
+  in `timeZone`). Both use `Intl`.
 - Shared components (design review, section 6): `StatusChip`, `SegmentedControl`, `Chip`,
   `ReservationRow`, `KpiTile`, `BottomSheet`/`Dialog`, `SettingsRow`, `RequestCard`,
   `CounterCard`, and the state components `LoadingState`, `ErrorState`, `EmptyState`,

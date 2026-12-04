@@ -7,6 +7,10 @@
 # `--forceExit` is never used: it would hide the leak instead of fixing it.
 set -euo pipefail
 
+# Fixed device time zone: neither UTC nor the restaurant zone (Europe/Rome), so a test that
+# silently assumes either one fails on every machine (docs/testing-traps.md).
+export TZ=America/New_York
+
 log="$(mktemp)"
 trap 'rm -f "$log"' EXIT
 

@@ -33,11 +33,13 @@
  *  - Delete: menu -> `floor:menu.delete` -> confirmation sheet with `floor:table.delete.confirm`
  *    and `floor:form.cancel`. One request per double press on save, force and confirm.
  */
-import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 
 import { i18n } from "@/i18n";
 import { isDisabled } from "@/test/a11y";
+import { settle } from "@/test/act";
 import { problem } from "@/test/problem";
+import { nameStarting } from "@/test/names";
 import { renderWithSession } from "@/test/renderWithSession";
 import {
   SETUP_URLS,
@@ -49,6 +51,7 @@ import {
   tableFixture,
 } from "@/test/setupHandlers";
 import { setWidth } from "@/test/viewport";
+import { installWebDocument } from "@/test/webKeyboard";
 
 import { FloorScreen } from "./FloorScreen";
 
@@ -80,8 +83,12 @@ async function openCreate() {
 
 async function openMenu(tableId: string, item: "edit" | "delete") {
   const row = screen.getByTestId(`floor-table-${tableId}`);
-  await fireEvent.press(within(row).getByRole("button", { name: t("floor:table.menu") }));
-  await fireEvent.press(screen.getByRole("button", { name: t(`floor:menu.${item}`) }));
+  await fireEvent.press(
+    within(row).getByRole("button", { name: nameStarting(t("floor:table.menu", { name: "" })) }),
+  );
+  await fireEvent.press(
+    screen.getByRole("button", { name: nameStarting(t(`floor:menu.${item}`, { name: "" })) }),
+  );
   await screen.findByTestId("form-sheet");
 }
 
@@ -607,5 +614,41 @@ describe("delete table", () => {
     release();
     await closed();
     expect(api.requestsTo("DELETE", `/tables/${tableFixture.id}`)).toHaveLength(1);
+  });
+});
+
+const globals = globalThis as unknown as Record<string, unknown>;
+
+// ---- Task 04-09: Esc typed in a text field (web) -------------------------------------------
+describe("TableForm Esc typed in a text field (web, task 04-09)", () => {
+  let web: ReturnType<typeof installWebDocument>;
+
+  beforeEach(() => {
+    web = installWebDocument();
+  });
+  afterEach(async () => {
+    // The session provider cleans up on `document`: unmount before it goes away.
+    await screen.unmount();
+    delete globals.document;
+    delete globals.window;
+  });
+
+  it("closes the sheet without saving", async () => {
+    const { api } = await renderFloor();
+    await openCreate();
+    await fireEvent.changeText(field("label"), "T9");
+    await web.escapeInField(field("label"));
+    await closed();
+    await settle(20);
+    expect(api.requestsTo("POST", "/tables")).toHaveLength(0);
+  });
+
+  it("another key typed in the field keeps the sheet open", async () => {
+    await renderFloor();
+    await openCreate();
+    await act(async () => {
+      await fireEvent(field("label"), "keyDown", { nativeEvent: { key: "a" }, key: "a" });
+    });
+    expect(sheet()).toBeOnTheScreen();
   });
 });

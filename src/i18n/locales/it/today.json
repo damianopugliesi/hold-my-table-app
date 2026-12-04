@@ -1,3 +1,30 @@
 {
-  "title": "Oggi"
+  "title": "Oggi",
+  "shift": {
+    "label": "Turno",
+    "none": "Fuori turno"
+  },
+  "kpi": {
+    "reservations": "Prenotazioni",
+    "covers": "Coperti",
+    "pending": "Da confermare",
+    "seated": "Arrivati"
+  },
+  "updatedAt": "Aggiornato alle {{time}}",
+  "timeline": {
+    "title": "Timeline servizio · {{shift}}",
+    "range": "{{start}} – {{last}} (ultimo ingresso)"
+  },
+  "empty": {
+    "noShifts": "Nessun turno oggi",
+    "noShiftsMessage": "Non ci sono turni né prenotazioni per oggi.",
+    "timeline": "Nessuna prenotazione in questo turno"
+  },
+  "requests": {
+    "title": "Da confermare"
+  },
+  "counter": {
+    "line": "{{area}} · {{time}} · {{seats}}/{{max}} posti",
+    "lineNoTime": "{{area}} · {{seats}}/{{max}} posti"
+  }
 }

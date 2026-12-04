@@ -9,22 +9,59 @@
  *    silent refresh at load succeeds. `test.use({ signedIn: false })` gives a signed-out user.
  *  - `published` (option, default true): `published` of `GET /restaurant/onboarding`, see mockApi.
  *    `test.use({ published: false })` gives an unpublished restaurant (redirect to /onboarding).
+ *  - `dashboard` (option, default undefined): `dashboard` option of the mock, i.e. the groups
+ *    `GET /dashboard/today` serves, see mockApi. `test.use({ dashboard: { shifts: [...] } })`.
+ *  - `reservations` (option, default undefined): `reservations` option of the mock, the items
+ *    `GET /reservations?q=` searches (default: those of the dashboard shifts), see mockApi.
+ *  - `floor` (option, default undefined): `floor` option of the mock, the areas and tables
+ *    `GET /areas` and `GET /tables` serve, see mockApi. `test.use({ floor: { areas: [MOCK_AREA],
+ *    tables: [MOCK_TABLE] } })`.
+ *  - `shiftOverlapDays` (option, default undefined): days of the week `POST /shifts` refuses with
+ *    `409 SHIFT_OVERLAP`, see mockApi. `test.use({ shiftOverlapDays: [2] })`.
  */
 import { expect, test as base } from "@playwright/test";
 
-import { installMockApi, type MockApi } from "./mockApi";
+import { installMockApi, type MockApi, type MockApiOptions } from "./mockApi";
 
-type Fixtures = { api: MockApi; signedIn: boolean; published: boolean };
+type Fixtures = {
+  api: MockApi;
+  signedIn: boolean;
+  published: boolean;
+  dashboard: MockApiOptions["dashboard"];
+  shiftOverlapDays: MockApiOptions["shiftOverlapDays"];
+  reservations: MockApiOptions["reservations"];
+  floor: MockApiOptions["floor"];
+};
 
 export const test = base.extend<Fixtures>({
   signedIn: [true, { option: true }],
   published: [true, { option: true }],
+  dashboard: [undefined, { option: true }],
+  shiftOverlapDays: [undefined, { option: true }],
+  reservations: [undefined, { option: true }],
+  floor: [undefined, { option: true }],
   api: [
-    async ({ context, signedIn, published, browserName }, use) => {
+    async (
+      {
+        context,
+        signedIn,
+        published,
+        dashboard,
+        shiftOverlapDays,
+        reservations,
+        floor,
+        browserName,
+      },
+      use,
+    ) => {
       // WebKit never sends Secure cookies to http://localhost (production is https): see mockApi.
       const api = await installMockApi(context, {
         signedIn,
         published,
+        dashboard,
+        shiftOverlapDays,
+        reservations,
+        floor,
         secureCookie: browserName !== "webkit",
         cookieFromJar: browserName === "webkit",
       });

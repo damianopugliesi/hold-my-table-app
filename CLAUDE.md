@@ -15,7 +15,7 @@ It connects to an existing backend that is NOT part of this repository.
 - Typecheck: npm run typecheck | Test: npm test (fails if a Jest worker does not exit;
   never --forceExit)
 - Single test file: npm test -- <path>
-- End-to-end (web, ADR 002): npx playwright test
+- End-to-end (web, ADR 002): npm run e2e (prints "E2E: <passed> passed / <total> total")
 - Real backend check (local backend + Mailpit): docs/backend-testing.md
 - Regenerate the API client: npm run api:generate
 
@@ -85,7 +85,9 @@ It connects to an existing backend that is NOT part of this repository.
 ## Definition of done (task)
 - Acceptance criteria met
 - Lint, typecheck and tests green
-- Tasks that call the API: backend check done (docs/backend-testing.md) or reported as blocked
+- Tasks that call the API: backend check done (docs/backend-testing.md) or reported as blocked;
+  a blocked check is run by the lead locally before the next task that builds on it, never
+  left to /close-chapter
 - Docs for the touched code updated
 - One line in docs/progress.md, written by the agent that did the task, BEFORE review
 - Approved by the reviewer
@@ -111,6 +113,9 @@ For each chapter:
    one-line route files do not count. Plan at most 4, counting existing files
    the change forces you to touch (middleware, shared types, layouts).
    UI tasks list their design files and the approved patterns to reuse.
+   Every behaviour rule the chapter relies on (transitions, time windows, e-mails, refresh)
+   cites its AC ID in ../hold-my-table-backend/docs/backlog.md; where our contract copy and
+   the backlog differ, ask me before planning.
    Check that CI exists and covers the chapter; if not, plan a devops task.
 2. Delegate in this order: test-engineer writes failing tests,
    frontend-dev makes them pass, reviewer checks.

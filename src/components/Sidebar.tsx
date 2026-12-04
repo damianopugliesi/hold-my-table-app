@@ -6,7 +6,7 @@ import { i18n } from "@/i18n";
 import { useTheme } from "@/theme";
 
 import { Icon } from "./Icon";
-import { isNavItemActive } from "./navItems";
+import { isNavItemActive, webCurrent } from "./navItems";
 import type { NavItem } from "./navItems";
 
 type Props = {
@@ -58,6 +58,7 @@ export function Sidebar({ items, pathname, onNavigate, footer }: Props) {
               accessibilityRole="link"
               accessibilityLabel={label}
               accessibilityState={{ selected: active }}
+              {...webCurrent(active)}
               onPress={() => onNavigate(item.route)}
               style={[styles.item, active && styles.itemActive]}
             >

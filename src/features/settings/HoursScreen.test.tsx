@@ -34,6 +34,7 @@ import { HttpResponse } from "msw";
 
 import { i18n } from "@/i18n";
 import { settle } from "@/test/act";
+import { duplicates, nameContaining, nameStarting } from "@/test/names";
 import { problem } from "@/test/problem";
 import { renderWithSession } from "@/test/renderWithSession";
 import {
@@ -51,6 +52,10 @@ import { HoursScreen } from "./HoursScreen";
 
 const t = (key: string, options?: Record<string, unknown>) =>
   String(i18n.t(key as never, options as never));
+
+const wd = (n: number) => t(`common:weekdays.${n}`);
+// Row action names include the shift and day (A-6): match the key's stem, not the whole phrase.
+const editStem = nameStarting(t("settings:hours.shift.edit").split("{{")[0]);
 
 const shift = (id: number, over: Partial<Shift>): Shift => ({
   ...shiftFixture,
@@ -294,7 +299,7 @@ describe("HoursScreen controls", () => {
     expect(screen.getByRole("button", { name: t("settings:hours.add") })).toBeOnTheScreen();
     for (const s of week) {
       expect(
-        within(row(s)).getByRole("button", { name: t("settings:hours.shift.edit") }),
+        within(row(s)).getByRole("button", { name: nameContaining(s.name) }),
       ).toBeOnTheScreen();
     }
     expect(screen.queryByText(t("common:state.readOnly"))).toBeNull();
@@ -308,7 +313,7 @@ describe("HoursScreen controls", () => {
       await waitFor(() => expect(screen.getByText(t("common:state.readOnly"))).toBeOnTheScreen());
       expect(screen.getByTestId(`hours-shift-${omakase.id}`)).toBeOnTheScreen();
       expect(screen.queryByRole("button", { name: t("settings:hours.add") })).toBeNull();
-      expect(screen.queryByRole("button", { name: t("settings:hours.shift.edit") })).toBeNull();
+      expect(screen.queryByRole("button", { name: editStem })).toBeNull();
       expect(screen.queryByTestId("form-sheet")).toBeNull();
     },
   );
@@ -323,7 +328,7 @@ describe("HoursScreen controls", () => {
     await screen.findByTestId(`hours-shift-${dinner.id}`);
     await settle(20);
     expect(screen.queryByRole("button", { name: t("settings:hours.add") })).toBeNull();
-    expect(screen.queryByRole("button", { name: t("settings:hours.shift.edit") })).toBeNull();
+    expect(screen.queryByRole("button", { name: editStem })).toBeNull();
     expect(screen.queryByText(t("common:state.readOnly"))).toBeNull();
     release();
     expect(await screen.findByRole("button", { name: t("settings:hours.add") })).toBeOnTheScreen();
@@ -338,7 +343,7 @@ describe("HoursScreen controls", () => {
     expect(meCalls.n).toBe(1);
 
     await fireEvent.press(
-      within(row(dinner)).getByRole("button", { name: t("settings:hours.shift.edit") }),
+      within(row(dinner)).getByRole("button", { name: nameContaining(dinner.name) }),
     );
     const sheet = await screen.findByTestId("form-sheet");
     await fireEvent.press(
@@ -352,5 +357,24 @@ describe("HoursScreen controls", () => {
 
     await waitFor(() => expect(screen.getByText(t("common:state.readOnly"))).toBeOnTheScreen());
     await waitFor(() => expect(meCalls.n).toBeGreaterThanOrEqual(2));
+  });
+});
+
+describe("HoursScreen row actions (chapter 03 QA A-6)", () => {
+  it("names every shift edit button after the shift and its day, with no duplicate", async () => {
+    // Same shift name on two days: only the day tells the buttons apart.
+    const dinnerWednesday = shift(15, { name: "Cena", dayOfWeek: 3, start: "19:00" });
+    const all = [...week, dinnerWednesday];
+    await openWeek(all);
+    await screen.findByTestId(`hours-shift-${dinner.id}`);
+    for (const s of all) {
+      expect(
+        within(row(s)).getByRole("button", {
+          name: nameContaining(s.name, wd(s.dayOfWeek)),
+        }),
+      ).toBeOnTheScreen();
+    }
+    const names = screen.getAllByRole("button").map((el) => String(el.props.accessibilityLabel));
+    expect(duplicates(names)).toEqual([]);
   });
 });

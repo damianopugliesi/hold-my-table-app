@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
@@ -246,6 +246,7 @@ export function ShiftForm({ shift, areas, onClose, onDone, onGone, onForbidden }
   const [confirming, setConfirming] = useState(false);
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
+  const alertRef = useRef<{ focus?: () => void } | null>(null);
   const styles = useStyles(pending, confirming);
 
   const mode = useWatch({ control, name: "seatingMode" });
@@ -455,10 +456,27 @@ export function ShiftForm({ shift, areas, onClose, onDone, onGone, onForbidden }
     }
   };
 
+  // A failure alert may sit above a sheet scrolled to "Save": focusing it makes the browser bring
+  // it into view and screen readers read it. It refocuses whenever the alert content changes
+  // (a new summary or new lines), so a new failure is announced again.
+  const hasAlert = summary !== null || lines.length > 0;
+  useEffect(() => {
+    if (hasAlert) alertRef.current?.focus?.();
+  }, [hasAlert, summary, lines]);
+
   const alert =
     summary === null && lines.length === 0 ? null : (
       <>
-        <View testID="hours-form-error" accessible accessibilityRole="alert" style={styles.alert}>
+        <View
+          ref={(node) => {
+            alertRef.current = node as unknown as { focus?: () => void } | null;
+          }}
+          testID="hours-form-error"
+          accessible
+          accessibilityRole="alert"
+          tabIndex={-1}
+          style={styles.alert}
+        >
           {summary === null ? null : <Text style={styles.alertText}>{summary}</Text>}
           {lines.map((line) => (
             <Text key={line} style={styles.alertText}>

@@ -43,9 +43,20 @@ Options:
 
 - The sheet covers the tab bar and the sidebar on every platform; nothing behind it is
   pressable.
-- On the web react-native-web's `Modal` adds an outer `role="dialog"` without a name around
-  the named panel: screen-reader noise, recorded as a chapter 04 fix-up. Tests find the sheet
-  by role and name or by the `form-sheet` testID, never by "the" dialog.
+- On the web react-native-web's `Modal` wraps the sheet in its own `role="dialog"`. Task 04-07:
+  `FormSheet` gives that wrapper the title as `aria-label` and, when the `Modal` ref is a DOM node,
+  removes the dialog role, `aria-modal` and name from the inner panel, so there is exactly one
+  named dialog (no `aria-hidden`; Esc, focus and scrim unchanged). In Jest the `Modal` is a mock,
+  so the panel remains the dialog. Tests find the sheet by role and name or by `form-sheet`.
+- Task 04-09: the Modal dialog behaviour lives in one hook, `useModalDialog` (`src/components/`),
+  used by `FormSheet` and `ReservationDetailScreen` (single named dialog, focus in and back, Esc).
+  Esc is a capture-phase `document` listener, because react-native-web's `TextInput` stops the
+  bubbling of `keydown`; only the topmost open dialog (a module-level stack) reacts, so one Esc
+  closes only a confirmation opened over the detail. The hook does not latch: a dialog that stays
+  open (request in flight) closes on a later Esc; the detail screen keeps its own `closed` guard.
+- A second `Modal`-based dialog exists: the reservation detail panel / sheet (`ReservationDetailScreen`,
+  task 04-04), with the same single-dialog / Esc / focus pattern; see docs/architecture.md
+  Responsive shell.
 - `Modal` on iOS and Android has not been run on a device (v1 is web only): the Android back
   button closing the sheet and the safe area under a transparent `Modal` must be checked when
   native builds start.

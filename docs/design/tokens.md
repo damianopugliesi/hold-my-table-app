@@ -161,6 +161,7 @@ Mobile screens use 16 px side margins in the export.
 | sidebar-width | 240 | left sidebar in the expanded layout (`docs/spec.md`, Layouts and breakpoints; added 2026-12-02, task 01-06) |
 | compact-content-max-width | 600 | max width of centred content in the compact layout (`docs/spec.md`; added 2026-12-02, task 01-06) |
 | content-max-width | 960 | max width of centred list content on wide screens (added 2026-12-03, task 03-07) |
+| detail-panel-width | 420 | side panel of the reservation detail on wide screens (Oggi design `lg:w-[420px]`; added 2026-12-03, task 04-01) |
 
 ## Radii
 

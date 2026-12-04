@@ -25,12 +25,14 @@
  *  - One request per double press: save and confirm are disabled while pending and a repeated
  *    Enter (`submitEditing`) in the same state sends nothing more.
  */
-import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { HttpResponse } from "msw";
 
 import { i18n } from "@/i18n";
 import { isDisabled } from "@/test/a11y";
+import { settle } from "@/test/act";
 import { problem } from "@/test/problem";
+import { nameStarting } from "@/test/names";
 import { renderWithSession } from "@/test/renderWithSession";
 import {
   SETUP_URLS,
@@ -40,6 +42,7 @@ import {
   mockSetupApi,
 } from "@/test/setupHandlers";
 import { setWidth } from "@/test/viewport";
+import { installWebDocument } from "@/test/webKeyboard";
 
 import { FloorScreen } from "./FloorScreen";
 
@@ -68,8 +71,12 @@ async function openCreate() {
 
 async function openMenu(areaId: string, item: "edit" | "delete") {
   const row = screen.getByTestId(`floor-area-${areaId}`);
-  await fireEvent.press(within(row).getByRole("button", { name: t("floor:area.menu") }));
-  await fireEvent.press(screen.getByRole("button", { name: t(`floor:menu.${item}`) }));
+  await fireEvent.press(
+    within(row).getByRole("button", { name: nameStarting(t("floor:area.menu", { name: "" })) }),
+  );
+  await fireEvent.press(
+    screen.getByRole("button", { name: nameStarting(t(`floor:menu.${item}`, { name: "" })) }),
+  );
   await screen.findByTestId("form-sheet");
 }
 
@@ -400,5 +407,41 @@ describe("delete area", () => {
     release();
     await closed();
     expect(api.requestsTo("DELETE", `/areas/${areaFixture.id}`)).toHaveLength(1);
+  });
+});
+
+const globals = globalThis as unknown as Record<string, unknown>;
+
+// ---- Task 04-09: Esc typed in a text field (web) -------------------------------------------
+describe("AreaForm Esc typed in a text field (web, task 04-09)", () => {
+  let web: ReturnType<typeof installWebDocument>;
+
+  beforeEach(() => {
+    web = installWebDocument();
+  });
+  afterEach(async () => {
+    // The session provider cleans up on `document`: unmount before it goes away.
+    await screen.unmount();
+    delete globals.document;
+    delete globals.window;
+  });
+
+  it("closes the sheet without saving", async () => {
+    const { api } = await renderFloor();
+    await openCreate();
+    await fireEvent.changeText(nameInput(), "Terrazza");
+    await web.escapeInField(nameInput());
+    await closed();
+    await settle(20);
+    expect(api.requestsTo("POST", "/areas")).toHaveLength(0);
+  });
+
+  it("another key typed in the field keeps the sheet open", async () => {
+    await renderFloor();
+    await openCreate();
+    await act(async () => {
+      await fireEvent(nameInput(), "keyDown", { nativeEvent: { key: "a" }, key: "a" });
+    });
+    expect(sheet()).toBeOnTheScreen();
   });
 });

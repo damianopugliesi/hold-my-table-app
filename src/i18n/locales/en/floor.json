@@ -6,7 +6,7 @@
   },
   "area": {
     "add": "Add area",
-    "menu": "Area actions",
+    "menu": "Area actions {{name}}",
     "tableCount": "{{count}} tables",
     "tableCount_one": "{{count}} table",
     "noTables": "No tables in this area.",
@@ -30,7 +30,7 @@
   },
   "table": {
     "add": "Add table",
-    "menu": "Table actions",
+    "menu": "Table actions {{name}}",
     "seats": "{{min}}–{{max}} seats",
     "counterSeats": "{{seats}} seats",
     "maxPerParty": "max {{max}} per party",
@@ -58,8 +58,10 @@
     }
   },
   "menu": {
-    "edit": "Edit",
-    "delete": "Delete"
+    "edit": "Edit {{name}}",
+    "delete": "Delete {{name}}",
+    "editText": "Edit",
+    "deleteText": "Delete"
   },
   "form": {
     "save": "Save",

@@ -1,10 +1,10 @@
-import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import type { ViewProps, ViewStyle } from "react-native";
+import type { ViewStyle } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { Icon } from "@/components/Icon";
+import { useModalDialog } from "@/components/useModalDialog";
 import { i18n } from "@/i18n";
 import { useBreakpoint, useTheme } from "@/theme";
 
@@ -15,19 +15,6 @@ type Props = {
   actions?: ReactNode;
   children: ReactNode;
 };
-
-type WebProps = {
-  accessible?: boolean;
-  role?: string;
-  tabIndex?: number;
-  "aria-modal"?: boolean;
-  "aria-label"?: string;
-};
-type Focusable = { focus?: () => void };
-
-const webDocument = () =>
-  (Platform.OS === "web" && typeof document !== "undefined" ? document : undefined) as
-    (Document & { activeElement: Focusable | null }) | undefined;
 
 /**
  * Edit form container, mounted only while open: bottom sheet below 1024 px, centred dialog from
@@ -42,26 +29,7 @@ export function FormSheet({ title, onClose, actions, children }: Props) {
   const isWeb = Platform.OS === "web";
   const breakpoint = useBreakpoint();
   const dialog = breakpoint === "expanded";
-  const panelRef = useRef<Focusable | null>(null);
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
-
-  useEffect(() => {
-    const doc = webDocument();
-    if (doc === undefined) return;
-    const opener = doc.activeElement;
-    panelRef.current?.focus?.();
-    const onKey = (event: Event) => {
-      if ((event as KeyboardEvent).key === "Escape") onCloseRef.current();
-    };
-    doc.addEventListener("keydown", onKey);
-    return () => {
-      doc.removeEventListener("keydown", onKey);
-      opener?.focus?.();
-    };
-  }, []);
+  const { modalProps, panelProps } = useModalDialog({ title, onClose });
 
   const styles = StyleSheet.create({
     root: {
@@ -112,24 +80,11 @@ export function FormSheet({ title, onClose, actions, children }: Props) {
     },
   });
 
-  const panelWeb: WebProps = isWeb
-    ? {
-        accessible: true,
-        role: "dialog",
-        "aria-modal": true,
-        "aria-label": title,
-        tabIndex: -1,
-      }
-    : {};
-
   return (
-    // Web: Esc is handled by the keydown listener above; react-native-web's Modal also closes on
-    // keyup Esc through onRequestClose, which would be a second close, so only native gets it
-    // (Android back button).
     <Modal
       transparent
       animationType="none"
-      onRequestClose={isWeb ? undefined : onClose}
+      {...modalProps}
       supportedOrientations={["portrait", "landscape"]}
     >
       <View testID="form-sheet" accessibilityViewIsModal style={styles.root}>
@@ -141,12 +96,8 @@ export function FormSheet({ title, onClose, actions, children }: Props) {
         />
         <View
           testID={dialog ? "form-sheet-dialog" : "form-sheet-bottom"}
-          ref={(node) => {
-            panelRef.current = node as unknown as Focusable | null;
-          }}
-          accessibilityLabel={title}
+          {...panelProps}
           style={styles.panel}
-          {...(panelWeb as ViewProps)}
         >
           <View style={styles.header}>
             <Text accessibilityRole="header" style={styles.title}>

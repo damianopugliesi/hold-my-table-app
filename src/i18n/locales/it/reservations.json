@@ -1,4 +1,91 @@
 {
-  "new": { "title": "Nuova prenotazione" },
-  "detail": { "title": "Dettaglio prenotazione" }
+  "new": {
+    "title": "Nuova prenotazione"
+  },
+  "detail": {
+    "title": "Dettaglio prenotazione",
+    "guestNote": "Nota ospite",
+    "internalNote": "Nota interna",
+    "notFoundLink": "Torna a Oggi"
+  },
+  "status": {
+    "PENDING": "In attesa",
+    "AWAITING_CARD": "In attesa carta",
+    "CONFIRMED": "Confermata",
+    "SEATED": "Arrivato",
+    "COMPLETED": "Completata",
+    "NO_SHOW": "No-show",
+    "CANCELLED_BY_GUEST": "Cancellata",
+    "CANCELLED_BY_RESTAURANT": "Cancellata",
+    "REJECTED": "Rifiutata",
+    "EXPIRED": "Scaduta"
+  },
+  "late": "In ritardo",
+  "source": {
+    "WIDGET": "Widget",
+    "HOSTED_PAGE": "Pagina di prenotazione",
+    "API": "API",
+    "MANAGER": "Inserita dal ristorante"
+  },
+  "row": {
+    "party_one": "{{count}} pers.",
+    "party_other": "{{count}} pers.",
+    "note": "Nota: {{text}}",
+    "arrived": "Arrivato"
+  },
+  "errors": {
+    "NOT_FOUND": "Prenotazione non trovata. Controlla il codice e riprova.",
+    "INVALID_STATE_TRANSITION": "La prenotazione è cambiata nel frattempo."
+  },
+  "actions": {
+    "confirm": {
+      "label": "Conferma",
+      "title": "Conferma prenotazione",
+      "confirm": "Conferma",
+      "done": "Prenotazione confermata"
+    },
+    "reject": {
+      "label": "Rifiuta",
+      "title": "Rifiuta prenotazione",
+      "confirm": "Rifiuta",
+      "done": "Prenotazione rifiutata"
+    },
+    "seat": {
+      "label": "Segna arrivato",
+      "title": "Segna arrivato",
+      "confirm": "Segna arrivato",
+      "done": "Ospite segnato come arrivato"
+    },
+    "unseat": {
+      "label": "Annulla arrivo",
+      "title": "Annulla arrivo",
+      "confirm": "Annulla arrivo",
+      "done": "Arrivo annullato"
+    },
+    "complete": {
+      "label": "Completa",
+      "title": "Completa",
+      "confirm": "Completa",
+      "done": "Prenotazione completata"
+    },
+    "no-show": {
+      "label": "No-show",
+      "title": "Segna come no-show",
+      "confirm": "Segna no-show",
+      "done": "Prenotazione segnata come no-show"
+    },
+    "cancel": {
+      "label": "Cancella prenotazione",
+      "title": "Cancella prenotazione",
+      "confirm": "Cancella prenotazione",
+      "done": "Prenotazione cancellata"
+    },
+    "offline": "Sei offline: le azioni sono disattivate finché la connessione non torna."
+  },
+  "actionForm": {
+    "reason": "Motivo (facoltativo)",
+    "reasonTooLong": "Al massimo {{max}} caratteri.",
+    "notifyGuest": "Avvisa l'ospite via e-mail",
+    "cancel": "Annulla"
+  }
 }

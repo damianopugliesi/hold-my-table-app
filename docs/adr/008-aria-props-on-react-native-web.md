@@ -27,14 +27,16 @@ attributes, so a screen reader cannot tell which option is selected. The same ho
    `e2e/setupSheets.spec.ts`, Regole radios), not in Jest, which cannot see the DOM
    attribute. The rule is in `docs/testing-traps.md`.
 
+Applied in chapter 04 (task 04-07): `TabBar` and `Sidebar` (`aria-current="page"`).
+
 Applied in chapter 03: `SegmentedControl` (`aria-checked`, `aria-disabled`), `ShiftForm` day
 checkboxes (`aria-checked`) and area radios (`aria-checked`, `aria-disabled` when editing).
 
 ## Consequences
 
-- `TabBar` and `Sidebar` still expose the current entry only through `accessibilityState`,
-  so the current tab is not announced on the web: chapter 04 fix-up (`aria-current` or
-  `aria-selected`).
+- Task 04-07 (chapter 04) applied the ADR to `TabBar` and `Sidebar`: on the web the active
+  entry also gets `aria-current="page"` (through the typed `webCurrent` helper in
+  `navItems.ts`, task 04-10; the React Native prop types do not declare it), next to `accessibilityState`, which stays for native.
 - Every new component with a state needs the web props too; reviewers check it on new
   radios, checkboxes, tabs and toggles.
 - Revisit when react-native-web maps `accessibilityState` (or when the app moves to the

@@ -6,7 +6,7 @@
   },
   "area": {
     "add": "Aggiungi area",
-    "menu": "Azioni area",
+    "menu": "Azioni area {{name}}",
     "tableCount": "{{count}} tavoli",
     "tableCount_one": "{{count}} tavolo",
     "noTables": "Nessun tavolo in quest'area.",
@@ -30,7 +30,7 @@
   },
   "table": {
     "add": "Aggiungi tavolo",
-    "menu": "Azioni tavolo",
+    "menu": "Azioni tavolo {{name}}",
     "seats": "{{min}}–{{max}} posti",
     "counterSeats": "{{seats}} posti",
     "maxPerParty": "max {{max}} per gruppo",
@@ -58,8 +58,10 @@
     }
   },
   "menu": {
-    "edit": "Modifica",
-    "delete": "Elimina"
+    "edit": "Modifica {{name}}",
+    "delete": "Elimina {{name}}",
+    "editText": "Modifica",
+    "deleteText": "Elimina"
   },
   "form": {
     "save": "Salva",

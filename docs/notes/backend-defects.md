@@ -136,6 +136,66 @@ serialises). Never paste whole passwords or tokens (truncate: `eyJhbGci…`).
 - traceId: none (200)
 - Reproduced twice: no
 - Impact on the app: chapter 04 (Today list) cannot show reservations to reassign.
+- Rechecked 2026-12-04 (chapter 04 QA pass): the item still has no such field.
+- Status: open
+
+### BD-08 `notifyGuest: false` is ignored by `confirm` and `reject`
+
+- Date, found by: 2026-12-04, lead (chapter 04 QA pass)
+- Kind: ambiguous spec
+- Severity: medium
+- Area and AC: 7 Manager reservation flow, E8-4, E8-6; contract `applyReservationAction`
+- Steps: a public booking in MANUAL mode (PENDING), then
+  `curl -s -X POST localhost:8080/api/v1/manager/reservations/<id>/reject -H "Authorization: Bearer eyJ…" -H 'Content-Type: application/json' -d '{"notifyGuest":false}'`;
+  read Mailpit for the guest.
+- Expected (with reference): our contract copy (`docs/api-contract/openapi.yaml`,
+  `applyReservationAction`): "`confirm`, `reject` and `cancel` e-mail the guest unless
+  `notifyGuest` is `false`".
+- Actual: `200 REJECTED`, the guest still gets "Prenotazione non accettata"; the event payload
+  says `guestNotified: true`. `cancel` with `false` sends nothing (correct). The backend code
+  (`ManagerReservationActionRequest`) documents `notifyGuest` as "only for `cancel`", which
+  matches the backlog (E8-4 has no opt-out, E8-6 has one): the contract copy and the backend
+  disagree.
+- traceId: none (200)
+- Reproduced twice: yes (curl twice, then from the app's Rifiuta sheet with the switch off)
+- Impact on the app: the confirmation sheet shows "Avvisa l'ospite via e-mail" for Conferma and
+  Rifiuta too, and turning it off has no effect. Waiting for the user: either the backend honours
+  the flag, or the app shows the switch only for Cancella (contract copy fixed by ADR).
+- Status: open
+
+### BD-09 A cancelled counter booking moves to another shift in the dashboard
+
+- Date, found by: 2026-12-04, lead (chapter 04 QA pass)
+- Kind: ambiguous spec
+- Severity: low
+- Area and AC: 7 Manager reservation flow, E8-1 ("per turno")
+- Steps: seeded tenant (`scripts/seed-local.sh`), phone booking at 19:00 with
+  `preferredArea: COUNTER` (listed under Omakase), then `POST /reservations/<id>/cancel`, then
+  `GET /dashboard/today`.
+- Expected (with reference): the booking stays in the Omakase group (its shift), as before the
+  cancel.
+- Actual: it is listed under "Cena" (the Sala dinner shift starting at the same time); its tables
+  are released, so the grouping seems to fall back to the start time only.
+- traceId: none (200)
+- Reproduced twice: no (seen once in the API and once on Oggi)
+- Impact on the app: Oggi shows a cancelled counter row in the dinner timeline. Cosmetic.
+- Status: open
+
+### BD-10 Manager availability and reservation history are not on the local backend
+
+- Date, found by: 2026-12-04, lead (chapter 04 QA pass)
+- Kind: defect
+- Severity: low (no app chapter uses them yet; needed by chapter 05)
+- Area and AC: 5 Availability E8-10, 7 E8-11 (backend ADR 0002, 0003)
+- Steps: `GET /api/v1/manager/availability?date=2026-12-04&partySize=2` and
+  `GET /api/v1/manager/reservations/<id>/events` with a valid token.
+- Expected (with reference): `200` (backlog E8-10, E8-11, release 1.0); every reservation item
+  has `createdAt` (E8-11).
+- Actual: `404 NOT_FOUND` and `405`; items have no `createdAt`. The backend checkout is at
+  `46741be` (2026-12-03), our contract copy does not have these endpoints either.
+- traceId: none recorded
+- Reproduced twice: yes
+- Impact on the app: none in chapter 04; chapter 05 (new reservation) plans on E8-10.
 - Status: open
 
 ## Closed

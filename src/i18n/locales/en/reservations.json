@@ -1,4 +1,91 @@
 {
-  "new": { "title": "New reservation" },
-  "detail": { "title": "Reservation details" }
+  "new": {
+    "title": "New reservation"
+  },
+  "detail": {
+    "title": "Reservation details",
+    "guestNote": "Guest note",
+    "internalNote": "Internal note",
+    "notFoundLink": "Back to Today"
+  },
+  "status": {
+    "PENDING": "Pending",
+    "AWAITING_CARD": "Awaiting card",
+    "CONFIRMED": "Confirmed",
+    "SEATED": "Seated",
+    "COMPLETED": "Completed",
+    "NO_SHOW": "No-show",
+    "CANCELLED_BY_GUEST": "Cancelled",
+    "CANCELLED_BY_RESTAURANT": "Cancelled",
+    "REJECTED": "Rejected",
+    "EXPIRED": "Expired"
+  },
+  "late": "Late",
+  "source": {
+    "WIDGET": "Widget",
+    "HOSTED_PAGE": "Booking page",
+    "API": "API",
+    "MANAGER": "Entered by the restaurant"
+  },
+  "row": {
+    "party_one": "{{count}} guest",
+    "party_other": "{{count}} guests",
+    "note": "Note: {{text}}",
+    "arrived": "Arrived"
+  },
+  "errors": {
+    "NOT_FOUND": "Reservation not found. Check the code and try again.",
+    "INVALID_STATE_TRANSITION": "The reservation has changed in the meantime."
+  },
+  "actions": {
+    "confirm": {
+      "label": "Confirm",
+      "title": "Confirm reservation",
+      "confirm": "Confirm",
+      "done": "Reservation confirmed"
+    },
+    "reject": {
+      "label": "Reject",
+      "title": "Reject reservation",
+      "confirm": "Reject",
+      "done": "Reservation rejected"
+    },
+    "seat": {
+      "label": "Mark as arrived",
+      "title": "Mark as arrived",
+      "confirm": "Mark as arrived",
+      "done": "Guest marked as arrived"
+    },
+    "unseat": {
+      "label": "Undo arrival",
+      "title": "Undo arrival",
+      "confirm": "Undo arrival",
+      "done": "Arrival undone"
+    },
+    "complete": {
+      "label": "Complete",
+      "title": "Complete",
+      "confirm": "Complete",
+      "done": "Reservation completed"
+    },
+    "no-show": {
+      "label": "No-show",
+      "title": "Mark as no-show",
+      "confirm": "Mark no-show",
+      "done": "Reservation marked as no-show"
+    },
+    "cancel": {
+      "label": "Cancel reservation",
+      "title": "Cancel reservation",
+      "confirm": "Cancel reservation",
+      "done": "Reservation cancelled"
+    },
+    "offline": "You are offline: actions are disabled until the connection returns."
+  },
+  "actionForm": {
+    "reason": "Reason (optional)",
+    "reasonTooLong": "At most {{max}} characters.",
+    "notifyGuest": "Notify the guest by e-mail",
+    "cancel": "Cancel"
+  }
 }

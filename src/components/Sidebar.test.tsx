@@ -16,13 +16,13 @@
  * and is NOT `accessible` (it would collapse the links into one screen-reader element).
  */
 import { fireEvent, screen, within } from "@testing-library/react-native";
-import { StyleSheet, Text } from "react-native";
+import { Platform, StyleSheet, Text } from "react-native";
 
 import glyphMap from "../assets/icons/materialSymbolsOutlined.glyphMap.json";
 import { sizes } from "@/theme";
 
 import { renderWithTheme } from "../test/renderWithTheme";
-import { getNavItems } from "./navItems";
+import { getNavItems, isNavItemActive } from "./navItems";
 import { Sidebar } from "./Sidebar";
 
 function renderSidebar(props: {
@@ -114,5 +114,50 @@ describe("Sidebar", () => {
       );
       expect(link.props.focusable).not.toBe(false);
     }
+  });
+
+  describe("web current page", () => {
+    beforeEach(() => {
+      jest.replaceProperty(Platform, "OS", "web");
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    const current = (el: { props: object }) =>
+      (el.props as Record<string, unknown>)["aria-current"];
+
+    it.each([
+      ["/", "Oggi"],
+      ["/layout", "Sala"],
+      ["/settings", "Impostazioni"],
+      ["/settings/rules", "Impostazioni"],
+    ])("on %s only %s has aria-current=page", async (pathname, active) => {
+      await renderSidebar({ pathname });
+      const entries = screen.getAllByRole("link");
+      const marked = entries.filter((e) => current(e) === "page");
+      expect(marked).toHaveLength(1);
+      expect(marked[0].props.accessibilityLabel).toBe(active);
+      for (const e of entries.filter((x) => x !== marked[0])) {
+        expect(current(e)).toBeUndefined();
+      }
+    });
+
+    it("marks nothing on an unknown route", async () => {
+      await renderSidebar({ pathname: "/unknown" });
+      expect(screen.getAllByRole("link").filter((e) => current(e) === "page")).toHaveLength(0);
+    });
+
+    it("follows isNavItemActive for every item, onboarding included", async () => {
+      await renderSidebar({ pathname: "/onboarding", onboarding: true });
+      const items = getNavItems({ showOnboarding: true });
+      const expected = items.filter((i) => isNavItemActive(i, "/onboarding"));
+      const marked = screen.getAllByRole("link").filter((e) => current(e) === "page");
+      expect(marked).toHaveLength(expected.length);
+      expect(marked[0].props.accessibilityLabel).toBe("Onboarding");
+    });
+
+    it("keeps the selected state on the active entry", async () => {
+      await renderSidebar({ pathname: "/layout" });
+      expect(screen.getByRole("link", { name: "Sala", selected: true })).toBeTruthy();
+    });
   });
 });

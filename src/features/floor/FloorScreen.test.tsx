@@ -42,6 +42,8 @@ import { HttpResponse } from "msw";
 
 import { i18n } from "@/i18n";
 import { settle } from "@/test/act";
+import { spyOnFocus } from "@/test/focusSpy";
+import { duplicates, nameContaining, nameStarting } from "@/test/names";
 import { problem } from "@/test/problem";
 import { renderWithSession } from "@/test/renderWithSession";
 import {
@@ -60,6 +62,10 @@ import { FloorScreen } from "./FloorScreen";
 
 const t = (key: string, options?: Record<string, unknown>) =>
   String(i18n.t(key as never, options as never));
+
+// Row action names include the item name (A-6): match the key's prefix, not the whole phrase.
+const menuName = (kind: "area" | "table") => nameStarting(t(`floor:${kind}.menu`, { name: "" }));
+const menuItem = (item: "edit" | "delete") => nameStarting(t(`floor:menu.${item}`, { name: "" }));
 
 const ID_PATTERN = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const idsOf = () =>
@@ -135,10 +141,10 @@ describe("FloorScreen list", () => {
     const area = await screen.findByTestId(`floor-area-${areaFixture.id}`);
     expect(screen.getByRole("button", { name: t("floor:area.add") })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: t("floor:table.add") })).toBeOnTheScreen();
-    expect(within(area).getByRole("button", { name: t("floor:area.menu") })).toBeOnTheScreen();
+    expect(within(area).getByRole("button", { name: menuName("area") })).toBeOnTheScreen();
     expect(
       within(screen.getByTestId(`floor-table-${tableFixture.id}`)).getByRole("button", {
-        name: t("floor:table.menu"),
+        name: menuName("table"),
       }),
     ).toBeOnTheScreen();
     expect(screen.queryByText(t("common:state.readOnly"))).toBeNull();
@@ -225,8 +231,8 @@ describe("FloorScreen read-only", () => {
       expect(screen.getByTestId(`floor-table-${tableFixture.id}`)).toBeOnTheScreen();
       expect(screen.queryByRole("button", { name: t("floor:area.add") })).toBeNull();
       expect(screen.queryByRole("button", { name: t("floor:table.add") })).toBeNull();
-      expect(screen.queryByRole("button", { name: t("floor:area.menu") })).toBeNull();
-      expect(screen.queryByRole("button", { name: t("floor:table.menu") })).toBeNull();
+      expect(screen.queryByRole("button", { name: menuName("area") })).toBeNull();
+      expect(screen.queryByRole("button", { name: menuName("table") })).toBeNull();
       expect(screen.queryByTestId("form-sheet")).toBeNull();
     },
   );
@@ -241,7 +247,7 @@ describe("FloorScreen read-only", () => {
     await screen.findByTestId(`floor-area-${areaFixture.id}`);
     await settle(20);
     expect(screen.queryByRole("button", { name: t("floor:area.add") })).toBeNull();
-    expect(screen.queryByRole("button", { name: t("floor:area.menu") })).toBeNull();
+    expect(screen.queryByRole("button", { name: menuName("area") })).toBeNull();
     release();
     expect(await screen.findByRole("button", { name: t("floor:area.add") })).toBeOnTheScreen();
   });
@@ -254,8 +260,8 @@ describe("FloorScreen read-only", () => {
     expect(screen.queryByText(t("common:state.readOnly"))).toBeNull();
     expect(meCalls.n).toBe(1);
 
-    await fireEvent.press(within(area).getByRole("button", { name: t("floor:area.menu") }));
-    await fireEvent.press(screen.getByRole("button", { name: t("floor:menu.delete") }));
+    await fireEvent.press(within(area).getByRole("button", { name: menuName("area") }));
+    await fireEvent.press(screen.getByRole("button", { name: menuItem("delete") }));
     const sheet = await screen.findByTestId("form-sheet");
     await fireEvent.press(
       within(sheet).getByRole("button", { name: t("floor:area.delete.confirm") }),
@@ -263,5 +269,78 @@ describe("FloorScreen read-only", () => {
 
     await waitFor(() => expect(screen.getByText(t("common:state.readOnly"))).toBeOnTheScreen());
     await waitFor(() => expect(meCalls.n).toBeGreaterThanOrEqual(2));
+  });
+});
+
+describe("FloorScreen row actions (chapter 03 QA A-6)", () => {
+  const labelOf = (el: { props: Record<string, unknown> }) => String(el.props.accessibilityLabel);
+  const buttonNames = () => screen.getAllByRole("button").map(labelOf);
+
+  it("gives every row action button a unique accessible name that holds the item name", async () => {
+    mockSetupApi();
+    await renderWithSession(<FloorScreen />);
+    const area = await screen.findByTestId(`floor-area-${areaFixture.id}`);
+    const counter = screen.getByTestId(`floor-area-${counterAreaFixture.id}`);
+    const table = screen.getByTestId(`floor-table-${tableFixture.id}`);
+    const counterTable = screen.getByTestId(`floor-table-${counterTableFixture.id}`);
+
+    expect(duplicates(buttonNames())).toEqual([]);
+    expect(
+      within(area).getByRole("button", { name: nameContaining(areaFixture.name) }),
+    ).toBeOnTheScreen();
+    expect(
+      within(counter).getByRole("button", { name: nameContaining(counterAreaFixture.name) }),
+    ).toBeOnTheScreen();
+    expect(
+      within(table).getByRole("button", { name: nameContaining(tableFixture.label) }),
+    ).toBeOnTheScreen();
+    expect(
+      within(counterTable).getByRole("button", { name: nameContaining(counterTableFixture.label) }),
+    ).toBeOnTheScreen();
+  });
+
+  it("keeps the names unique and tied to the item while an area menu is open", async () => {
+    mockSetupApi();
+    await renderWithSession(<FloorScreen />);
+    const area = await screen.findByTestId(`floor-area-${areaFixture.id}`);
+    await fireEvent.press(within(area).getByRole("button", { name: menuName("area") }));
+    expect(duplicates(buttonNames())).toEqual([]);
+    for (const item of ["edit", "delete"] as const)
+      expect(labelOf(screen.getByRole("button", { name: menuItem(item) }))).toContain(
+        areaFixture.name,
+      );
+  });
+});
+
+describe("FloorScreen focus after the first area (chapter 03 QA A-3)", () => {
+  it("moves focus to the new area's row or its heading, not nowhere", async () => {
+    const focus = await spyOnFocus();
+    const api = mockSetupApi({ areas: [], tables: [] });
+    await renderWithSession(<FloorScreen />);
+    await fireEvent.press(await screen.findByRole("button", { name: t("floor:area.add") }));
+    const sheet = await screen.findByTestId("form-sheet");
+    await fireEvent.changeText(within(sheet).getByLabelText(t("floor:area.form.name")), "Terrazza");
+    focus.clear();
+    await fireEvent.press(within(sheet).getByRole("button", { name: t("floor:form.save") }));
+    await waitFor(() => expect(screen.queryByTestId("form-sheet")).toBeNull());
+    const created = api.state.areas.find((a) => a.name === "Terrazza");
+    expect(created).toBeDefined();
+    const rowId = `floor-area-${created?.id}`;
+    await screen.findByTestId(rowId);
+
+    // The opener (the empty state button) is gone: the screen itself must name the target, which
+    // is the area row, its heading or one of its controls.
+    await waitFor(() => {
+      const targets = focus.focused();
+      expect(targets.length).toBeGreaterThan(0);
+      const last = targets[targets.length - 1];
+      const label = String(last.accessibilityLabel ?? "");
+      const text = String(last.children ?? "");
+      expect(
+        last.testID === rowId ||
+          (last.accessibilityRole === "header" && text === "Terrazza") ||
+          label.includes("Terrazza"),
+      ).toBe(true);
+    });
   });
 });

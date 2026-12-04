@@ -69,12 +69,14 @@
  *  - One request per double press: save and confirm are disabled while pending and a repeated
  *    Enter (`submitEditing`) in the same state sends nothing more.
  */
-import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { HttpResponse } from "msw";
 
 import { i18n } from "@/i18n";
 import { isDisabled } from "@/test/a11y";
 import { settle } from "@/test/act";
+import { spyOnFocus } from "@/test/focusSpy";
+import { nameContaining } from "@/test/names";
 import { problem } from "@/test/problem";
 import { renderWithSession } from "@/test/renderWithSession";
 import {
@@ -87,6 +89,7 @@ import {
   shiftFixture,
 } from "@/test/setupHandlers";
 import { setWidth } from "@/test/viewport";
+import { installWebDocument } from "@/test/webKeyboard";
 
 import { HoursScreen } from "./HoursScreen";
 
@@ -139,7 +142,7 @@ async function openCreate() {
 
 async function openEdit(s: Shift) {
   const row = screen.getByTestId(`hours-shift-${s.id}`);
-  await fireEvent.press(within(row).getByRole("button", { name: t("settings:hours.shift.edit") }));
+  await fireEvent.press(within(row).getByRole("button", { name: nameContaining(s.name) }));
   await screen.findByTestId("form-sheet");
 }
 
@@ -405,6 +408,30 @@ describe("create shift: several days, partial failure", () => {
       expect(
         await screen.findByTestId(`hours-shift-${id}`, { includeHiddenElements: true }),
       ).toBeOnTheScreen();
+  });
+
+  // A-5: at 1280 x 800 the alert sat at the top of a scrolled sheet, out of view. Visibility is
+  // checked in Playwright (e2e/setupSheets.spec.ts); here: the alert is the focus target (so the
+  // browser scrolls it into view) and exactly one alert is announced.
+  it("moves focus to the alert and announces it once", async () => {
+    const focus = await spyOnFocus();
+    await renderHours();
+    intercept("post", SETUP_URLS.shifts, ({ n }) =>
+      n === 2 ? problem(409, "SHIFT_OVERLAP") : undefined,
+    );
+    await openCreate();
+    await fillBasics();
+    await pickDays(2, 3, 4);
+    focus.clear();
+    await fireEvent.press(saveButton());
+    await within(sheet()).findByTestId("hours-form-error");
+    await waitFor(() => {
+      const targets = focus.focused();
+      expect(targets.length).toBeGreaterThan(0);
+      expect(targets[targets.length - 1].testID).toBe("hours-form-error");
+    });
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(within(sheet()).getAllByRole("alert")).toHaveLength(1);
   });
 
   it("saving again sends only the failed day and then closes", async () => {
@@ -887,5 +914,41 @@ describe("delete shift", () => {
     const alert = await within(sheet()).findByTestId("hours-form-error");
     expect(alert).toHaveTextContent(t("common:errors.generic"), { exact: false });
     expect(api.state.shifts.map((s) => s.id)).toContain(shiftFixture.id);
+  });
+});
+
+const globals = globalThis as unknown as Record<string, unknown>;
+
+// ---- Task 04-09: Esc typed in a text field (web) -------------------------------------------
+describe("ShiftForm Esc typed in a text field (web, task 04-09)", () => {
+  let web: ReturnType<typeof installWebDocument>;
+
+  beforeEach(() => {
+    web = installWebDocument();
+  });
+  afterEach(async () => {
+    // The session provider cleans up on `document`: unmount before it goes away.
+    await screen.unmount();
+    delete globals.document;
+    delete globals.window;
+  });
+
+  it("closes the sheet without saving", async () => {
+    const { api } = await renderHours();
+    await openCreate();
+    await fireEvent.changeText(input("name"), "Brunch");
+    await web.escapeInField(input("name"));
+    await closed();
+    await settle(20);
+    expect(api.requestsTo("POST", "/shifts")).toHaveLength(0);
+  });
+
+  it("another key typed in the field keeps the sheet open", async () => {
+    await renderHours();
+    await openCreate();
+    await act(async () => {
+      await fireEvent(input("name"), "keyDown", { nativeEvent: { key: "a" }, key: "a" });
+    });
+    expect(sheet()).toBeOnTheScreen();
   });
 });

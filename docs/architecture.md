@@ -195,6 +195,27 @@ translates its title and renders `PlaceholderScreen`.
 Detail, new and edit are real routes in both layouts, so reload, back and shared links work;
 only their presentation changes.
 
+Reservation detail (chapter 04, task 04): `app/(app)/_layout.tsx` declares the screen
+`reservations/[code]/index` with `presentation: "transparentModal"` and `animation: "none"`, so
+when it is opened from Oggi the page stays mounted behind it (the e2e checks focus returning to
+the opener row and Oggi visible next to the panel). On a direct load or reload the stack holds the
+detail alone, over the app background; closing there does `router.replace("/")`, otherwise
+`router.back()` (`canGoBack`). `ReservationDetailScreen` renders its own transparent `Modal`
+exactly as `FormSheet` does (ADR 007: portal to `body`, the Modal wrapper is the single named
+dialog, Esc, focus in and back to the opener, all through the shared `useModalDialog` hook), but `FormSheet` itself
+is not reused because its shapes are bottom sheet and centred dialog: here compact is a bottom
+sheet (`reservation-detail-sheet`, scrim `reservation-detail-scrim`) and expanded is a right panel
+of `sizes.detailPanelWidth` (`reservation-detail-panel`, transparent backdrop that still closes on
+click). The time zone is read from the dashboard cache, else `GET /restaurant`.
+
+Reservation actions (chapter 04, task 05): `ReservationDetail` mounts `ReservationActions` in
+`reservation-detail-actions` and an always-mounted polite live region `reservation-status`. Buttons
+come from `availableActions(status)`; `seat` and `complete` run on one press, `confirm`, `reject`,
+`cancel`, `no-show` and `unseat` open `ActionConfirmSheet` (a `FormSheet`, reused by task 06) with
+the optional reason and, for the notifying actions, the "Avvisa l'ospite" switch. Failures follow
+the Error mapping through `classifyActionFailure`; both components keep a synchronous in-flight
+ref. Esc closes only the confirmation (the topmost dialog, see `useModalDialog`), also from the reason field.
+
 Implementation (chapter 01, ADR 004): `app/(app)/_layout.tsx` renders `AppShell` around a
 `Stack` without headers. `AppShell` is the only component that talks to Expo Router
 (`usePathname`, `router.navigate`); `TabBar` and `Sidebar` are presentational
@@ -206,6 +227,30 @@ content is centred with `sizes.compactContentMaxWidth` (600); the sidebar is
 "Esci" button); compact users sign out from `/settings/account`, which shows the same button
 (expanded shows both). Safe areas come from the
 `SafeAreaProvider` that Expo Router mounts; the tab bar pads the bottom inset.
+
+### Oggi screen (chapter 04)
+
+`TodayScreen` (`src/features/today/`, route `/`) renders one `GET /dashboard/today`
+(`useTodayDashboard`, every 30 s while visible). The pure helpers live in
+`src/features/today/dashboard.ts`: `shiftOptions` (the API's shift order, then the group
+without a shift as "Fuori turno", value `none`), `defaultShift` (the current or next shift by
+restaurant time), `selectShift` (from `?shift=`), `timeline`, `pendingRequests`,
+`counterOccupancy`. KPI tiles show the selected group's own counters, never sums computed by the
+app. The side column (from 1024 px, above the timeline below it) holds `RequestCard` (PENDING
+items, Conferma / Rifiuta through `ActionConfirmSheet`, owned by `TodayScreen` so the sheet
+survives the card leaving the list) and `CounterCard` (seats taken out of the counter capacity,
+counted with `occupiesSeats`). A `CONFIRMED` / `NO_SHOW` row gets a quick "Arrivato" button
+(one press, `seat`); from 1024 px every row reserves the same action slot
+(`<testID>-action-slot`, `sizes.touchTarget * 3`) so the right edges align. Results and quick
+action errors are announced in the polite live region `today-status`.
+
+Reservation rules shared by Oggi, the detail and later Prenotazioni live in
+`src/features/reservations/`: `status.ts` (`availableActions`, `notifiesGuest`, `isLate`,
+`occupiesSeats`), `tableLabel.ts` ("T3 · Sala" from the `tables` / `areas` lookups) and
+`actionFailure.ts` (`classifyActionFailure`: offline, validation, conflict, forbidden, not
+found, generic with `traceId`). `canMarkNoShow(item, now)` offers "No-show" only from start +
+`LATE_AFTER_MIN` (15 min, the backend grace period, E8-5); `ReservationActions` shows the action
+alert and offline banner also when no actions are left (task 04-12).
 
 ### Reservation detail URL
 
@@ -327,7 +372,11 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   `@/features/setup/apiProblem` (ADR 009); any other error counts as a network failure
   (`OfflineBanner`). A `429` on a setup endpoint is handled like an unknown error: the contract
   documents it only on `/auth/**`.
-- Toasts for action results ("Prenotazione confermata"), inline states for screen data.
+- Reservation actions (chapter 04) classify failures once with `classifyActionFailure`
+  (`src/features/reservations/actionFailure.ts`); `ActionConfirmSheet`, `ReservationActions`,
+  `ReservationRow` and `TodayScreen` map its kinds to their messages.
+- Action results ("Prenotazione confermata") are announced in a polite live region
+  (`reservation-status` in the detail, `today-status` on Oggi); inline states for screen data.
 - Forms (Login, Sign-up, resend) share the same patterns: field errors with `aria-invalid`, a
   form-level alert, a synchronous in-flight guard against double submit, success messages in
   an always-mounted polite live region.
@@ -364,8 +413,10 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   and placeholders identical.
 - Components call `useTranslation(ns, { i18n })` with the instance from `@/i18n`, so they work
   with or without the `I18nextProvider` mounted in the root layout (same instance).
-- `format.ts`: `formatTime(date, timeZone)` is always `HH:mm` 24 h; `formatDate(date, timeZone)`
-  is a long date in the active language. Both use `Intl`.
+- `format.ts`: `formatTime(date, timeZone)` is always `HH:mm` 24 h; `formatDate(date, timeZone, now = new Date())`
+  is a long date with weekday in the active language ("Giovedì 3 dicembre", "Thursday, December 3"),
+  with the year only when it differs from the year of `now` in the same zone (both read with `Intl`
+  in `timeZone`). Both use `Intl`.
 - Shared components (design review, section 6): `StatusChip`, `SegmentedControl`, `Chip`,
   `ReservationRow`, `KpiTile`, `BottomSheet`/`Dialog`, `SettingsRow`, `RequestCard`,
   `CounterCard`, and the state components `LoadingState`, `ErrorState`, `EmptyState`,
@@ -375,17 +426,21 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   included (on the web react-native-web portals it to `body`; inside the screen the tab bar
   would paint over it, QA A-1); bottom sheet below 1024 px, centred dialog from 1024 px
   (centred in the window, sidebar included), testIDs `form-sheet`, `form-sheet-bottom|dialog`,
-  `form-sheet-scrim`; web: `role=dialog`, `aria-modal`, Esc closes through the component's own
-  keydown listener (`Modal.onRequestClose` is passed on native only: react-native-web's Modal
-  also closes on keyup Esc, which would be a second close), focus moves in and returns to the
-  opener); `SegmentedControl` (`label`, `options`, `value`, `onChange`, `disabled`; radiogroup,
+  `form-sheet-scrim`; web: `role=dialog`, `aria-modal`; the dialog behaviour is the shared hook
+  `useModalDialog({ title, onClose })` (`{ modalProps, panelProps }`, also used by the reservation
+  detail): Esc through a capture-phase `document` keydown listener, so it works from a focused
+  `TextInput` too, calling the latest `onClose`, only for the topmost open dialog (module-level
+  stack); `Modal.onRequestClose` is passed on native only: react-native-web's Modal also closes on
+  keyup Esc, which would be a second close; focus moves in and returns to the opener); `SegmentedControl` (`label`, `options`, `value`, `onChange`, `disabled`; radiogroup,
   arrow keys on web, 44 pt targets; on the web it also sets `aria-checked` / `aria-disabled`,
   because react-native-web 0.21 does not turn `accessibilityState` into ARIA attributes, ADR 008;
-  the `ShiftForm` day checkboxes and area radios do the same. `TabBar` and `Sidebar` still use
-  only `accessibilityState`, so the current tab is not announced on the web: chapter 04
-  fix-up). On the web react-native-web's `Modal` adds an outer `role="dialog"` without a name
-  around the named sheet dialog (chapter 04 fix-up); tests find the sheet by role and name or
-  by `form-sheet`.
+  the `ShiftForm` day checkboxes and area radios do the same. `TabBar` and `Sidebar` keep
+  `accessibilityState` for native and on the web add `aria-current="page"` to the active entry only).
+  On the web react-native-web's `Modal` adds an outer `role="dialog"`: `FormSheet` names it
+  (`aria-label` = title, passed through `Modal`) and, once it detects that the `Modal` ref is a DOM
+  node, drops `role`, `aria-modal` and the name from the inner panel (kept as a focus target, `tabIndex`
+  -1), so the browser tree has one dialog named with the title. Where the `Modal` is not a DOM node
+  (Jest's mock) the panel stays the named, modal dialog. No `aria-hidden` anywhere.
 - `useRole()` (`src/features/auth/useRole.ts`): `{ role, canEdit, isLoading }`. One membership in
   `GET /me`: its role; several: the one matching `GET /restaurant` (`['restaurant']`, requested
   only then). `canEdit` is true only for OWNER; unknown, loading or failed means false.
@@ -413,6 +468,14 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   (`openapi-typescript docs/api-contract/openapi.yaml -o src/api/schema.d.ts`).
   Playwright (`npx playwright test`, tests in `e2e/`) starts the web dev server itself and runs
   on Chromium, Firefox, WebKit and an iPhone and an Android profile.
+- Test tooling (task 04-14): `npm run e2e` (`scripts/e2e.sh`) runs the whole Playwright suite
+  (arguments passed through), prints `E2E: <passed> passed / <total> total` (total from
+  `playwright test --list`) and fails unless the two are equal (failed, flaky, skipped and not-run
+  tests all count); CI uses it. Tests run in a fixed device time zone that is neither UTC nor the
+  restaurant zone: `TZ=America/New_York` in `scripts/test.sh`, `timezoneId: "America/New_York"` in
+  `playwright.config.ts`. `npm run lint` also runs `scripts/check-task-budget.sh`
+  (`npm run check:tasks`): a file in `docs/tasks/` with `Source (n):`, n > 4, fails unless it has a
+  `budget-exception:` line. CI shellchecks every `scripts/*.sh`.
 - Test setup: MSW runs in Jest through `src/test/` (`setup.ts`, `server.ts`, typed `http`
   factory from `openapi-msw`); unhandled requests fail the test. `src/test/environment.js`
   keeps Node's `fetch` because jest-expo replaces it with native stubs that MSW cannot

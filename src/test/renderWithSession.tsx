@@ -7,7 +7,7 @@
  * default 5 minute gc timer would keep the Jest worker from exiting).
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 import { SessionProvider } from "@/features/auth/SessionProvider";
 import { tokenStore } from "@/features/auth/tokenStore";
@@ -40,11 +40,12 @@ export async function renderWithSession(
       mutations: { retry: false, gcTime: Infinity },
     },
   });
-  const view = await renderWithTheme(
+  // Providers go through the render `wrapper`, so rerender() keeps them.
+  const Providers = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>
-      <SessionProvider>{ui}</SessionProvider>
-    </QueryClientProvider>,
-    options.scheme,
+      <SessionProvider>{children}</SessionProvider>
+    </QueryClientProvider>
   );
+  const view = await renderWithTheme(ui, options.scheme, Providers);
   return { ...view, client, meCalls };
 }

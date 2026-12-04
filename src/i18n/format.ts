@@ -14,12 +14,24 @@ export function formatTime(date: Date, timeZone: string): string {
   }).format(date);
 }
 
-/** Long date (day, month name, year) in the active language and the given time zone. */
-export function formatDate(date: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat(locale(), {
+function yearIn(date: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-US", { year: "numeric", timeZone }).format(date);
+}
+
+/**
+ * Long date with weekday (day, month name) in the active language and the given time zone.
+ * The year is added only when it differs from the year of `now` in the same zone.
+ * Italian starts with an upper-case weekday and has no comma ("Giovedì 3 dicembre").
+ */
+export function formatDate(date: Date, timeZone: string, now: Date = new Date()): string {
+  const showYear = yearIn(date, timeZone) !== yearIn(now, timeZone);
+  const text = new Intl.DateTimeFormat(locale(), {
+    weekday: "long",
     day: "numeric",
     month: "long",
-    year: "numeric",
+    ...(showYear ? { year: "numeric" as const } : {}),
     timeZone,
   }).format(date);
+  if (i18n.language === "en") return text;
+  return (text.charAt(0).toLocaleUpperCase("it-IT") + text.slice(1)).replace(",", "");
 }

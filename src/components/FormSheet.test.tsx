@@ -21,11 +21,12 @@
  *   `.focus()` is called on it when the sheet unmounts.
  */
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
-import { Platform, Text } from "react-native";
+import { Platform, Text, TextInput } from "react-native";
 
 import { i18n } from "@/i18n";
 import { renderWithTheme } from "@/test/renderWithTheme";
 import { setWidth } from "@/test/viewport";
+import { installWebDocument } from "@/test/webKeyboard";
 
 import { FormSheet } from "./FormSheet";
 
@@ -153,6 +154,17 @@ describe("FormSheet closing", () => {
       expect(within(dialog).getByTestId("sheet-content")).toBeOnTheScreen();
     });
 
+    // react-native-web's Modal adds its own outer role="dialog" in the browser; Jest renders the
+    // react-native Modal mock, so that wrapper is only verifiable in Playwright
+    // (e2e/setupSheets.spec.ts). Here: whichever element carries it, exactly one dialog.
+    it("exposes exactly one dialog, named with the title", async () => {
+      await setWidth(375);
+      await renderSheet();
+      const dialogs = screen.queryAllByRole("dialog", { includeHiddenElements: true });
+      expect(dialogs).toHaveLength(1);
+      expect(screen.getByRole("dialog", { name: TITLE })).toBe(dialogs[0]);
+    });
+
     it("is modal", async () => {
       await setWidth(375);
       await renderSheet();
@@ -201,5 +213,54 @@ describe("FormSheet closing", () => {
       await unmount();
       expect(opener.focus).toHaveBeenCalled();
     });
+  });
+});
+
+// ---- Task 04-09: Esc typed in a text field (web) -------------------------------------------
+describe("FormSheet Esc typed in a text field (web, task 04-09)", () => {
+  let web: ReturnType<typeof installWebDocument>;
+
+  beforeEach(() => {
+    web = installWebDocument();
+  });
+  afterEach(async () => {
+    await screen.unmount();
+    delete globals.document;
+    delete globals.window;
+  });
+
+  async function renderWithField(onClose = jest.fn()) {
+    await setWidth(1280);
+    await renderWithTheme(
+      <FormSheet title={TITLE} onClose={onClose}>
+        <TextInput accessibilityLabel="Name" />
+      </FormSheet>,
+    );
+    return onClose;
+  }
+
+  it("Esc in a focused text field closes the sheet once", async () => {
+    const onClose = await renderWithField();
+    await web.escapeInField(screen.getByLabelText("Name"));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("Esc outside a field still closes it once, as before", async () => {
+    const onClose = await renderWithField();
+    await act(async () => {
+      web.doc.dispatchEvent(Object.assign(new Event("keydown"), { key: "Escape" }));
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("another key typed in the field does not close it", async () => {
+    const onClose = await renderWithField();
+    await act(async () => {
+      await fireEvent(screen.getByLabelText("Name"), "keyDown", {
+        nativeEvent: { key: "a" },
+        key: "a",
+      });
+    });
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

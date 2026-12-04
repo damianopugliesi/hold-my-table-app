@@ -12,7 +12,14 @@
 import type { ReservationAction, ReservationStatus } from "@/test/reservationHandlers";
 import { reservationItem } from "@/test/reservationHandlers";
 
-import { LATE_AFTER_MIN, availableActions, isLate, notifiesGuest, occupiesSeats } from "./status";
+import {
+  LATE_AFTER_MIN,
+  availableActions,
+  canMarkNoShow,
+  isLate,
+  notifiesGuest,
+  occupiesSeats,
+} from "./status";
 
 const ALL_STATUSES: ReservationStatus[] = [
   "AWAITING_CARD",
@@ -88,6 +95,37 @@ describe("isLate", () => {
 
   it.each(ALL_STATUSES.filter((s) => s !== "CONFIRMED"))("is always false for %s", (status) => {
     expect(isLate(reservationItem({ status, startAt }), at(120))).toBe(false);
+  });
+});
+
+// Task 04-12: canMarkNoShow(item: { status; startAt }, now: Date): boolean. Backend rule (E8-5,
+// ReservationTransitionService): CONFIRMED and now >= startAt + LATE_AFTER_MIN, boundary included
+// (unlike isLate, which is strict).
+describe("canMarkNoShow (task 04-12)", () => {
+  const startAt = "2026-12-03T19:00:00Z";
+  const at = (minutes: number, seconds = 0) =>
+    new Date(Date.parse(startAt) + minutes * 60_000 + seconds * 1000);
+  const confirmed = reservationItem({ status: "CONFIRMED", startAt });
+
+  it("is false in the future, at the start and 14 min 59 s after it", () => {
+    expect(canMarkNoShow(confirmed, at(-60))).toBe(false);
+    expect(canMarkNoShow(confirmed, at(0))).toBe(false);
+    expect(canMarkNoShow(confirmed, at(14, 59))).toBe(false);
+  });
+
+  it("is true exactly at start + 15 min (boundary included) and after", () => {
+    expect(canMarkNoShow(confirmed, at(15))).toBe(true);
+    expect(canMarkNoShow(confirmed, at(15, 1))).toBe(true);
+    expect(canMarkNoShow(confirmed, at(180))).toBe(true);
+  });
+
+  it("differs from isLate exactly at the boundary", () => {
+    expect(isLate(confirmed, at(15))).toBe(false);
+    expect(canMarkNoShow(confirmed, at(15))).toBe(true);
+  });
+
+  it.each(ALL_STATUSES.filter((s) => s !== "CONFIRMED"))("is always false for %s", (status) => {
+    expect(canMarkNoShow(reservationItem({ status, startAt }), at(120))).toBe(false);
   });
 });
 

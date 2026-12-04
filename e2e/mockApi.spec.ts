@@ -442,11 +442,17 @@ test.describe("POST /reservations/{id}/{action} (task 04-05)", () => {
   const pending = mockReservation({
     id: "eeeeeeee-0000-4000-8000-0000000000a1",
     status: "PENDING",
+    // in the past: once confirmed it may be marked no-show (task 04-12)
+    startAt: "2000-06-01T16:00:00Z",
+    endAt: "2000-06-01T17:30:00Z",
   });
   const confirmed = mockReservation({
     id: "eeeeeeee-0000-4000-8000-0000000000a2",
     code: "ANNA22",
     status: "CONFIRMED",
+    // in the past: the backend refuses no-show before start + 15 min (task 04-12)
+    startAt: "2000-06-01T17:00:00Z",
+    endAt: "2000-06-01T18:30:00Z",
   });
   const dashboard = {
     shifts: [
@@ -518,6 +524,25 @@ test.describe("POST /reservations/{id}/{action} (task 04-05)", () => {
     }
     const after = shiftOf(await get(page, "/dashboard/today"));
     expect(after.items.map((i) => i.status)).toEqual(["PENDING", "CONFIRMED"]);
+  });
+
+  test("no-show before start + 15 min is 409 INVALID_STATE_TRANSITION and changes nothing (task 04-12)", async ({
+    page,
+    context,
+  }) => {
+    const future = mockReservation({ id: "eeeeeeee-0000-4000-8000-0000000000a3", code: "FUT001" });
+    await installMockApi(context, {
+      signedIn: false,
+      dashboard: {
+        shifts: [{ shiftId: null, name: null, start: null, lastSeating: null, items: [future] }],
+      },
+    });
+    await page.goto("/");
+    const refused = await send(page, future.id, "no-show");
+    expect(refused.status).toBe(409);
+    expect(refused.body).toEqual(expect.objectContaining({ code: "INVALID_STATE_TRANSITION" }));
+    const after = shiftOf(await get(page, "/dashboard/today"));
+    expect(after.items.map((i) => i.status)).toEqual(["CONFIRMED"]);
   });
 
   test("a terminal status refuses every action", async ({ page, context }) => {

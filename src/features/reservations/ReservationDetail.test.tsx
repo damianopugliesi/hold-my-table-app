@@ -165,13 +165,38 @@ describe("ReservationDetail fields (AC 3)", () => {
   });
 
   it("fills the actions slot with the buttons of the status (task 05)", async () => {
-    const { root } = await renderDetail(full({ status: "CONFIRMED" }));
+    // 19:20Z is 20 minutes after the start: No-show is allowed (task 04-12)
+    const { root } = await renderDetail(
+      full({ status: "CONFIRMED" }),
+      new Date("2026-12-03T19:20:00Z"),
+    );
     const slot = within(root).getByTestId("reservation-detail-actions");
     for (const action of ["seat", "no-show", "cancel"] as const) {
       expect(
         within(slot).getByRole("button", { name: t(`reservations:actions.${action}.label`) }),
       ).toBeOnTheScreen();
     }
+    expect(within(slot).getAllByRole("button")).toHaveLength(3);
+  });
+
+  it("hides No-show before start + 15 min (task 04-12 AC 1)", async () => {
+    const early = await renderDetail(full(), new Date("2026-12-03T19:14:59Z"));
+    const slot = within(early.root).getByTestId("reservation-detail-actions");
+    expect(within(slot).getAllByRole("button")).toHaveLength(2);
+    expect(
+      within(slot).queryByRole("button", { name: t("reservations:actions.no-show.label") }),
+    ).toBeNull();
+    expect(
+      within(slot).getByRole("button", { name: t("reservations:actions.seat.label") }),
+    ).toBeOnTheScreen();
+  });
+
+  it("shows No-show exactly at start + 15 min (task 04-12 AC 1)", async () => {
+    const late = await renderDetail(full(), new Date("2026-12-03T19:15:00Z"));
+    const slot = within(late.root).getByTestId("reservation-detail-actions");
+    expect(
+      within(slot).getByRole("button", { name: t("reservations:actions.no-show.label") }),
+    ).toBeOnTheScreen();
     expect(within(slot).getAllByRole("button")).toHaveLength(3);
   });
 

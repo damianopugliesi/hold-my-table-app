@@ -79,7 +79,8 @@
  *    + 1). The new status is kept: later `GET /dashboard/today` and `GET /reservations?q=` serve
  *    it (the counters `pending` and `seated` that a shift does not give explicitly are derived
  *    from the current statuses; explicit ones are moved by the same difference). A forbidden
- *    transition is `409 INVALID_STATE_TRANSITION` and changes nothing; an unknown id or action is
+ *    transition is `409 INVALID_STATE_TRANSITION` and changes nothing (so is `no-show` before
+ *    `startAt` + 15 min, like the backend: use a past `startAt` for a reservation that gets it); an unknown id or action is
  *    `404 NOT_FOUND`; a `reason` over 500 characters is `400 VALIDATION_ERROR` with
  *    `errors: [{ field: 'reason', message }]`. Needs a Bearer token. EVERY request (accepted or
  *    refused, whatever the answer) is recorded in `reservationActionCalls` as `{ id, action, body }`
@@ -756,6 +757,11 @@ export async function installMockApi(
       }
       const item = current(found);
       if (!rule.from.includes(item.status)) {
+        await route.fulfill(problem(409, "INVALID_STATE_TRANSITION"));
+        return;
+      }
+      // Backend rule (E8-5): no-show only from startAt + 15 min (default grace period).
+      if (action === "no-show" && Date.now() < Date.parse(item.startAt) + 15 * 60_000) {
         await route.fulfill(problem(409, "INVALID_STATE_TRANSITION"));
         return;
       }

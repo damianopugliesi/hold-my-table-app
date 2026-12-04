@@ -456,6 +456,7 @@ function backend(initial: ReservationItem) {
 
 describe("ReservationDetailScreen actions (04-05 AC 1)", () => {
   it("shows the buttons of the status of the opened reservation", async () => {
+    jest.setSystemTime(new Date("2026-12-03T19:20:00Z")); // 20 min after the start: No-show allowed
     await openFromToday();
     expect(within(actionsSlot()).getAllByRole("button")).toHaveLength(3);
     for (const action of ["seat", "no-show", "cancel"]) {
@@ -463,7 +464,18 @@ describe("ReservationDetailScreen actions (04-05 AC 1)", () => {
     }
   });
 
+  it("hides No-show before start + 15 min (clock 18:10Z, start 19:00Z) (04-12 AC 1)", async () => {
+    await openFromToday();
+    expect(within(actionsSlot()).getAllByRole("button")).toHaveLength(2);
+    expect(actionButton("seat")).toBeOnTheScreen();
+    expect(actionButton("cancel")).toBeOnTheScreen();
+    expect(
+      within(actionsSlot()).queryByRole("button", { name: actionLabel("no-show") }),
+    ).toBeNull();
+  });
+
   it("shows them after a direct load too", async () => {
+    jest.setSystemTime(new Date("2026-12-03T19:20:00Z"));
     found();
     await loadDirect();
     await screen.findByTestId("reservation-detail");
@@ -634,6 +646,25 @@ describe("ReservationDetailScreen action errors (04-05 AC 3, Error mapping)", ()
     await waitFor(() => expect(within(row).getByText(statusLabel("SEATED"))).toBeOnTheScreen());
   });
 
+  it("409 whose refetch leaves no actions (cancelled elsewhere): the alert stays visible (04-12 AC 2)", async () => {
+    const be = backend(item);
+    mockReservationAction(() => {
+      // the reservation was cancelled from another device in the meantime
+      be.set({ ...item, status: "CANCELLED_BY_RESTAURANT" });
+      return problem(409, "INVALID_STATE_TRANSITION");
+    });
+    await openFromToday();
+    await fireEvent.press(actionButton("seat"));
+
+    await waitFor(() => expect(chip("CANCELLED_BY_RESTAURANT")).toBeOnTheScreen());
+    await waitFor(() => expect(within(actionsSlot()).queryAllByRole("button")).toHaveLength(0));
+    const alert = within(actionsSlot()).getByRole("alert");
+    expect(alert).toHaveTextContent(t("reservations:errors.INVALID_STATE_TRANSITION"), {
+      exact: false,
+    });
+    expect(screen.getAllByTestId("reservation-form-error")).toHaveLength(1);
+  });
+
   it("409 when the item did not change: the chip is back on the old status", async () => {
     backend(item);
     const hold = gate();
@@ -777,6 +808,7 @@ describe("ReservationDetailScreen action errors (04-05 AC 3, Error mapping)", ()
 
 describe("ReservationDetailScreen offline and double press (04-05 AC 4, 5)", () => {
   it("offline: every action is disabled, the banner and the reason are shown, nothing is sent", async () => {
+    jest.setSystemTime(new Date("2026-12-03T19:20:00Z")); // No-show is offered from 19:15Z
     backend(item);
     const calls = mockReservationAction();
     await openFromToday();

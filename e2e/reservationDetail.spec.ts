@@ -56,8 +56,9 @@ const mario = mockReservation({
   id: "eeeeeeee-0000-4000-8000-000000000001",
   code: CODE,
   partySize: 5,
-  startAt: "2099-06-01T17:00:00Z",
-  endAt: "2099-06-01T18:30:00Z",
+  // in the past: "No-show" is offered only from start + 15 min (task 04-12)
+  startAt: "2000-06-01T17:00:00Z",
+  endAt: "2000-06-01T18:30:00Z",
   guest: { fullName: "Mario Bianchi", email: "mario@example.test", phone: "+390212345678" },
   guestNotes: "Allergia ai crostacei",
   internalNotes: "Cliente abituale",

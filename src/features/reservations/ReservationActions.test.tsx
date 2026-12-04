@@ -74,9 +74,16 @@ afterEach(() => {
   onlineManager.setOnline(true);
 });
 
-async function renderActions(item: ReservationItem = reservationItem()) {
+// reservationItem() starts at 19:00Z; the default clock is 20 minutes later, so "No-show" is allowed.
+const START = Date.parse(reservationItem().startAt);
+const minutesAfterStart = (minutes: number) => new Date(START + minutes * 60_000);
+const AFTER_GRACE = minutesAfterStart(20);
+
+async function renderActions(item: ReservationItem = reservationItem(), now: Date = AFTER_GRACE) {
   const onDone = jest.fn();
-  const view = await renderWithSession(<ReservationActions reservation={item} onDone={onDone} />);
+  const view = await renderWithSession(
+    <ReservationActions reservation={item} now={now} onDone={onDone} />,
+  );
   return { ...view, onDone };
 }
 
@@ -122,6 +129,45 @@ describe("ReservationActions buttons by status (AC 1)", () => {
     expect(screen.queryAllByRole("button")).toHaveLength(0);
     expect(screen.queryByTestId("reservation-form-error")).toBeNull();
     expect(screen.queryByTestId("form-sheet")).toBeNull();
+  });
+});
+
+describe("ReservationActions No-show grace period (task 04-12 AC 1)", () => {
+  const confirmed = () => reservationItem({ status: "CONFIRMED" });
+  const names = () => screen.getAllByRole("button").map((b) => b.props.accessibilityLabel);
+
+  it.each([
+    ["in the future", -120],
+    ["at the start", 0],
+    ["14 min 59 s after the start", 14.9833333],
+  ])("a CONFIRMED reservation %s offers seat and cancel but no No-show", async (_name, min) => {
+    await renderActions(confirmed(), minutesAfterStart(min));
+    expect(button("seat")).toBeOnTheScreen();
+    expect(button("cancel")).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: label("no-show") })).toBeNull();
+    expect(screen.queryAllByRole("button")).toHaveLength(2);
+    expect(names()).not.toContain(label("no-show"));
+  });
+
+  it.each([
+    ["exactly 15 minutes after the start", 15],
+    ["an hour after the start", 60],
+  ])("shows No-show %s", async (_name, min) => {
+    await renderActions(confirmed(), minutesAfterStart(min));
+    expect(button("no-show")).toBeOnTheScreen();
+    expect(screen.queryAllByRole("button")).toHaveLength(3);
+  });
+
+  it("does not offer No-show on a NO_SHOW reservation (only seat)", async () => {
+    await renderActions(reservationItem({ status: "NO_SHOW" }), AFTER_GRACE);
+    expect(screen.queryAllByRole("button")).toHaveLength(1);
+    expect(button("seat")).toBeOnTheScreen();
+  });
+
+  it("the other statuses keep the contract actions whatever the clock", async () => {
+    await renderActions(reservationItem({ status: "PENDING" }), minutesAfterStart(-120));
+    expect(button("confirm")).toBeOnTheScreen();
+    expect(button("reject")).toBeOnTheScreen();
   });
 });
 
@@ -323,6 +369,43 @@ describe("ReservationActions errors of a one-press action (Error mapping)", () =
     expect(screen.queryByTestId("reservation-form-error")).toBeNull();
     expect(onDone).not.toHaveBeenCalled();
     expect(isDisabled(button("seat"))).toBe(false);
+  });
+
+  it("keeps the alert when the reservation reloaded after a 409 has no actions left (task 04-12 AC 2)", async () => {
+    const item = reservationItem({ status: "CONFIRMED" });
+    mockReservationAction(() => problem(409, "INVALID_STATE_TRANSITION"));
+    const { rerender } = await renderActions(item);
+    await fireEvent.press(button("seat"));
+    await screen.findByTestId("reservation-form-error");
+
+    // the refetch brings the item back as cancelled from another device: no actions any more
+    await rerender(
+      <ReservationActions
+        reservation={reservationItem({ status: "CANCELLED_BY_RESTAURANT" })}
+        now={AFTER_GRACE}
+      />,
+    );
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(t("reservations:errors.INVALID_STATE_TRANSITION"), {
+      exact: false,
+    });
+    expect(screen.getByTestId("reservation-form-error")).toBe(alert);
+  });
+
+  it("keeps the generic alert and its trace id when no actions are left", async () => {
+    mockReservationAction(() => problem(500, "INTERNAL_ERROR"));
+    const { rerender } = await renderActions(reservationItem({ status: "CONFIRMED" }));
+    await fireEvent.press(button("seat"));
+    await screen.findByTestId("reservation-form-error");
+    await rerender(
+      <ReservationActions
+        reservation={reservationItem({ status: "COMPLETED" })}
+        now={AFTER_GRACE}
+      />,
+    );
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    expect(screen.getByRole("alert")).toHaveTextContent("t-1", { exact: false });
   });
 
   it("a new press clears the previous alert and can succeed", async () => {

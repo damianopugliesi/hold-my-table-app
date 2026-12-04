@@ -1,14 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import type { ModalProps, ViewProps, ViewStyle } from "react-native";
+import type { ViewStyle } from "react-native";
 
 import { ErrorState } from "@/components/ErrorState";
 import { Icon } from "@/components/Icon";
 import { LoadingState } from "@/components/LoadingState";
 import { OfflineBanner } from "@/components/OfflineBanner";
+import { useModalDialog } from "@/components/useModalDialog";
 import { useRestaurant } from "@/features/settings/api";
 import { ApiProblemError, traceIdOf } from "@/features/setup/apiProblem";
 import { DASHBOARD_KEY, type Dashboard } from "@/features/today/api";
@@ -18,20 +19,6 @@ import { useBreakpoint, useTheme } from "@/theme";
 import { useReservationByCode } from "./api";
 import { ReservationDetail } from "./ReservationDetail";
 import { useIsOnline } from "./useIsOnline";
-
-type WebProps = {
-  accessible?: boolean;
-  role?: string;
-  tabIndex?: number;
-  "aria-modal"?: boolean;
-  "aria-label"?: string;
-};
-type Focusable = { focus?: () => void };
-type DomNode = { getAttribute?: (name: string) => string | null };
-
-const webDocument = () =>
-  (Platform.OS === "web" && typeof document !== "undefined" ? document : undefined) as
-    (Document & { activeElement: Focusable | null }) | undefined;
 
 /**
  * `/reservations/<code>`: the reservation as a bottom sheet below 1024 px and a right side panel
@@ -54,13 +41,6 @@ export function ReservationDetailScreen() {
 
   const isWeb = Platform.OS === "web";
   const panel = useBreakpoint() === "expanded";
-  const panelRef = useRef<Focusable | null>(null);
-  // See FormSheet: in a browser react-native-web's Modal wrapper is the one named dialog.
-  const [wrapperIsDialog, setWrapperIsDialog] = useState(false);
-  const modalRef = useCallback((node: unknown) => {
-    setWrapperIsDialog(typeof (node as DomNode | null)?.getAttribute === "function");
-  }, []);
-
   const closed = useRef(false);
   const close = useCallback(() => {
     if (closed.current) return;
@@ -68,32 +48,6 @@ export function ReservationDetailScreen() {
     if (router.canGoBack()) router.back();
     else router.replace("/");
   }, [router]);
-  // True while an action confirmation is open: its own Esc handler closes it, not the detail.
-  const confirming = useRef(false);
-  const onConfirmingChange = useCallback((open: boolean) => {
-    confirming.current = open;
-  }, []);
-  const closeRef = useRef(close);
-  useEffect(() => {
-    closeRef.current = close;
-  }, [close]);
-
-  useEffect(() => {
-    const doc = webDocument();
-    if (doc === undefined) return;
-    const opener = doc.activeElement;
-    panelRef.current?.focus?.();
-    const onKey = (event: Event) => {
-      // This listener runs before the confirmation's own: the flag is still set when it closes.
-      if ((event as KeyboardEvent).key === "Escape" && !confirming.current) closeRef.current();
-    };
-    doc.addEventListener("keydown", onKey);
-    return () => {
-      doc.removeEventListener("keydown", onKey);
-      opener?.focus?.();
-    };
-  }, []);
-
   const styles = StyleSheet.create({
     root: {
       ...StyleSheet.absoluteFill,
@@ -183,7 +137,6 @@ export function ReservationDetailScreen() {
           now={new Date()}
           timezone={timezone}
           headerAction={closeButton}
-          onConfirmingChange={onConfirmingChange}
         />
       );
     standaloneClose = timezone === undefined;
@@ -208,23 +161,13 @@ export function ReservationDetailScreen() {
     content = <LoadingState />;
   }
 
-  const title = t("detail.title");
-  const panelWeb: WebProps = isWeb
-    ? wrapperIsDialog
-      ? { tabIndex: -1 }
-      : { accessible: true, role: "dialog", "aria-modal": true, "aria-label": title, tabIndex: -1 }
-    : {};
-  const modalWeb = (isWeb ? { "aria-label": title } : {}) as ModalProps;
+  const { modalProps, panelProps } = useModalDialog({ title: t("detail.title"), onClose: close });
 
   return (
-    // Esc is handled by the keydown listener on the web (react-native-web's Modal would add a
-    // second close on keyup); the native back button goes through onRequestClose.
     <Modal
-      ref={modalRef}
       transparent
       animationType="none"
-      {...modalWeb}
-      onRequestClose={isWeb ? undefined : close}
+      {...modalProps}
       supportedOrientations={["portrait", "landscape"]}
     >
       <View accessibilityViewIsModal style={styles.root}>
@@ -236,12 +179,8 @@ export function ReservationDetailScreen() {
         />
         <View
           testID={panel ? "reservation-detail-panel" : "reservation-detail-sheet"}
-          ref={(node) => {
-            panelRef.current = node as unknown as Focusable | null;
-          }}
-          accessibilityLabel={wrapperIsDialog ? undefined : title}
+          {...panelProps}
           style={styles.surface}
-          {...(panelWeb as ViewProps)}
         >
           {panel ? null : <View accessibilityElementsHidden style={styles.handle} />}
           <OfflineBanner offline={!online} />

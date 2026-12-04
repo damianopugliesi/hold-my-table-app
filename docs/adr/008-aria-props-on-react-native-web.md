@@ -35,8 +35,8 @@ checkboxes (`aria-checked`) and area radios (`aria-checked`, `aria-disabled` whe
 ## Consequences
 
 - Task 04-07 (chapter 04) applied the ADR to `TabBar` and `Sidebar`: on the web the active
-  entry also gets `aria-current="page"` (through a typed cast, since the React Native prop
-  types do not declare it), next to `accessibilityState`, which stays for native.
+  entry also gets `aria-current="page"` (through the typed `webCurrent` helper in
+  `navItems.ts`, task 04-10; the React Native prop types do not declare it), next to `accessibilityState`, which stays for native.
 - Every new component with a state needs the web props too; reviewers check it on new
   radios, checkboxes, tabs and toggles.
 - Revisit when react-native-web maps `accessibilityState` (or when the app moves to the

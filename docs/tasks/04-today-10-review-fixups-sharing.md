@@ -2,7 +2,7 @@
 
 - Chapter: 04-today
 - Owner: test-engineer (tests only if behaviour is not already covered), then frontend-dev
-- Status: todo
+- Status: done (reviewer APPROVED, round 1)
 - Sources: reviewer note on 04-07 (1). Split by the local lead from the cloud plan of task 10
   (it counted 9 source files): this is 10, then 10b (action failure) and 10c (`tableLabel`,
   action slot).

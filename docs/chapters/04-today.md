@@ -47,6 +47,7 @@ the low app defects A-3, A-5, A-6 of the chapter 03 QA report.
 | 10b | `04-today-10b-action-failure.md`: one action failure classifier | test-engineer → frontend-dev | 4 |
 | 10c | `04-today-10c-table-label-action-slot.md`: `tableLabel` in reservations, aligned action slot | test-engineer → frontend-dev | 4 |
 | 11 | `04-today-11-date-weekday.md`: weekday in `formatDate` (user answer 2026-12-04) | test-engineer → frontend-dev | 1 |
+| 12 | `04-today-12-no-show-window-and-lost-alert.md`: No-show only after start + 15 min, action alert kept after a 409 (chapter QA pass J5c, J6) | test-engineer → frontend-dev | 3 |
 
 ## Order
 
@@ -58,6 +59,8 @@ screens of 08 use, so their sheet tests would run against a moving component).
 A review fix-ups task is added at the end if needed.
 Local session after the cloud run: 09 ∥ 10, then 10b → 10c → 11 (09 and 10b both change
 `ActionConfirmSheet.tsx`; 10c moves code that 11's tests read).
+After the chapter QA pass: 12 alone (it reopens the chapter: the close docs in progress.md,
+CHANGELOG and the PR draft are updated when it is approved).
 
 ## Shared conventions
 

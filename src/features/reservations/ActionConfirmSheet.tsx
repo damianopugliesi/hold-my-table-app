@@ -251,11 +251,6 @@ export function ActionConfirmSheet({ reservation, action, onDone }: Props) {
             if (failure?.kind === "validation") setFailure(null);
           }}
           returnKeyType="done"
-          // react-native-web's TextInput stops keydown from reaching `document`, where FormSheet
-          // listens for Esc: close from here while the reason field has the focus.
-          onKeyPress={(event) => {
-            if (event.nativeEvent.key === "Escape") dismiss();
-          }}
           onSubmitEditing={() => void submit()}
         />
         <View style={styles.counterRow}>

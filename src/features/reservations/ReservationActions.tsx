@@ -20,8 +20,6 @@ type Props = {
   reservation: ReservationItem;
   /** Called once after a successful action (one press or through the confirmation). */
   onDone?: (action: ReservationAction) => void;
-  /** Called with `true` while a confirmation sheet is open (the detail ignores Esc then). */
-  onConfirmingChange?: (open: boolean) => void;
 };
 
 type Look = "primary" | "destructive" | "secondary";
@@ -44,7 +42,7 @@ const ONE_PRESS: ReservationAction[] = ["seat", "complete"];
  * "No-show" and "Cancella prenotazione" below). All are disabled while a request is pending and
  * while offline, with the reason in text.
  */
-export function ReservationActions({ reservation, onDone, onConfirmingChange }: Props) {
+export function ReservationActions({ reservation, onDone }: Props) {
   const { t } = useTranslation("reservations", { i18n });
   const { t: tc } = useTranslation("common", { i18n });
   const { colors, typography, spacing, sizes, radii } = useTheme();
@@ -55,13 +53,6 @@ export function ReservationActions({ reservation, onDone, onConfirmingChange }: 
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<ActionFailure | null>(null);
   const inFlight = useRef(false);
-
-  const open = confirming !== null;
-  useEffect(() => {
-    if (!open) return;
-    onConfirmingChange?.(true);
-    return () => onConfirmingChange?.(false);
-  }, [open, onConfirmingChange]);
 
   const actions = availableActions(reservation.status);
   const blocked = pending || !online;

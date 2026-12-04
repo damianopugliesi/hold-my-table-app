@@ -23,18 +23,10 @@ type Props = {
   timezone: string;
   /** Rendered at the right end of the header row (the presentation's close button). */
   headerAction?: ReactNode;
-  /** Called with `true` while an action confirmation is open (the screen ignores Esc then). */
-  onConfirmingChange?: (open: boolean) => void;
 };
 
 /** Content of the reservation detail (no presentation): header, fields and notes. */
-export function ReservationDetail({
-  item,
-  now,
-  timezone,
-  headerAction,
-  onConfirmingChange,
-}: Props) {
+export function ReservationDetail({ item, now, timezone, headerAction }: Props) {
   const { t } = useTranslation("reservations", { i18n });
   const { colors, typography, spacing, sizes, radii } = useTheme();
   const areas = useAreas();
@@ -176,11 +168,7 @@ export function ReservationDetail({
       ) : null}
 
       <View testID="reservation-detail-actions" style={styles.actions}>
-        <ReservationActions
-          reservation={item}
-          onDone={setDone}
-          onConfirmingChange={onConfirmingChange}
-        />
+        <ReservationActions reservation={item} onDone={setDone} />
       </View>
       {/* Always mounted so a screen reader announces the result when its text appears. */}
       <View testID="reservation-status" accessibilityLiveRegion="polite">

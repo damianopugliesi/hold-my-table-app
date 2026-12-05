@@ -187,8 +187,8 @@ task 02); the form maps kinds to messages.
   `new-reservation-mode`, `new-reservation-party`, `new-reservation-date`,
   `new-reservation-slots` (each slot `new-reservation-slot-<HHmm>`), `new-reservation-area`,
   `new-reservation-guest`, `new-reservation-table`, `new-reservation-form-error`,
-  `new-reservation-status` (polite live region), `new-reservation-unsaved` (guard dialog,
-  a `FormSheet`).
+  `new-reservation-status` (polite live region), `new-reservation-scrim` (≥ 1024 px),
+  `new-reservation-unsaved` (guard dialog, a `FormSheet`).
 - Oggi: `today-new-fab` (< 1024), `today-new-button` (≥ 1024).
 - Tests find elements by role and name and scope with `within(testID)`; never by copy or layout.
 

@@ -2,7 +2,7 @@
 
 - Chapter: 05-new-reservation
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done (reviewer APPROVED, round 1; backend check done)
 - Design: "Scegli un altro tavolo" row of `stitch_design/nuova_prenotazione_*` (the "Tavolo
   consigliato" line is omitted, B1a); review B1 (force on `422`), B5 (states)
 - Patterns to reuse: `classifyCreateFailure` (task 02), chapter 03 `TABLE_HAS_FUTURE_RESERVATIONS`
@@ -80,3 +80,18 @@ Choosing several tables or a combination (server assignment, E7-2); availability
 ## Dependencies
 
 05-04.
+
+## Result (lead)
+
+Tests `ee0cf52`, implementation `3e2bf36` (`TablePicker.tsx` new, `NewReservationForm.tsx`), test
+defect fixed `5c8fad8` (T9 picked while INDOOR was chosen), review note 4 fixed `c8c48f4` (a failure
+belongs to the time it was sent with, so the clock removing the slot drops the force offer).
+Reviewer approved round 1. Jest 110 suites / 2231 tests, `E2E: 750 passed / 750 total` (lead rerun).
+Backend check by frontend-dev on a fresh tenant: force lifts `422` (party, window), never `409`
+(area full, taken table); 20 parallel creates on the last table → 1 × `201`; deleted table → `404`;
+`code` and `traceId` on every problem. Force with every table of the shift taken and no area placed
+the booking on a free table outside the shift: consistent with E8-7 / E7-2 (reviewer), not a defect.
+Notes: i18n keys in a `test:` commit (test-engineer leaves them to frontend-dev next time); two
+alerts can coexist if the device goes offline while a failure is shown (edge, accepted); design
+difference: the design has a "Scegli un altro tavolo" button after the notes, the app lists the
+tables inline after the area (asked to the user).

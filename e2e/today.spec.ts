@@ -263,26 +263,52 @@ test.describe("Oggi new reservation entry", () => {
     await expect.poll(() => new URL(page.url()).pathname).toBe("/reservations/new");
   });
 
-  test("375 px: the FAB does not cover the last timeline row", async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto(`/?shift=${DINNER}`);
-    await expect(rows(page)).toHaveCount(2);
-    const fab = page.getByTestId("today-new-fab");
-    await expect(fab).toBeVisible();
-    // scroll the screen to its end, then the last row must end above the FAB
-    await page.mouse.move(187, 300);
-    await page.mouse.wheel(0, 5000);
-    await expect
-      .poll(async () => {
-        const row = await rows(page).last().boundingBox();
-        const button = await fab.boundingBox();
-        if (!row || !button) return false;
-        return row.y + row.height <= button.y;
-      })
-      .toBe(true);
-    const button = await fab.boundingBox();
-    expect(button?.width).toBeGreaterThanOrEqual(44);
-    expect(button?.height).toBeGreaterThanOrEqual(44);
+  test.describe("with a long timeline", () => {
+    const many = Array.from({ length: 12 }, (_, n) =>
+      mockReservation({
+        id: `eeeeeeee-0000-4000-8000-0000000002${String(n).padStart(2, "0")}`,
+        code: `LONG${String(n).padStart(2, "0")}`,
+        startAt: `2099-06-01T${String(17 + Math.floor(n / 4)).padStart(2, "0")}:${String((n % 4) * 15).padStart(2, "0")}:00Z`,
+        guest: { fullName: `Ospite ${n}`, email: `o${n}@example.test`, phone: "+390212345600" },
+      }),
+    );
+    test.use({
+      dashboard: {
+        shifts: [
+          { shiftId: DINNER, name: "Cena", start: "19:00", lastSeating: "21:30", items: many },
+        ],
+      },
+    });
+
+    test("375 px: the FAB does not cover the last timeline row", async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 812 });
+      await page.goto(`/?shift=${DINNER}`);
+      await expect(rows(page)).toHaveCount(many.length);
+      const fab = page.getByTestId("today-new-fab");
+      await expect(fab).toBeVisible();
+      const last = rows(page).last();
+      // scroll the nearest scrollable ancestor of the last row to its end (no mouse wheel:
+      // mobile WebKit does not support it); the screen must really overflow
+      const overflow = await last.evaluate((el) => {
+        let node: HTMLElement | null = el.parentElement;
+        while (node && node.scrollHeight <= node.clientHeight) node = node.parentElement;
+        if (!node) return 0;
+        node.scrollTop = node.scrollHeight;
+        return node.scrollHeight - node.clientHeight;
+      });
+      expect(overflow).toBeGreaterThan(0);
+      await expect
+        .poll(async () => {
+          const row = await last.boundingBox();
+          const button = await fab.boundingBox();
+          if (!row || !button) return false;
+          return row.y + row.height <= button.y;
+        })
+        .toBe(true);
+      const button = await fab.boundingBox();
+      expect(button?.width).toBeGreaterThanOrEqual(44);
+      expect(button?.height).toBeGreaterThanOrEqual(44);
+    });
   });
 
   test("1280 px: the header button opens /reservations/new and there is no FAB", async ({

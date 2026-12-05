@@ -1,7 +1,8 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
@@ -43,6 +44,7 @@ export function TodayScreen() {
   const { t: tc } = useTranslation("common", { i18n });
   const { colors, typography, spacing, sizes, radii } = useTheme();
   const online = useIsOnline();
+  const insets = useContext(SafeAreaInsetsContext);
   const router = useRouter();
   const { shift: shiftParam } = useLocalSearchParams<{ shift?: string }>();
   const dashboard = useTodayDashboard();
@@ -84,6 +86,29 @@ export function TodayScreen() {
       padding: spacing.pageMarginMobile,
       gap: spacing.gutterMd,
     },
+    contentWithFab: { paddingBottom: sizes.fab + spacing.gutterMd + (insets?.bottom ?? 0) },
+    fab: {
+      position: "absolute",
+      right: spacing.pageMarginMobile,
+      bottom: spacing.pageMarginMobile + (insets?.bottom ?? 0),
+      width: sizes.fab,
+      height: sizes.fab,
+      alignItems: "center",
+      justifyContent: "center",
+      borderRadius: radii.full,
+      backgroundColor: colors.primary,
+    },
+    newButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: spacing.gutterSm,
+      minHeight: sizes.touchTarget,
+      paddingHorizontal: spacing.gutterMd,
+      borderRadius: radii.default,
+      backgroundColor: colors.primary,
+    },
+    newButtonText: { ...typography.labelMd, color: colors.onPrimary },
     header: {
       flexDirection: "row",
       flexWrap: "wrap",
@@ -293,18 +318,36 @@ export function TodayScreen() {
     }
   }
 
+  const openNew = () => router.push("/reservations/new");
+
   return (
     <View testID="today-screen" style={styles.root}>
       <OfflineBanner offline={!online} />
-      <ScrollView contentContainerStyle={styles.content}>
-        {data === undefined ? null : (
+      <ScrollView contentContainerStyle={[styles.content, !expanded && styles.contentWithFab]}>
+        {data === undefined && !expanded ? null : (
           <View style={styles.header}>
-            <Text accessibilityRole="header" style={styles.date}>
-              {formatDate(new Date(`${data.date}T12:00:00Z`), data.timezone)}
-            </Text>
-            <Text testID="today-updated-at" style={styles.updated}>
-              {t("updatedAt", { time: formatTime(new Date(data.generatedAt), data.timezone) })}
-            </Text>
+            {data === undefined ? null : (
+              <>
+                <Text accessibilityRole="header" style={styles.date}>
+                  {formatDate(new Date(`${data.date}T12:00:00Z`), data.timezone)}
+                </Text>
+                <Text testID="today-updated-at" style={styles.updated}>
+                  {t("updatedAt", { time: formatTime(new Date(data.generatedAt), data.timezone) })}
+                </Text>
+              </>
+            )}
+            {expanded ? (
+              <Pressable
+                testID="today-new-button"
+                accessibilityRole="button"
+                accessibilityLabel={t("new")}
+                onPress={openNew}
+                style={styles.newButton}
+              >
+                <Icon name="add" size={sizes.iconMd} color={colors.onPrimary} />
+                <Text style={styles.newButtonText}>{t("new")}</Text>
+              </Pressable>
+            ) : null}
           </View>
         )}
         <Text
@@ -316,6 +359,17 @@ export function TodayScreen() {
         </Text>
         {body}
       </ScrollView>
+      {expanded ? null : (
+        <Pressable
+          testID="today-new-fab"
+          accessibilityRole="button"
+          accessibilityLabel={t("new")}
+          onPress={openNew}
+          style={styles.fab}
+        >
+          <Icon name="add" size={sizes.iconMd} color={colors.onPrimary} />
+        </Pressable>
+      )}
       {confirming === null ? null : (
         <ActionConfirmSheet
           reservation={confirming.item}

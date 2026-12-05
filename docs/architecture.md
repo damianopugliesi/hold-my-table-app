@@ -135,7 +135,7 @@ translates its title and renders `PlaceholderScreen`.
   marked). `api.ts`: `useAreas` / `useTables` (`['areas']`, `['tables']`, `staleTime` 5 min, optional `enabled`
   so the screen waits for the open session), create / patch / delete hooks (not optimistic; each success
   invalidates its key and `['restaurant','onboarding']`, area delete also `['tables']`, and settles after the
-  refetch), `ApiProblemError` (status, `code`, `traceId`, `errors`, `missingSteps`; one shared class in `src/features/setup/apiProblem.ts` with `isNetworkError` and `traceIdOf`; the floor and onboarding api files do not re-export them; any other error counts as a network failure), `classifyFailure` (non-API error = offline).
+  refetch), `ApiProblemError` (status, `code`, `traceId`, `errors`, `missingSteps`, `extras`; one shared class in `src/features/setup/apiProblem.ts` with `isNetworkError` and `traceIdOf`; the floor and onboarding api files do not re-export them; any other error counts as a network failure), `classifyFailure` (non-API error = offline).
   OWNER only: add buttons and a menu per row (Modifica / Elimina, inline under the row); other roles and the role
   loading phase get no controls and `ReadOnlyNotice`. `AreaForm`, `TableForm` and their delete confirmations
   (`AreaDeleteConfirm`, `TableDeleteConfirm`, same files) open in `FormSheet` (react-hook-form + zod, `aria-invalid`,
@@ -267,6 +267,17 @@ for today the slots before `now` are dropped. `todayInZone` gives the restaurant
 `walkIn: true` for a walk-in, `tableIds` only with a chosen table) and `tableFits` (capacity,
 never forced).
 
+`api.ts` `useCreateReservation()`: `POST /reservations` with the body as built by
+`toCreateRequest`, not optimistic, throws `ApiProblemError` on a non-2xx. On success it
+invalidates `['dashboard']`, `['reservations']`, `['calendar']` and then writes the item to
+`['reservations','byCode',code]` (after the invalidation, which would otherwise mark the fresh
+detail stale); on failure no cache is touched. `createFailure.ts` `classifyCreateFailure(error)`
+gives `offline` (not an `ApiProblemError`), `validation` (400 `VALIDATION_ERROR` with at least
+one field error), `slotTaken` (409 `SLOT_TAKEN`), `rule` (422 with one of the three codes, plus
+`minPartySize` / `maxPartySize` / `lastBookableDate` read from `ApiProblemError.extras` when of
+the right type), `notFound` (any 404), `forbidden` (403 `FORBIDDEN`) and `generic` (everything
+else, with the `traceId`).
+
 ### Reservation detail URL
 
 The manager API has no `GET /reservations/{id}`. The detail route uses the reservation
@@ -390,6 +401,9 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
 - Reservation actions (chapter 04) classify failures once with `classifyActionFailure`
   (`src/features/reservations/actionFailure.ts`); `ActionConfirmSheet`, `ReservationActions`,
   `ReservationRow` and `TodayScreen` map its kinds to their messages.
+- Creating a reservation (chapter 05) classifies failures once with `classifyCreateFailure`
+  (`src/features/reservations/createFailure.ts`); the `422` extras come from
+  `ApiProblemError.extras`.
 - Action results ("Prenotazione confermata") are announced in a polite live region
   (`reservation-status` in the detail, `today-status` on Oggi); inline states for screen data.
 - Forms (Login, Sign-up, resend) share the same patterns: field errors with `aria-invalid`, a

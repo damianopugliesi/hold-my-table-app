@@ -19,6 +19,8 @@ answer as a network failure. RFC 9457 parsing (`parseProblem`, `problemCode`,
    `traceId`, field `errors`, `missingSteps` of the onboarding checklist), `isNetworkError`
    and `traceIdOf`. It reuses `problemCode` and `fieldErrors` from `src/features/auth/`;
    no second parser.
+   It also exposes the rest of the problem body as a read-only `extras` (e.g. `minPartySize`
+   of a `422`), so a classifier can read endpoint-specific fields without a new parser.
 2. Any error that is not an `ApiProblemError` is a network failure for the setup screens (the
    fetch layer rejected, there is no answer to read): `OfflineBanner`, input kept.
 3. `@/features/setup/apiProblem` is the only import source: feature api files do not

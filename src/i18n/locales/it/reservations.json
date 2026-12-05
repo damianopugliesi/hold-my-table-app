@@ -75,8 +75,11 @@
       "counterTooBig": "Il bancone accoglie al massimo {{max}} persone."
     },
     "table": {
+      "label": "Tavolo",
       "any": "Assegna automaticamente",
-      "tooSmall": "Troppo piccolo: massimo {{max}} persone"
+      "tooSmall": "Troppo piccolo: massimo {{max}} persone",
+      "option": "{{label}} · {{area}} · {{min}}–{{max}} posti",
+      "counterOption": "{{label}} · {{area}} · max {{max}} per gruppo"
     },
     "errors": {
       "SLOT_TAKEN": "Nessun posto libero a quell'ora. Prova un altro orario, un'altra area o un altro tavolo.",
@@ -85,7 +88,10 @@
       "OUTSIDE_BOOKING_WINDOW": "La data è oltre il periodo prenotabile: l'ultimo giorno è {{date}}.",
       "NOT_FOUND": "Il tavolo scelto non esiste più. Scegline un altro."
     },
-    "force": "Forza le regole"
+    "force": "Forza le regole",
+    "status": {
+      "failed": "Prenotazione non salvata"
+    }
   },
   "detail": {
     "title": "Dettaglio prenotazione",

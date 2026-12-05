@@ -75,8 +75,11 @@
       "counterTooBig": "The counter seats at most {{max}} guests."
     },
     "table": {
+      "label": "Table",
       "any": "Assign automatically",
-      "tooSmall": "Too small: at most {{max}} guests"
+      "tooSmall": "Too small: at most {{max}} guests",
+      "option": "{{label}} · {{area}} · {{min}}–{{max}} seats",
+      "counterOption": "{{label}} · {{area}} · max {{max}} per party"
     },
     "errors": {
       "SLOT_TAKEN": "No seat is free at that time. Try another time, area or table.",
@@ -85,7 +88,10 @@
       "OUTSIDE_BOOKING_WINDOW": "The date is beyond the bookable period: the last day is {{date}}.",
       "NOT_FOUND": "The chosen table no longer exists. Choose another."
     },
-    "force": "Override the rules"
+    "force": "Override the rules",
+    "status": {
+      "failed": "Reservation not saved"
+    }
   },
   "detail": {
     "title": "Reservation details",

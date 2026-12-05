@@ -1,19 +1,21 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { onlineManager } from "@tanstack/react-query";
+import { onlineManager, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import type { TextInputProps } from "react-native";
+import type { LayoutChangeEvent, TextInputProps } from "react-native";
 
 import { DateField } from "@/components/DateField";
 import { Icon } from "@/components/Icon";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { SegmentedControl } from "@/components/SegmentedControl";
+import { useMe } from "@/features/auth/useMe";
 import type { Area, Table } from "@/features/floor/api";
 import type { Shift } from "@/features/settings/shiftsApi";
 import { traceIdOf } from "@/features/setup/apiProblem";
 import { i18n } from "@/i18n";
+import { formatDate } from "@/i18n/format";
 import { useTheme } from "@/theme";
 
 import { type ReservationItem, useCreateReservation } from "./api";
@@ -29,6 +31,7 @@ import {
 import { PhoneField, type PhoneValue } from "./PhoneField";
 import { SlotPicker } from "./SlotPicker";
 import { slotsForDay, todayInZone } from "./slots";
+import { TablePicker } from "./TablePicker";
 import { useIsOnline } from "./useIsOnline";
 
 type Props = {
@@ -48,7 +51,13 @@ type Props = {
 
 type Kind = Area["kind"];
 type FieldName = keyof NewReservationValues;
-type Failure = Extract<CreateFailure, { kind: "offline" | "generic" }>;
+type Failure = Exclude<CreateFailure, { kind: "validation" }>;
+type CreateBody = ReturnType<typeof toCreateRequest>;
+
+/** How often `now` is refreshed so that past slots of today disappear. */
+const CLOCK_MS = 60_000;
+/** A calendar day "YYYY-MM-DD" as a date at noon UTC, so no zone moves it to another day. */
+const calendarDay = (iso: string) => new Date(`${iso}T12:00:00Z`);
 
 const KINDS: readonly Kind[] = ["INDOOR", "OUTDOOR", "COUNTER"];
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -111,9 +120,21 @@ export function NewReservationForm({
   const { colors, typography, spacing, sizes, radii } = useTheme();
   const online = useIsOnline();
   const create = useCreateReservation();
+  const client = useQueryClient();
+  // Observed so that the refetch after a `403` (role changed) actually runs.
+  useMe();
   const inFlight = useRef(false);
+  const scroller = useRef<{ scrollTo: (to: { y: number; animated: boolean }) => void } | null>(
+    null,
+  );
+  const lastBody = useRef<CreateBody | null>(null);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), CLOCK_MS);
+    return () => clearInterval(timer);
+  }, []);
 
-  const today = todayInZone(timezone, new Date());
+  const today = todayInZone(timezone, now);
   const { control, getValues, setValue, setError, clearErrors, handleSubmit, trigger, formState } =
     useForm<NewReservationValues>({
       resolver: zodResolver(newReservationSchema),
@@ -140,6 +161,8 @@ export function NewReservationForm({
     number: "",
   });
   const [failure, setFailure] = useState<Failure | null>(null);
+  const [failureId, setFailureId] = useState(0);
+  const [status, setStatus] = useState("");
   const [pending, setPending] = useState(false);
   const { errors, isDirty, isSubmitted } = formState;
 
@@ -156,10 +179,10 @@ export function NewReservationForm({
             timeZone: timezone,
             areas,
             areaKind,
-            now: new Date(),
+            now,
           })
         : [],
-    [shifts, values.date, timezone, areas, areaKind],
+    [shifts, values.date, timezone, areas, areaKind, now],
   );
 
   // A chosen time that the date or the area no longer offers is cleared.
@@ -241,6 +264,7 @@ export function NewReservationForm({
       backgroundColor: colors.errorContainer,
       gap: spacing.gutterXs,
     },
+    status: { ...typography.labelMd, color: colors.onSurfaceVariant },
     alertText: { ...typography.bodyMd, color: colors.onErrorContainer },
     alertTrace: { ...typography.monoSm, color: colors.onErrorContainer },
     footer: {
@@ -327,6 +351,12 @@ export function NewReservationForm({
     return ok;
   };
 
+  const fail = (next: Failure) => {
+    setFailure(next);
+    setFailureId((id) => id + 1);
+    setStatus(t("new.status.failed"));
+  };
+
   const applyFailure = (error: unknown) => {
     const classified = classifyCreateFailure(error);
     if (classified.kind === "validation") {
@@ -336,27 +366,27 @@ export function NewReservationForm({
         if (field === undefined) unknown = true;
         else setError(field, { type: "server", message: item.message });
       }
-      if (unknown) setFailure({ kind: "generic", traceId: traceIdOf(error) });
-    } else if (classified.kind === "offline") {
-      setFailure({ kind: "offline" });
-    } else {
-      // Task 05 maps 409 / 422 / 403 / 404 to their own messages.
-      setFailure({ kind: "generic", traceId: traceIdOf(error) });
+      if (unknown) fail({ kind: "generic", traceId: traceIdOf(error) });
+      else setStatus(t("new.status.failed"));
+      return;
     }
+    if (classified.kind === "forbidden") void client.invalidateQueries({ queryKey: ["me"] });
+    if (classified.kind === "notFound") {
+      setValue("tableId", "", { shouldDirty: true });
+      void client.invalidateQueries({ queryKey: ["tables"] });
+    }
+    fail(
+      classified.kind === "generic" ? { kind: "generic", traceId: traceIdOf(error) } : classified,
+    );
   };
 
-  const onValid = async (parsed: NewReservationValues) => {
+  const send = async (body: CreateBody) => {
     // The ref guards synchronously: `pending` only updates after React re-renders.
     if (inFlight.current || !onlineManager.isOnline()) return;
-    if (!extraChecks(parsed)) return;
     inFlight.current = true;
     setPending(true);
     setFailure(null);
-    const counter = parsed.preferredArea === "COUNTER" ? counterTableOf(tables, areas) : undefined;
-    const body = toCreateRequest(
-      { ...parsed, tableId: parsed.tableId === "" ? (counter?.id ?? "") : parsed.tableId },
-      { force: false },
-    );
+    setStatus("");
     try {
       const item = await create.mutateAsync(body);
       // Stays locked after a save: the screen is leaving.
@@ -367,6 +397,60 @@ export function NewReservationForm({
     } finally {
       setPending(false);
     }
+  };
+
+  const onValid = async (parsed: NewReservationValues) => {
+    if (inFlight.current || !onlineManager.isOnline()) return;
+    if (!extraChecks(parsed)) return;
+    const counter = parsed.preferredArea === "COUNTER" ? counterTableOf(tables, areas) : undefined;
+    const body = toCreateRequest(
+      { ...parsed, tableId: parsed.tableId === "" ? (counter?.id ?? "") : parsed.tableId },
+      { force: false },
+    );
+    lastBody.current = body;
+    await send(body);
+  };
+
+  /** The one forced retry of a `422`: the same body plus `force`. */
+  const forceRules = () => {
+    if (lastBody.current !== null) void send({ ...lastBody.current, force: true });
+  };
+
+  const failureText = (current: Failure): string | null => {
+    switch (current.kind) {
+      case "offline":
+        return null;
+      case "slotTaken":
+        return t("new.errors.SLOT_TAKEN");
+      case "forbidden":
+        return tc("errors.FORBIDDEN");
+      case "notFound":
+        return t("new.errors.NOT_FOUND");
+      case "rule":
+        if (current.code === "PARTY_SIZE_NOT_ALLOWED") {
+          const { minPartySize: min, maxPartySize: max } = current;
+          return min === undefined || max === undefined
+            ? tc("errors.generic")
+            : t("new.errors.PARTY_SIZE_NOT_ALLOWED", { min, max });
+        }
+        if (current.code === "OUTSIDE_BOOKING_WINDOW") {
+          const last = current.lastBookableDate;
+          return last === undefined || !ISO_DATE.test(last)
+            ? tc("errors.generic")
+            : t("new.errors.OUTSIDE_BOOKING_WINDOW", {
+                date: formatDate(calendarDay(last), "UTC", calendarDay(last)),
+              });
+        }
+        return t("new.errors.SLOT_NOT_BOOKABLE");
+      default:
+        return tc("errors.generic");
+    }
+  };
+
+  // In the dialog the submit sits in a fixed footer: bring a new alert into view.
+  const showAlert = (event: LayoutChangeEvent) => {
+    const y = event.nativeEvent.layout.y;
+    scroller.current?.scrollTo({ y: Math.max(0, y - spacing.gutterMd), animated: false });
   };
 
   const submit = () => {
@@ -416,7 +500,13 @@ export function NewReservationForm({
   return (
     <View testID="new-reservation-form" style={styles.root}>
       <OfflineBanner offline={offline} />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        ref={(node) => {
+          scroller.current = node;
+        }}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
         <SegmentedControl
           testID="new-reservation-mode"
           label={t("new.mode.label")}
@@ -506,6 +596,20 @@ export function NewReservationForm({
           </View>
         ) : null}
 
+        <View style={styles.section}>
+          <Text style={styles.label}>{t("new.table.label")}</Text>
+          <TablePicker
+            tables={tables}
+            areas={areas}
+            areaKind={areaKind}
+            partySize={values.partySize}
+            value={values.tableId}
+            disabled={pending}
+            onChange={(tableId) => set("tableId", tableId)}
+          />
+          {fieldError("tableId")}
+        </View>
+
         <View testID="new-reservation-guest" style={styles.group}>
           {textInput("fullName", t("new.guest.name"), {
             placeholder: t("new.guest.namePlaceholder"),
@@ -549,18 +653,36 @@ export function NewReservationForm({
           style: [styles.input, styles.notes],
         })}
 
-        <View testID="new-reservation-status" accessibilityLiveRegion="polite" />
-        {failure === null || failure.kind === "offline" ? null : (
-          <View
-            testID="new-reservation-form-error"
-            accessible
-            accessibilityRole="alert"
-            style={styles.alert}
-          >
-            <Text style={styles.alertText}>{tc("errors.generic")}</Text>
-            {failure.traceId === undefined ? null : (
-              <Text style={styles.alertTrace}>{`${tc("state.traceId")}: ${failure.traceId}`}</Text>
-            )}
+        <View testID="new-reservation-status" accessibilityLiveRegion="polite">
+          {status === "" ? null : <Text style={styles.status}>{status}</Text>}
+        </View>
+        {failure === null || failureText(failure) === null ? null : (
+          <View key={failureId} onLayout={showAlert} style={styles.group}>
+            <View
+              testID="new-reservation-form-error"
+              accessible
+              accessibilityRole="alert"
+              style={styles.alert}
+            >
+              <Text style={styles.alertText}>{failureText(failure)}</Text>
+              {failure.kind === "generic" && failure.traceId !== undefined ? (
+                <Text
+                  style={styles.alertTrace}
+                >{`${tc("state.traceId")}: ${failure.traceId}`}</Text>
+              ) : null}
+            </View>
+            {failure.kind === "rule" ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("new.force")}
+                accessibilityState={{ disabled: blocked, busy: pending }}
+                disabled={blocked}
+                onPress={forceRules}
+                style={styles.secondary}
+              >
+                <Text style={styles.secondaryText}>{t("new.force")}</Text>
+              </Pressable>
+            ) : null}
           </View>
         )}
         {onCancel === undefined ? submitButton : null}

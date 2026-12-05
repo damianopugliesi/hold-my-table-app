@@ -309,10 +309,28 @@ date) and, for area COUNTER, the BD-11 workaround (no table chosen sends the fir
 table of a COUNTER area by `sortOrder` in `tableIds`; a party above `tableFits` is an error under
 the area and nothing is sent). A synchronous ref guards double submit and stays locked after a
 `201`; submit is disabled while pending, offline, or for a booking on a day without slots. `400`
-field errors go on their fields (server message as is), every other failure shows the generic form
-alert (`new-reservation-form-error`, one `role="alert"`, with the `traceId`); the input survives.
-The polite live region `new-reservation-status` is always mounted (task 05 writes its results).
+field errors go on their fields (server message as is); an unknown field is a generic form alert.
 `onDirtyChange(isDirty)` is for the unsaved guard (task 06). The form never navigates.
+
+Errors, force and table (task 05-05): every `classifyCreateFailure` kind maps to one form alert
+(`new-reservation-form-error`, the only `role="alert"`; the text never contains a countdown): `slotTaken`
+(`new.errors.SLOT_TAKEN`, never forceable, E7-3 / E8-7), `rule` (`new.errors.<code>`: the range of
+`minPartySize` / `maxPartySize`, `lastBookableDate` formatted as a calendar day with `formatDate` at
+noon UTC so no device zone moves it; plus the button `new.force`), `forbidden` (`common.errors.FORBIDDEN`,
+invalidates `['me']`; the form observes `useMe` so the refetch runs), `notFound` (`new.errors.NOT_FOUND`,
+clears the table and invalidates `['tables']`), `generic` (with the `traceId`); `offline` only shows the
+`OfflineBanner`. "Forza le regole" resends the body of the last save plus `force: true` through the same
+guarded `send` (a second press while pending sends nothing, a refused retry offers it again); any field
+edit, or switching to walk-in, clears the failure and so the offer. After every failed save the polite
+live region `new-reservation-status` holds `new.status.failed`. The alert block is keyed per failure and
+scrolls itself into view (`onLayout` + `scrollTo`), so in the dialog (submit in a fixed footer) it is
+never hidden. `now` is refreshed by a one-minute interval (cleared on unmount), so past slots of today
+disappear and a chosen slot that vanishes is cleared. `TablePicker` (`tables`, `areas`, `areaKind`,
+`partySize`, `value`, `onChange`, `disabled`) is a radiogroup (`new-reservation-table`): "assign
+automatically" first, then the active tables of the areas of that kind by area and table `sortOrder`;
+a table `tableFits` rejects is a disabled radio with `new.table.tooSmall`; it calls `onChange("")` itself
+when the chosen table no longer fits or is no longer listed. On the web the options are `View`s with
+`aria-checked`, one tab stop and arrow keys (as `SlotPicker`).
 
 `NewReservationScreen` (no props) loads shifts, areas, tables and restaurant (loading, error with
 Riprova, `OfflineBanner` while the form is not shown; the form has its own banner) and passes the

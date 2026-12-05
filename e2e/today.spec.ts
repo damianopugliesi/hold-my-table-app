@@ -7,6 +7,7 @@
  * explicitly (URL or click). Text comes from the Italian locale files; elements by role / testID.
  */
 import reservations from "../src/i18n/locales/it/reservations.json";
+import today from "../src/i18n/locales/it/today.json";
 import { expect, test } from "./support/fixtures";
 import { type MockApi, mockReservation } from "./support/mockApi";
 
@@ -242,5 +243,59 @@ test.describe("Oggi quick Arrivato", () => {
     await page.goto(`/?shift=${DINNER}`);
     await page.getByTestId(`today-row-${dinnerLate.id}`).click();
     await expect.poll(() => new URL(page.url()).pathname).toBe("/reservations/LATE02");
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Task 05-07: the "+" entry. 375 px: FAB above the last row; 1280 px: header button, no FAB.
+// `/reservations/new` is the placeholder route until the form lands, so only the path is checked.
+
+test.describe("Oggi new reservation entry", () => {
+  test("375 px: the FAB opens /reservations/new and has no header twin", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(`/?shift=${DINNER}`);
+    await expect(rows(page)).toHaveCount(2);
+    await expect(page.getByTestId("today-new-button")).toHaveCount(0);
+    const fab = page.getByTestId("today-new-fab");
+    await expect(fab).toBeVisible();
+    await expect(page.getByRole("button", { name: today.new })).toHaveCount(1);
+    await fab.click();
+    await expect.poll(() => new URL(page.url()).pathname).toBe("/reservations/new");
+  });
+
+  test("375 px: the FAB does not cover the last timeline row", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(`/?shift=${DINNER}`);
+    await expect(rows(page)).toHaveCount(2);
+    const fab = page.getByTestId("today-new-fab");
+    await expect(fab).toBeVisible();
+    // scroll the screen to its end, then the last row must end above the FAB
+    await page.mouse.move(187, 300);
+    await page.mouse.wheel(0, 5000);
+    await expect
+      .poll(async () => {
+        const row = await rows(page).last().boundingBox();
+        const button = await fab.boundingBox();
+        if (!row || !button) return false;
+        return row.y + row.height <= button.y;
+      })
+      .toBe(true);
+    const button = await fab.boundingBox();
+    expect(button?.width).toBeGreaterThanOrEqual(44);
+    expect(button?.height).toBeGreaterThanOrEqual(44);
+  });
+
+  test("1280 px: the header button opens /reservations/new and there is no FAB", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`/?shift=${DINNER}`);
+    await expect(rows(page)).toHaveCount(2);
+    await expect(page.getByTestId("today-new-fab")).toHaveCount(0);
+    const button = page.getByTestId("today-new-button");
+    await expect(button).toBeVisible();
+    await expect(page.getByRole("button", { name: today.new })).toHaveCount(1);
+    await button.click();
+    await expect.poll(() => new URL(page.url()).pathname).toBe("/reservations/new");
   });
 });

@@ -52,7 +52,7 @@
 import { onlineManager } from "@tanstack/react-query";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { HttpResponse, http } from "msw";
-import { Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 
 import { i18n } from "@/i18n";
@@ -61,7 +61,7 @@ import { settle } from "@/test/act";
 import { nameContaining } from "@/test/names";
 import { isDisabled } from "@/test/a11y";
 import { problem } from "@/test/problem";
-import { renderRoutesWithSession } from "@/test/renderRoutes";
+import { pageStub, renderRoutesWithSession } from "@/test/renderRoutes";
 import {
   type DashboardBody,
   type DashboardResolver,
@@ -84,6 +84,7 @@ import {
   tableFixture,
 } from "@/test/setupHandlers";
 import { setWidth } from "@/test/viewport";
+import { sizes } from "@/theme";
 
 import { TodayScreen } from "./TodayScreen";
 
@@ -1085,5 +1086,181 @@ describe("TodayScreen offline actions (04-06 AC 4)", () => {
     await settle();
     expect(screen.queryByTestId("form-sheet")).toBeNull();
     expect(calls).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Task 05-07: "+" on Oggi (docs/tasks/05-new-reservation-07-today-entry.md AC 1-4; chapter 05
+// Shared conventions: Presentation, i18n `today.new`, testIDs `today-new-fab` / `today-new-button`).
+// < 1024 px: FAB (`today-new-fab`); >= 1024 px: header button (`today-new-button`); never both.
+// Both are buttons named `today:new` and push `/reservations/new`.
+
+const NEW_NAME = () => t("today:new");
+const fab = () => screen.queryByTestId("today-new-fab");
+const headerButton = () => screen.queryByTestId("today-new-button");
+const newButtons = () => screen.queryAllByRole("button", { name: NEW_NAME() });
+
+async function renderTodayWithNew(url = "/") {
+  return renderRoutesWithSession(
+    {
+      index: TodayScreen,
+      "reservations/[code]/index": Detail,
+      "reservations/new": pageStub("new reservation"),
+    },
+    url,
+  );
+}
+
+/** Ancestors of a host element, nearest first. */
+function ancestors(el: { parent: unknown }) {
+  const list: { props: Record<string, unknown>; parent: unknown }[] = [];
+  let node = el.parent as { props: Record<string, unknown>; parent: unknown } | null;
+  while (node) {
+    list.push(node);
+    node = node.parent as typeof node | null;
+  }
+  return list;
+}
+
+describe("TodayScreen new reservation entry (05-07 AC 1)", () => {
+  it("375 px: the FAB is there and the header button is not", async () => {
+    mockDashboard(threeGroups());
+    await renderTodayWithNew();
+    await screen.findByTestId("today-shifts");
+    expect(fab()).toBeOnTheScreen();
+    expect(fab()).toHaveAccessibleName(NEW_NAME());
+    expect(headerButton()).toBeNull();
+    expect(newButtons()).toHaveLength(1);
+  });
+
+  it("1280 px: the header button is there and the FAB is not", async () => {
+    await setWidth(1280);
+    mockDashboard(threeGroups());
+    await renderTodayWithNew();
+    await screen.findByTestId("today-shifts");
+    expect(headerButton()).toBeOnTheScreen();
+    expect(headerButton()).toHaveAccessibleName(NEW_NAME());
+    expect(fab()).toBeNull();
+    expect(newButtons()).toHaveLength(1);
+  });
+
+  it("switches entry when the window crosses 1024 px", async () => {
+    mockDashboard(threeGroups());
+    await renderTodayWithNew();
+    await screen.findByTestId("today-shifts");
+    expect(fab()).toBeOnTheScreen();
+    await setWidth(1024);
+    await waitFor(() => expect(headerButton()).toBeOnTheScreen());
+    expect(fab()).toBeNull();
+    await setWidth(1023);
+    await waitFor(() => expect(fab()).toBeOnTheScreen());
+    expect(headerButton()).toBeNull();
+  });
+});
+
+describe("TodayScreen new reservation navigation (05-07 AC 2)", () => {
+  it.each([
+    ["FAB at 375 px", 375],
+    ["header button at 1280 px", 1280],
+  ])("pressing the %s opens /reservations/new", async (_name, width) => {
+    await setWidth(width);
+    mockDashboard(threeGroups());
+    const { router } = await renderTodayWithNew();
+    await screen.findByTestId("today-shifts");
+    expect(router.getPathname()).toBe("/");
+    await fireEvent.press(screen.getByRole("button", { name: NEW_NAME() }));
+    expect(await screen.findByText("Page new reservation")).toBeOnTheScreen();
+    expect(router.getPathname()).toBe("/reservations/new");
+  });
+});
+
+describe("TodayScreen new reservation entry in every state (05-07 AC 1)", () => {
+  const widths = [
+    ["375 px", 375, "today-new-fab"],
+    ["1280 px", 1280, "today-new-button"],
+  ] as const;
+
+  describe.each(widths)("at %s", (_label, width, testID) => {
+    beforeEach(async () => {
+      await setWidth(width);
+    });
+
+    it("is shown while loading", async () => {
+      server.use(http.get(RESERVATION_URLS.dashboard, () => new Promise(() => undefined)));
+      await renderTodayWithNew();
+      await screen.findByRole("progressbar", { name: t("common:state.loading") });
+      expect(screen.getByTestId(testID)).toBeOnTheScreen();
+      expect(newButtons()).toHaveLength(1);
+    });
+
+    it("is shown when the dashboard fails", async () => {
+      mockDashboard(() => problem(500, "INTERNAL_ERROR"));
+      await renderTodayWithNew();
+      await screen.findByText(t("common:state.error"));
+      expect(screen.getByTestId(testID)).toBeOnTheScreen();
+      expect(newButtons()).toHaveLength(1);
+    });
+
+    it("is shown when there are no shifts", async () => {
+      mockDashboard(dashboardBody({ shifts: [] }));
+      await renderTodayWithNew();
+      await screen.findByText(t("today:empty.noShifts"));
+      expect(screen.getByTestId(testID)).toBeOnTheScreen();
+      expect(newButtons()).toHaveLength(1);
+    });
+
+    it("is shown and works offline", async () => {
+      mockDashboard(threeGroups());
+      const { router } = await renderTodayWithNew();
+      await screen.findByTestId(`today-row-${id(10)}`);
+      await act(async () => onlineManager.setOnline(false));
+      await screen.findByText(t("common:state.offline"));
+      expect(screen.getByTestId(testID)).toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole("button", { name: NEW_NAME() }));
+      await waitFor(() => expect(router.getPathname()).toBe("/reservations/new"));
+    });
+  });
+});
+
+describe("TodayScreen new reservation entry size and clearance (05-07 AC 3, 4)", () => {
+  const dims = (el: { props: { style?: unknown } }) => {
+    const style = StyleSheet.flatten(el.props.style as never) as Record<string, number> | undefined;
+    return {
+      width: style?.width ?? style?.minWidth ?? 0,
+      height: style?.height ?? style?.minHeight ?? 0,
+    };
+  };
+
+  it("the FAB is a button of at least 44 pt (sizes.fab)", async () => {
+    mockDashboard(threeGroups());
+    await renderTodayWithNew();
+    await screen.findByTestId("today-shifts");
+    const button = screen.getByRole("button", { name: NEW_NAME() });
+    expect(dims(button).width).toBeGreaterThanOrEqual(44);
+    expect(dims(button).height).toBeGreaterThanOrEqual(44);
+    expect(dims(button).width).toBeGreaterThanOrEqual(sizes.fab);
+  });
+
+  it("the header button is at least 44 pt high", async () => {
+    await setWidth(1280);
+    mockDashboard(threeGroups());
+    await renderTodayWithNew();
+    await screen.findByTestId("today-shifts");
+    expect(dims(screen.getByRole("button", { name: NEW_NAME() })).height).toBeGreaterThanOrEqual(
+      44,
+    );
+  });
+
+  it("pads the scroll content at the bottom by at least the FAB height", async () => {
+    mockDashboard(threeGroups());
+    await renderTodayWithNew();
+    await screen.findByTestId("today-timeline");
+    const paddings = ancestors(screen.getByTestId("today-timeline")).map((node) => {
+      const style = StyleSheet.flatten(
+        (node.props.contentContainerStyle ?? node.props.style) as never,
+      ) as Record<string, number> | undefined;
+      return style?.paddingBottom ?? style?.padding ?? 0;
+    });
+    expect(Math.max(...paddings)).toBeGreaterThanOrEqual(sizes.fab);
   });
 });

@@ -26,5 +26,6 @@
   "counter": {
     "line": "{{area}} · {{time}} · {{seats}}/{{max}} seats",
     "lineNoTime": "{{area}} · {{seats}}/{{max}} seats"
-  }
+  },
+  "new": "New reservation"
 }

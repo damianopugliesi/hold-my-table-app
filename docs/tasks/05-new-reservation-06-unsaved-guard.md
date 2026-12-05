@@ -2,7 +2,7 @@
 
 - Chapter: 05-new-reservation
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done (reviewer APPROVED, round 1)
 - Design: no design for the guard; spec "Web requirements" (unsaved forms warn before leaving,
   in-app and browser close), review B5 ("form data must not be lost"), section 5 (swipe-down
   dismiss with dirty-form guard)
@@ -59,3 +59,15 @@ guards on the setup forms.
 ## Dependencies
 
 05-05.
+
+## Result (lead)
+
+Tests `bea96f5`, implementation `d7a5e45` (`useBeforeUnload.web.ts` / `.ts`, `NewReservationScreen.tsx`,
+`NewReservationForm.tsx` `onEditedChange`: 4 source files), e2e test defect fixed `a058ec4`
+(Chromium raises `beforeunload` only after user activation: `pressSequentially`), wrapper
+hardening `b968ffd` (review note: a stale `navigate` wrapper only forwards). Reviewer approved
+round 1. Jest 113 suites / 2277 tests, `E2E: 825 passed / 830 total` (5 skipped by design).
+Tab bar and sidebar use `router.navigate`, which pushes, so the screen wraps it while armed:
+accepted as debt, the guard registry consulted by `AppShell` goes to the review fix-ups. Focus
+after "Continua a modificare" returns to the opener (a tab-bar entry when leaving from there):
+accepted (AC2 only requires input and route).

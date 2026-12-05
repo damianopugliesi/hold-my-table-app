@@ -62,6 +62,9 @@ their inputs (`aria-describedby` / `aria-errormessage`) in `DateField`, `PhoneFi
 (task 05-03 review note 2); measure the dark checked-chip contrast of `SlotPicker` (note 4).
 Task 05-07 review note 2: `TodayScreen` adds the bottom inset to the FAB offset and content
 padding although `TabBar` already pads it; check on a phone and remove if doubled.
+Task 05-06 review: replace the `router.navigate` patch in `NewReservationScreen` with a
+navigation guard registry (`register` / `unregister` / `ask`) that `AppShell` consults before
+`router.navigate`; the screen registers instead of patching (hardened meanwhile in `b968ffd`).
 
 ## Shared conventions
 

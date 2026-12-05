@@ -157,6 +157,25 @@ describe("slotsForDay: Europe/Rome daylight saving", () => {
     ]);
   });
 
+  it("a ROLLING slot in the spring-forward gap moves to the next valid wall time", () => {
+    // Sunday 2027-03-28: at 02:00 the clocks jump to 03:00, so 02:30 does not exist.
+    const gap = [rollingShift({ dayOfWeek: 7, start: "02:30", lastSeating: "02:30" })];
+    const result = slots(gap, "2027-03-28");
+    expect(times(result)).toEqual(["03:30"]);
+    expect(result[0].startAt).toMatch(/^2027-03-28T03:30:00(\.000)?\+02:00$/);
+    expect(instants(result)).toEqual(["2027-03-28T01:30:00.000Z"]);
+  });
+
+  it("a gap slot merges with a real 03:30 slot into one slot", () => {
+    const shifts = [
+      rollingShift({ dayOfWeek: 7, start: "02:30", lastSeating: "02:30" }),
+      rollingShift({ dayOfWeek: 7, name: "Notte", start: "03:30", lastSeating: "03:30" }),
+    ];
+    const result = slots(shifts, "2027-03-28");
+    expect(times(result)).toEqual(["03:30"]);
+    expect(result).toHaveLength(1);
+  });
+
   it("uses the restaurant zone, not the device one: same shift, another zone, another instant", () => {
     const shift = [rollingShift({ slotInterval: null })];
     expect(instants(slots(shift, FRIDAY, { timeZone: ROME }))).toEqual([
@@ -188,6 +207,14 @@ describe("slotsForDay: area filter", () => {
     for (const areaKind of ["INDOOR", "OUTDOOR", "COUNTER", null] as const) {
       expect(slots([rollingShift()], FRIDAY, { areaKind })).toHaveLength(6);
     }
+  });
+
+  it("a shift whose area is not among the given areas is not offered with a kind, but is with none", () => {
+    const unknown = [areaShift("bbbbbbbb-0000-4000-8000-0000000000ff")];
+    for (const areaKind of ["INDOOR", "OUTDOOR", "COUNTER"] as const) {
+      expect(slots(unknown, FRIDAY, { areaKind })).toEqual([]);
+    }
+    expect(slots(unknown, FRIDAY, { areaKind: null })).toHaveLength(6);
   });
 
   it("an area-limited shift next to an all-areas one: only the all-areas slots for another kind", () => {

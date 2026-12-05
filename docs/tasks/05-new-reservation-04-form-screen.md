@@ -41,6 +41,10 @@ Not counted: `app/(app)/reservations/new.tsx` (one-line route), tests, `reservat
 `e2e/newReservation.spec.ts`, `e2e/support/mockApi.ts` (`GET /shifts`, `POST /reservations`, as in
 the chapter file), `src/test/routes/phase1Routes.test.tsx` if it still expects the placeholder.
 
+From the task 05-03 review: the form composes the phone as `+` + country code digits + number,
+so a country code typed without `+` (the number pad has no `+` on iOS) is accepted; use
+`new.time.noneMessage` under the empty slot text or remove the key.
+
 ## Endpoints used
 
 `POST /reservations`; `GET /shifts`, `GET /areas`, `GET /tables`, `GET /restaurant` (existing

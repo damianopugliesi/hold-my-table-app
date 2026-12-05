@@ -57,7 +57,9 @@ i18n, 03 writes `reservations.json` `new.*` field keys and the shared `src/compo
 `NewReservationScreen.tsx`, and its tests need the final form).
 07 touches only `TodayScreen.tsx`, `today.json` and `e2e/today.spec.ts`: it can run in parallel
 with any of 01–06 (the `/reservations/new` route already exists as a placeholder).
-A review fix-ups task is added at the end if needed.
+A review fix-ups task is added at the end if needed. Carried to it so far: link field errors to
+their inputs (`aria-describedby` / `aria-errormessage`) in `DateField`, `PhoneField` and the form
+(task 05-03 review note 2); measure the dark checked-chip contrast of `SlotPicker` (note 4).
 
 ## Shared conventions
 

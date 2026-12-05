@@ -1,6 +1,20 @@
 {
   "new": {
     "title": "Nuova prenotazione",
+    "date": {
+      "label": "Data"
+    },
+    "time": {
+      "label": "Orario",
+      "none": "Nessun turno in questo giorno",
+      "noneMessage": "Scegli un'altra data o cambia area."
+    },
+    "guest": {
+      "phone": "Telefono",
+      "countryCode": "Prefisso",
+      "phonePlaceholder": "333 123 4567",
+      "phoneHint": "Prefisso internazionale e poi il numero: spazi e trattini sono ammessi."
+    },
     "validation": {
       "dateRequired": "Scegli una data.",
       "timeRequired": "Scegli un orario.",

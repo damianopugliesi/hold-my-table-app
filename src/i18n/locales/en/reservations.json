@@ -1,6 +1,20 @@
 {
   "new": {
     "title": "New reservation",
+    "date": {
+      "label": "Date"
+    },
+    "time": {
+      "label": "Time",
+      "none": "No shift on this day",
+      "noneMessage": "Choose another date or change the area."
+    },
+    "guest": {
+      "phone": "Phone",
+      "countryCode": "Country code",
+      "phonePlaceholder": "333 123 4567",
+      "phoneHint": "Country code, then the number: spaces and dashes are allowed."
+    },
     "validation": {
       "dateRequired": "Choose a date.",
       "timeRequired": "Choose a time.",

@@ -252,6 +252,21 @@ found, generic with `traceId`). `canMarkNoShow(item, now)` offers "No-show" only
 `LATE_AFTER_MIN` (15 min, the backend grace period, E8-5); `ReservationActions` shows the action
 alert and offline banner also when no actions are left (task 04-12).
 
+### New reservation (chapter 05)
+
+Pure rules in `src/features/reservations/`. `slots.ts`: `slotsForDay` gives the `Slot`s
+(`time`, `startAt`, `shiftId`, `shiftName`) of a service date from the active shifts of that
+ISO weekday that fit the chosen area kind: ROLLING from `start` to `lastSeating` every
+`slotInterval`, FIXED from `seatings`, times before `start` of a midnight-crossing shift on the
+next calendar day. Wall-clock times become instants with `TZDate` in the restaurant zone (so the
+offset follows the day, DST included, whatever the device zone); sorted, merged by instant, and
+for today the slots before `now` are dropped. `todayInZone` gives the restaurant-local date.
+`newReservationSchema.ts`: the flat zod form schema (messages are `new.validation.*` keys;
+`time` holds the chosen slot's `startAt`), `toCreateRequest(values, { force })` building the
+`ManagerCreateReservationRequest` (E.164 phone, `null` for empty text, no `startAt` and
+`walkIn: true` for a walk-in, `tableIds` only with a chosen table) and `tableFits` (capacity,
+never forced).
+
 ### Reservation detail URL
 
 The manager API has no `GET /reservations/{id}`. The detail route uses the reservation

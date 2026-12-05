@@ -71,6 +71,12 @@
     },
     "cancel": "Cancel",
     "back": "Back",
+    "unsaved": {
+      "title": "Unsaved changes",
+      "message": "You have entered data that has not been saved. If you leave, it will be lost.",
+      "stay": "Keep editing",
+      "leave": "Leave without saving"
+    },
     "capacity": {
       "counterTooBig": "The counter seats at most {{max}} guests."
     },

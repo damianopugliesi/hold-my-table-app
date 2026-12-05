@@ -71,6 +71,12 @@
     },
     "cancel": "Annulla",
     "back": "Indietro",
+    "unsaved": {
+      "title": "Modifiche non salvate",
+      "message": "Hai inserito dei dati che non sono stati salvati. Se esci, andranno persi.",
+      "stay": "Continua a modificare",
+      "leave": "Esci senza salvare"
+    },
     "capacity": {
       "counterTooBig": "Il bancone accoglie al massimo {{max}} persone."
     },

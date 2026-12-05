@@ -45,6 +45,8 @@ type Props = {
   onSaved: (item: ReservationItem) => void;
   /** `true` while a value differs from its default. */
   onDirtyChange?: (dirty: boolean) => void;
+  /** Like `onDirtyChange`, but the walk-in / booking switch alone does not count (unsaved guard). */
+  onEditedChange?: (edited: boolean) => void;
   /** Dialog layout: the footer gets an "Annulla" button next to the submit. */
   onCancel?: () => void;
 };
@@ -113,6 +115,7 @@ export function NewReservationForm({
   defaultLocale,
   onSaved,
   onDirtyChange,
+  onEditedChange,
   onCancel,
 }: Props) {
   const { t } = useTranslation("reservations", { i18n });
@@ -167,7 +170,8 @@ export function NewReservationForm({
   const [failureId, setFailureId] = useState(0);
   const [status, setStatus] = useState("");
   const [pending, setPending] = useState(false);
-  const { errors, isDirty, isSubmitted } = formState;
+  const { errors, isDirty, dirtyFields, isSubmitted } = formState;
+  const isEdited = Object.keys(dirtyFields).some((name) => name !== "mode");
 
   const walkIn = values.mode === "walkIn";
   const areaKind: Kind | null = values.preferredArea === "" ? null : values.preferredArea;
@@ -198,6 +202,10 @@ export function NewReservationForm({
   useEffect(() => {
     onDirtyChange?.(isDirty);
   }, [isDirty, onDirtyChange]);
+
+  useEffect(() => {
+    onEditedChange?.(isEdited);
+  }, [isEdited, onEditedChange]);
 
   const set = <K extends FieldName>(name: K, value: NewReservationValues[K]) => {
     // react-hook-form cannot resolve the path type of a generic key.

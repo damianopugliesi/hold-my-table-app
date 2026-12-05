@@ -1,10 +1,11 @@
-import { useRouter } from "expo-router";
-import { useCallback, useRef } from "react";
+import { router as appRouter, usePreventRemove, useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import type { ViewStyle } from "react-native";
 
 import { ErrorState } from "@/components/ErrorState";
+import { FormSheet } from "@/components/FormSheet";
 import { Icon } from "@/components/Icon";
 import { LoadingState } from "@/components/LoadingState";
 import { OfflineBanner } from "@/components/OfflineBanner";
@@ -18,6 +19,7 @@ import { useBreakpoint, useTheme } from "@/theme";
 
 import type { ReservationItem } from "./api";
 import { NewReservationForm } from "./NewReservationForm";
+import { useBeforeUnload } from "./useBeforeUnload";
 import { useIsOnline } from "./useIsOnline";
 
 /**
@@ -25,6 +27,10 @@ import { useIsOnline } from "./useIsOnline";
  * transparent `Modal` from 1024 px (`useModalDialog`: one named dialog on the web, Esc, focus in
  * and back to the opener, like the reservation detail). The route is a `transparentModal` stack
  * screen, so Oggi stays mounted behind it. Loads the lookups the form needs, then shows it.
+ *
+ * Unsaved guard: while the form is dirty `usePreventRemove` blocks every way out (back, Annulla,
+ * Esc, scrim, close, browser back, tab or sidebar entry) and opens a `FormSheet`; "Esci senza
+ * salvare" dispatches the blocked action. `useBeforeUnload` asks the browser before a tab close.
  */
 export function NewReservationScreen() {
   const { t } = useTranslation("reservations", { i18n });
@@ -40,7 +46,52 @@ export function NewReservationScreen() {
   const tables = useTables();
   const restaurant = useRestaurant();
 
+  const [dirty, setDirty] = useState(false);
+  // Replays the blocked action (lifting the prevention first); null while the guard is closed.
+  const [replay, setReplay] = useState<(() => void) | null>(null);
+  // Set when the user leaves or the form is saved: lifts the prevention in the same render.
+  const [released, setReleased] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const saved = useRef(false);
   const closed = useRef(false);
+
+  const armed = dirty && !released;
+  useBeforeUnload(armed);
+  usePreventRemove(armed, ({ repeat }) => {
+    // A saved form replaces itself with the detail: never ask then.
+    if (saved.current) {
+      repeat();
+      return;
+    }
+    closed.current = false;
+    setReplay(() => repeat);
+  });
+
+  // `router.navigate` (tab bar, sidebar) pushes instead of removing the form route, so
+  // `usePreventRemove` never sees it: while the guard is armed the imperative `navigate` is
+  // intercepted and replayed when the user leaves.
+  useEffect(() => {
+    if (!armed) return;
+    const original = appRouter.navigate;
+    const guarded: typeof original = (...args) => {
+      closed.current = false;
+      setReplay(() => () => {
+        // The route stays mounted under a pushed tab: close it first, then go where it was heading.
+        if (appRouter.canGoBack()) appRouter.back();
+        else appRouter.replace("/");
+        original.apply(appRouter, args);
+      });
+    };
+    appRouter.navigate = guarded;
+    return () => {
+      if (appRouter.navigate === guarded) appRouter.navigate = original;
+    };
+  }, [armed]);
+  // The prevention is lifted by the render that set `released`: only then the action is replayed.
+  useEffect(() => {
+    if (leaving && replay !== null) replay();
+  }, [leaving, replay]);
+
   const close = useCallback(() => {
     if (closed.current) return;
     closed.current = true;
@@ -51,6 +102,8 @@ export function NewReservationScreen() {
   const onSaved = useCallback(
     (item: ReservationItem) => {
       closed.current = true;
+      saved.current = true;
+      setReleased(true);
       router.replace({ pathname: "/reservations/[code]", params: { code: item.code } });
     },
     [router],
@@ -110,6 +163,61 @@ export function NewReservationScreen() {
     },
   });
 
+  const guardStyles = StyleSheet.create({
+    content: { gap: spacing.gutterMd },
+    message: { ...typography.bodyMd, color: colors.onSurface },
+    actions: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.gutterSm },
+    stay: {
+      minHeight: sizes.buttonPrimaryHeight,
+      paddingHorizontal: spacing.gutterMd,
+      borderRadius: radii.default,
+      borderWidth: 1,
+      borderColor: colors.outline,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    stayText: { ...typography.labelLg, color: colors.onSurface },
+    leave: {
+      minHeight: sizes.buttonPrimaryHeight,
+      paddingHorizontal: spacing.gutterMd,
+      borderRadius: radii.default,
+      backgroundColor: colors.error,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    leaveText: { ...typography.labelLg, color: colors.onError },
+  });
+  // The buttons sit in the content, not in `actions`: the testID wraps what the user answers.
+  const guard =
+    replay === null || leaving ? null : (
+      <FormSheet title={t("new.unsaved.title")} onClose={() => setReplay(null)}>
+        <View testID="new-reservation-unsaved" style={guardStyles.content}>
+          <Text style={guardStyles.message}>{t("new.unsaved.message")}</Text>
+          <View style={guardStyles.actions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("new.unsaved.stay")}
+              onPress={() => setReplay(null)}
+              style={guardStyles.stay}
+            >
+              <Text style={guardStyles.stayText}>{t("new.unsaved.stay")}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("new.unsaved.leave")}
+              onPress={() => {
+                setReleased(true);
+                setLeaving(true);
+              }}
+              style={guardStyles.leave}
+            >
+              <Text style={guardStyles.leaveText}>{t("new.unsaved.leave")}</Text>
+            </Pressable>
+          </View>
+        </View>
+      </FormSheet>
+    );
+
   const lookups = [shifts, areas, tables, restaurant];
   const failed = lookups.find((query) => query.isError);
   const ready =
@@ -144,6 +252,7 @@ export function NewReservationScreen() {
         timezone={restaurant.data.timezone}
         defaultLocale={restaurant.data.defaultLocale}
         onSaved={onSaved}
+        onEditedChange={setDirty}
         onCancel={wide ? close : undefined}
       />
     );
@@ -171,45 +280,49 @@ export function NewReservationScreen() {
         </View>
         {banner}
         {body}
+        {guard}
       </View>
     );
   }
 
   return (
-    <Modal
-      transparent
-      animationType="none"
-      {...modalProps}
-      supportedOrientations={["portrait", "landscape"]}
-    >
-      <View accessibilityViewIsModal style={styles.root}>
-        <Pressable
-          testID="new-reservation-scrim"
-          accessible={false}
-          onPress={close}
-          style={styles.scrim}
-        />
-        {/* The dialog is aria-modal: the scrim must not be its sibling or it counts as hidden. */}
-        <View pointerEvents="box-none" style={styles.frame}>
-          <View testID="new-reservation-dialog" {...panelProps} style={styles.dialog}>
-            <View style={styles.dialogHeader}>
-              <Text accessibilityRole="header" style={styles.title}>
-                {t("new.title")}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={tc("sheet.close")}
-                onPress={close}
-                style={styles.iconButton}
-              >
-                <Icon name="close" color={colors.onSurface} />
-              </Pressable>
+    <>
+      <Modal
+        transparent
+        animationType="none"
+        {...modalProps}
+        supportedOrientations={["portrait", "landscape"]}
+      >
+        <View accessibilityViewIsModal style={styles.root}>
+          <Pressable
+            testID="new-reservation-scrim"
+            accessible={false}
+            onPress={close}
+            style={styles.scrim}
+          />
+          {/* The dialog is aria-modal: the scrim must not be its sibling or it counts as hidden. */}
+          <View pointerEvents="box-none" style={styles.frame}>
+            <View testID="new-reservation-dialog" {...panelProps} style={styles.dialog}>
+              <View style={styles.dialogHeader}>
+                <Text accessibilityRole="header" style={styles.title}>
+                  {t("new.title")}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={tc("sheet.close")}
+                  onPress={close}
+                  style={styles.iconButton}
+                >
+                  <Icon name="close" color={colors.onSurface} />
+                </Pressable>
+              </View>
+              {banner}
+              {body}
             </View>
-            {banner}
-            {body}
           </View>
         </View>
-      </View>
-    </Modal>
+      </Modal>
+      {guard}
+    </>
   );
 }

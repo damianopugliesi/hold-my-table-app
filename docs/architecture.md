@@ -344,6 +344,26 @@ Library. Closing is `router.back()` when possible, else `router.replace('/')`; a
 `router.replace('/reservations/<code>')`, the detail opening from the cache seeded by the
 mutation. The route is declared `transparentModal`, `animation: "none"` in `app/(app)/_layout.tsx`.
 
+Unsaved guard (task 05-06): `NewReservationForm` also reports `onEditedChange` (dirty fields other
+than the walk-in / booking `mode`, so the switch alone never asks; `onDirtyChange` still counts it).
+While the form is edited `NewReservationScreen` is "armed" and every way out opens a `FormSheet`
+("Continua a modificare" / "Esci senza salvare"; the `new-reservation-unsaved` view wraps its
+buttons, which sit in the sheet content because `FormSheet` has no testID prop). Two paths, because
+`usePreventRemove` only sees a route being *removed*: back arrow, Annulla, Esc, scrim, close button
+and browser back pop the route (`router.back()`), so `usePreventRemove(armed, ...)` catches them.
+`router.navigate` (tab bar and sidebar, `AppShell`) *pushes* a route that is not in the stack, or
+pushes onto an existing one, so nothing is removed and the form would just go out of focus (in a
+`Slot` it is unmounted and the input lost). While armed the screen therefore wraps the imperative
+`router.navigate` and keeps the call; restored when disarmed or unmounted. Both paths store a
+"replay" (`repeat()` of the blocked removal, or the saved `navigate` call, which first closes the form
+route with `back()` / `replace('/')` because in a real stack the route stays mounted under the pushed
+tab): "Continua" drops it,
+"Esci" sets `released` (prevention lifted in that render) and replays it in an effect. A saved
+form sets `released` before `router.replace` to the detail, so that is never blocked. `useBeforeUnload(armed)`
+(`*.web.ts`: one `beforeunload` listener calling `preventDefault`; native: no-op) asks the browser
+before a tab close or reload. Esc with the sheet open closes only the sheet (`useModalDialog`
+topmost). Limit: only `router.navigate` is wrapped; a `Link` or `router.push` to another tab is not.
+
 ### Reservation detail URL
 
 The manager API has no `GET /reservations/{id}`. The detail route uses the reservation

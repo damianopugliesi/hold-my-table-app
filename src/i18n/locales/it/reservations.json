@@ -22,6 +22,7 @@
     },
     "validation": {
       "dateRequired": "Scegli una data.",
+      "datePast": "La data non può essere nel passato.",
       "timeRequired": "Scegli un orario.",
       "nameOrPhoneRequired": "Inserisci almeno il nome o il telefono.",
       "phoneInvalid": "Telefono non valido: usa il prefisso internazionale, ad esempio +39.",

@@ -296,6 +296,36 @@ arrow keys with wrap-around (ADR 008). `features/reservations/PhoneField` holds
 `{ countryCode, number }` in two separately named inputs with one label, one format hint and one
 error for the pair; it passes the text through as typed and the schema normalises it.
 
+Form and screen (task 05-04): `NewReservationForm` (`shifts`, `areas`, `tables`, `timezone`,
+`defaultLocale`, `onSaved`, optional `onDirtyChange`, `onCancel`) is react-hook-form with
+`zodResolver(newReservationSchema)`; the controls are `SegmentedControl` (mode, area, language),
+a party stepper, `DateField` (`min` = today, web) with `SlotPicker` (slots recomputed from the
+date and the area kind; a chosen time no longer offered is cleared; the empty day shows
+`new.time.none` and `new.time.noneMessage` and only the walk-in can be submitted), `PhoneField`
+and text inputs. The phone is composed as `+` + the digits of the country code + the digits of the
+number (spaces and dashes dropped), so a code typed with or without `+` gives the same E.164.
+Checks the schema cannot express run in the submit handler: a date before today (error on the
+date) and, for area COUNTER, the BD-11 workaround (no table chosen sends the first active shared
+table of a COUNTER area by `sortOrder` in `tableIds`; a party above `tableFits` is an error under
+the area and nothing is sent). A synchronous ref guards double submit and stays locked after a
+`201`; submit is disabled while pending, offline, or for a booking on a day without slots. `400`
+field errors go on their fields (server message as is), every other failure shows the generic form
+alert (`new-reservation-form-error`, one `role="alert"`, with the `traceId`); the input survives.
+The polite live region `new-reservation-status` is always mounted (task 05 writes its results).
+`onDirtyChange(isDirty)` is for the unsaved guard (task 06). The form never navigates.
+
+`NewReservationScreen` (no props) loads shifts, areas, tables and restaurant (loading, error with
+Riprova, `OfflineBanner` while the form is not shown; the form has its own banner) and passes the
+restaurant `timezone` / `defaultLocale`. Below 1024 px it is an opaque screen
+(`new-reservation-screen`) with a header (back arrow `new.back`, title). From 1024 px it is a
+centred dialog of `sizes.compactContentMaxWidth` (`new-reservation-dialog`) in a transparent
+`Modal` with `useModalDialog` (one named dialog, Esc, focus in and back to the opener) and the
+scrim `new-reservation-scrim`; the scrim sits beside a non-modal frame that holds the dialog,
+because a sibling of an `aria-modal` panel counts as hidden for assistive tech and Testing
+Library. Closing is `router.back()` when possible, else `router.replace('/')`; a save does
+`router.replace('/reservations/<code>')`, the detail opening from the cache seeded by the
+mutation. The route is declared `transparentModal`, `animation: "none"` in `app/(app)/_layout.tsx`.
+
 ### Reservation detail URL
 
 The manager API has no `GET /reservations/{id}`. The detail route uses the reservation

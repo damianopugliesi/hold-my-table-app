@@ -22,6 +22,7 @@
     },
     "validation": {
       "dateRequired": "Choose a date.",
+      "datePast": "The date cannot be in the past.",
       "timeRequired": "Choose a time.",
       "nameOrPhoneRequired": "Enter at least the name or the phone.",
       "phoneInvalid": "Invalid phone: use the international prefix, for example +39.",

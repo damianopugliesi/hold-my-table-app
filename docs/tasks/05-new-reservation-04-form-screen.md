@@ -45,6 +45,10 @@ From the task 05-03 review: the form composes the phone as `+` + country code di
 so a country code typed without `+` (the number pad has no `+` on iOS) is accepted; use
 `new.time.noneMessage` under the empty slot text or remove the key.
 
+BD-11 workaround (user decision 2026-12-05, chapter file Form rules): area "Bancone" with no
+table chosen sends the counter's id in `tableIds` with `preferredArea: COUNTER`; a party above the
+counter limit shows a field error and sends nothing. Acceptance: one test for each.
+
 ## Endpoints used
 
 `POST /reservations`; `GET /shifts`, `GET /areas`, `GET /tables`, `GET /restaurant` (existing

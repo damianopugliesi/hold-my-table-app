@@ -123,6 +123,11 @@ Mirrors `ManagerCreateReservationRequest`:
   fits when `partySize ≤ (maxPartySize ?? maxSeats)`. Tables that do not fit are shown disabled
   with the reason and can never be sent; `force` never applies to them.
 - `force` is sent only on the retry after a `422` (task 05), never on the first save.
+- Counter workaround for BD-11 (user decision 2026-12-05): with area "Bancone" (`COUNTER`) and
+  no table chosen, the form sends the counter's id in `tableIds` (the first active `shared` table
+  of a `COUNTER` area by `sortOrder`) together with `preferredArea: COUNTER` (checked on the local
+  backend: `201`). A party above the counter's limit (`tableFits` false) is a form error, never
+  sent. Remove the workaround when BD-11 is fixed.
 
 ### Error mapping (`docs/architecture.md`, Error handling)
 

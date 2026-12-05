@@ -216,8 +216,9 @@ serialises). Never paste whole passwords or tokens (truncate: `eyJhbGci…`).
   `preferredArea` gives `201` on "Bancone"; `preferredArea: INDOOR` works.
 - traceId: `537dd237a8c90d13bd030ac7804e857d`, `5d153c9df11a6858a00c12544c9b8691`
 - Reproduced twice: yes (two tenants)
-- Impact on the app: workaround needed (ask the user): with area "Bancone" and no table chosen
-  the new reservation form gets a `409`; the app could send the counter's id in `tableIds`.
+- Impact on the app: workaround applied (user decision 2026-12-05): with area "Bancone" and no
+  table chosen the new reservation form sends the counter's id in `tableIds` (with
+  `preferredArea: COUNTER`, checked: `201`); to remove when fixed.
 - Status: open
 
 ## Closed

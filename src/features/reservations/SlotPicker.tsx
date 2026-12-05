@@ -90,6 +90,12 @@ export function SlotPicker({
 
   const onKeyDown = (index: number) => (event: KeyEvent) => {
     if (disabled) return;
+    if (event.key === " " || event.key === "Enter" || event.key === "Spacebar") {
+      event.preventDefault?.();
+      const slot = slots[index];
+      if (slot !== undefined) onChange(slot);
+      return;
+    }
     const step =
       event.key === "ArrowRight" || event.key === "ArrowDown"
         ? 1

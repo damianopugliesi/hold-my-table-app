@@ -14,7 +14,7 @@
 
 ## Files to create or change
 
-Source (2):
+Source (3):
 - `src/features/reservations/api.ts`: `useCreateReservation()` (`POST /reservations` with the body
   from `toCreateRequest`; throws `ApiProblemError` on a non-2xx; on success writes the item to
   `['reservations','byCode',code]` and invalidates `['dashboard']`, `['reservations']`,
@@ -23,6 +23,11 @@ Source (2):
   `offline` | `validation` (field errors, contract field names) | `slotTaken` | `rule` (`code`
   one of the three `422` codes, plus `minPartySize` / `maxPartySize` / `lastBookableDate` when
   present) | `forbidden` | `notFound` | `generic` (`traceId`).
+
+- `src/features/setup/apiProblem.ts` (forced touch, found by the test-engineer): `ApiProblemError`
+  keeps only `status`, `code`, `traceId`, `errors`, `missingSteps`; it must also expose the rest of
+  the problem body (e.g. a readonly `extras`) so the classifier can read the `422` extras. No
+  change to the existing fields or callers (ADR 009 updated in a sentence).
 
 Not counted: tests.
 

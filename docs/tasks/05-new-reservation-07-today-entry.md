@@ -2,7 +2,7 @@
 
 - Chapter: 05-new-reservation
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done (reviewer APPROVED, round 1)
 - Design: FAB "+" in `stitch_design/oggi_mobile_hold_my_table(_light)`; "Nuova prenotazione"
   header button in `oggi_hold_my_table(_light)`; review M14 (FAB above the tab bar with the
   safe-area offset, list bottom padding = FAB height + 16)
@@ -51,3 +51,11 @@ None (no API call).
 
 None (the route exists as a placeholder). Can run in parallel with any task of the chapter: it
 touches no file of 01–06.
+
+## Result (lead)
+
+Tests `f3c58f9`, implementation `9aee0f2` (`TodayScreen.tsx` only), docs `e9e3da8`, e2e scroll fix
+`f2e0130` (mobile WebKit has no `mouse.wheel`). Reviewer approved round 1. Notes: progress line
+updated by the lead; the bottom safe-area inset is added to the FAB offset and content padding
+while `TabBar` already pads it (possible double gap on notched phones) carried to the review
+fix-ups.

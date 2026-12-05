@@ -60,6 +60,8 @@ with any of 01–06 (the `/reservations/new` route already exists as a placehold
 A review fix-ups task is added at the end if needed. Carried to it so far: link field errors to
 their inputs (`aria-describedby` / `aria-errormessage`) in `DateField`, `PhoneField` and the form
 (task 05-03 review note 2); measure the dark checked-chip contrast of `SlotPicker` (note 4).
+Task 05-07 review note 2: `TodayScreen` adds the bottom inset to the FAB offset and content
+padding although `TabBar` already pads it; check on a phone and remove if doubled.
 
 ## Shared conventions
 

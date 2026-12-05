@@ -13,7 +13,12 @@
       "phone": "Phone",
       "countryCode": "Country code",
       "phonePlaceholder": "333 123 4567",
-      "phoneHint": "Country code, then the number: spaces and dashes are allowed."
+      "phoneHint": "Country code, then the number: spaces and dashes are allowed.",
+      "name": "Guest name",
+      "namePlaceholder": "Jane Smith",
+      "email": "E-mail",
+      "emailPlaceholder": "name@example.com",
+      "language": "Guest language"
     },
     "validation": {
       "dateRequired": "Choose a date.",
@@ -26,6 +31,47 @@
       "guestNotesTooLong": "The note can have at most 1000 characters.",
       "internalNotesTooLong": "The internal note can have at most 2000 characters.",
       "partySizeInvalid": "The party must be between 1 and 100."
+    },
+    "mode": {
+      "label": "Type",
+      "booking": "Booking",
+      "walkIn": "Walk-in"
+    },
+    "party": {
+      "label": "Guests",
+      "decrease": "Fewer guests",
+      "increase": "More guests",
+      "value_one": "{{count}} guest",
+      "value_other": "{{count}} guests"
+    },
+    "walkInNow": {
+      "title": "Now",
+      "body": "Immediate seating in the dining room"
+    },
+    "area": {
+      "label": "Area",
+      "any": "Any",
+      "INDOOR": "Indoor",
+      "OUTDOOR": "Outdoor",
+      "COUNTER": "Counter"
+    },
+    "language": {
+      "it": "Italiano",
+      "en": "English"
+    },
+    "notes": {
+      "guest": "Guest note",
+      "internal": "Internal note",
+      "placeholder": "Allergies, special requests"
+    },
+    "submit": {
+      "booking": "Confirm booking",
+      "walkIn": "Register walk-in"
+    },
+    "cancel": "Cancel",
+    "back": "Back",
+    "capacity": {
+      "counterTooBig": "The counter seats at most {{max}} guests."
     }
   },
   "detail": {

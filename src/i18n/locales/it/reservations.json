@@ -13,7 +13,12 @@
       "phone": "Telefono",
       "countryCode": "Prefisso",
       "phonePlaceholder": "333 123 4567",
-      "phoneHint": "Prefisso internazionale e poi il numero: spazi e trattini sono ammessi."
+      "phoneHint": "Prefisso internazionale e poi il numero: spazi e trattini sono ammessi.",
+      "name": "Nome ospite",
+      "namePlaceholder": "Mario Rossi",
+      "email": "E-mail",
+      "emailPlaceholder": "nome@esempio.it",
+      "language": "Lingua ospite"
     },
     "validation": {
       "dateRequired": "Scegli una data.",
@@ -26,6 +31,47 @@
       "guestNotesTooLong": "La nota può avere al massimo 1000 caratteri.",
       "internalNotesTooLong": "La nota interna può avere al massimo 2000 caratteri.",
       "partySizeInvalid": "Le persone devono essere da 1 a 100."
+    },
+    "mode": {
+      "label": "Tipo",
+      "booking": "Prenotazione",
+      "walkIn": "Walk-in"
+    },
+    "party": {
+      "label": "Persone",
+      "decrease": "Meno persone",
+      "increase": "Più persone",
+      "value_one": "{{count}} persona",
+      "value_other": "{{count}} persone"
+    },
+    "walkInNow": {
+      "title": "Adesso",
+      "body": "Ingresso immediato in sala"
+    },
+    "area": {
+      "label": "Area",
+      "any": "Qualsiasi",
+      "INDOOR": "Sala",
+      "OUTDOOR": "Esterno",
+      "COUNTER": "Bancone"
+    },
+    "language": {
+      "it": "Italiano",
+      "en": "English"
+    },
+    "notes": {
+      "guest": "Nota ospite",
+      "internal": "Nota interna",
+      "placeholder": "Allergie, richieste particolari"
+    },
+    "submit": {
+      "booking": "Conferma prenotazione",
+      "walkIn": "Registra walk-in"
+    },
+    "cancel": "Annulla",
+    "back": "Indietro",
+    "capacity": {
+      "counterTooBig": "Il bancone accoglie al massimo {{max}} persone."
     }
   },
   "detail": {

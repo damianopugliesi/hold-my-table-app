@@ -31,6 +31,7 @@ import { Platform } from "react-native";
 import { i18n } from "@/i18n";
 import { settle } from "@/test/act";
 import { spyOnFocus } from "@/test/focusSpy";
+import { nameContaining } from "@/test/names";
 import { problem } from "@/test/problem";
 import { pageStub, renderRoutesWithSession } from "@/test/renderRoutes";
 import {
@@ -310,6 +311,114 @@ describe("NewReservationScreen below 1024 px (AC 8)", () => {
   });
 });
 
+// ---------------------------------------------------------------------------------------------
+describe("NewReservationScreen create failures (task 05-05)", () => {
+  const tableOption = (label: string) =>
+    within(screen.getByTestId("new-reservation-table")).getByRole("radio", {
+      name: nameContaining(label),
+    });
+  const forceName = () => t("reservations:new.force");
+
+  it("422 then Forza le regole: one forced request equal to the first, then the detail opens", async () => {
+    const bodies = mockCreateReservation((body, n) =>
+      n === 1
+        ? problem(422, "PARTY_SIZE_NOT_ALLOWED", { minPartySize: 1, maxPartySize: 8 })
+        : createdItem(body, { code: "F0RC3D" }),
+    );
+    const view = await openFromOggi();
+    await fillBookingForToday();
+    await fireEvent.press(submit());
+    await screen.findByTestId("new-reservation-form-error");
+    expect(view.router.getPathname()).toBe("/reservations/new");
+
+    await fireEvent.press(screen.getByRole("button", { name: forceName() }));
+    const detail = await screen.findByTestId("reservation-detail");
+    expect(detail).toHaveTextContent("F0RC3D", { exact: false });
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1]).toEqual({ ...bodies[0], force: true });
+    expect(view.router.getPathname()).toBe("/reservations/F0RC3D");
+  });
+
+  it("404 with a chosen table refetches /tables, clears the choice and drops the vanished table", async () => {
+    const api = mockSetupApi({
+      shifts: SHIFTS,
+      areas: [areaFixture, counterAreaFixture],
+      tables: [tableFixture, counterTableFixture],
+    });
+    mockCreateReservation(() => problem(404, "NOT_FOUND"));
+    await openFromOggi();
+    await fillBookingForToday();
+    await fireEvent.press(tableOption("T1"));
+    expect(tableOption("T1")).toBeChecked();
+    const before = api.requestsTo("GET", "/tables").length;
+
+    // Someone deletes the table while the form is open.
+    api.state.tables.splice(
+      api.state.tables.findIndex((table) => table.id === tableFixture.id),
+      1,
+    );
+    await fireEvent.press(submit());
+
+    const alert = await screen.findByTestId("new-reservation-form-error");
+    expect(alert).toHaveTextContent(t("reservations:new.errors.NOT_FOUND"), { exact: false });
+    await waitFor(() => expect(api.requestsTo("GET", "/tables").length).toBeGreaterThan(before));
+    await waitFor(() =>
+      expect(
+        within(screen.getByTestId("new-reservation-table")).queryByRole("radio", {
+          name: nameContaining("T1"),
+        }),
+      ).toBeNull(),
+    );
+    expect(
+      within(screen.getByTestId("new-reservation-table")).getByRole("radio", {
+        name: t("reservations:new.table.any"),
+      }),
+    ).toBeChecked();
+    expect(screen.queryByRole("button", { name: forceName() })).toBeNull();
+  });
+
+  it("403 shows the common message and refetches /me", async () => {
+    mockCreateReservation(() => problem(403, "FORBIDDEN"));
+    const view = await openFromOggi();
+    await fillBookingForToday();
+    const before = view.meCalls.n;
+    await fireEvent.press(submit());
+
+    const alert = await screen.findByTestId("new-reservation-form-error");
+    expect(alert).toHaveTextContent(t("common:errors.FORBIDDEN"), { exact: false });
+    await waitFor(() => expect(view.meCalls.n).toBeGreaterThan(before));
+    expect(screen.queryByRole("button", { name: forceName() })).toBeNull();
+  });
+
+  it("500 shows the generic message with the trace id and stays on the form", async () => {
+    mockCreateReservation(() => problem(500, "INTERNAL_ERROR", { traceId: "trace-screen-500" }));
+    const view = await openFromOggi();
+    await fillBookingForToday();
+    await fireEvent.press(submit());
+    const alert = await screen.findByTestId("new-reservation-form-error");
+    expect(alert).toHaveTextContent(t("common:errors.generic"), { exact: false });
+    expect(alert).toHaveTextContent("trace-screen-500", { exact: false });
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(view.router.getPathname()).toBe("/reservations/new");
+  });
+
+  it("409 keeps the form open without force and a network error shows the offline banner", async () => {
+    mockCreateReservation((_body, n) => (n === 1 ? problem(409, "SLOT_TAKEN") : Response.error()));
+    await openFromOggi();
+    await fillBookingForToday();
+    await fireEvent.press(submit());
+    const alert = await screen.findByTestId("new-reservation-form-error");
+    expect(alert).toHaveTextContent(t("reservations:new.errors.SLOT_TAKEN"), { exact: false });
+    expect(screen.queryByRole("button", { name: forceName() })).toBeNull();
+
+    await fireEvent.press(submit());
+    expect(await screen.findByText(t("common:state.offline"))).toBeOnTheScreen();
+    expect(screen.queryByTestId("new-reservation-form-error")).toBeNull();
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(screen.getByTestId("new-reservation-form")).toBeOnTheScreen();
+  });
+});
+
 describe("NewReservationScreen from 1024 px on the web (AC 8)", () => {
   let doc: EventTarget & { activeElement: { focus: jest.Mock } | null };
 
@@ -430,3 +539,7 @@ describe("NewReservationScreen from 1024 px on the web (AC 8)", () => {
     await settle();
   });
 });
+
+// ---------------------------------------------------------------------------------------------
+// Task 05-05 (AC 1, 5): what the failures do to the data the screen owns. The form only receives
+// `tables` as a prop, so refetching `['tables']` and `['me']` is seen here, on the network.

@@ -102,8 +102,9 @@
  *    from the body (`MANAGER`; `CONFIRMED`, `SEATED` for a walk-in; code `N3W001`, `N3W002`, ...;
  *    a walk-in starts now; 90 minutes long; the chosen table, else `MOCK_TABLE`), added to the first
  *    `dashboard` shift and to the `GET /reservations?q=` search, so Oggi and the detail agree. Every
- *    body is recorded in `reservationCreateBodies`. Needs a Bearer token. Errors (`409` / `422`)
- *    are task 05.
+ *    body is recorded in `reservationCreateBodies`. Needs a Bearer token. The option
+ *    `createRefusals` answers the n-th request with a `409` / `422` problem (task 05-05, see
+ *    `MockCreateRefusal`); a `422` is skipped when the body has `force: true`.
  *  - Any other request to the API origin is answered 501 and recorded in `unhandled`
  *    ("METHOD url"). The fixture in ./fixtures.ts fails the test if `unhandled` or
  *    `violations` is not empty, so an endpoint the app starts calling is never silently
@@ -239,7 +240,24 @@ export function mockReservation(overrides: Partial<MockReservation> = {}): MockR
   };
 }
 
+/**
+ * One answer of `POST /reservations` that refuses the request (task 05-05); `null` accepts it.
+ * Backend rules (E8-7): a `422` is a business rule that `force: true` lifts, so it is applied only
+ * when the body has no `force: true`; a `409` is the physical constraint and always applies.
+ */
+export type MockCreateRefusal = {
+  status: 409 | 422;
+  code: string;
+  /** Problem body extras, e.g. `{ minPartySize: 1, maxPartySize: 8 }`. */
+  extras?: Record<string, unknown>;
+} | null;
+
 export type MockApiOptions = {
+  /**
+   * `POST /reservations`: the n-th request is answered with the n-th entry (see `MockCreateRefusal`);
+   * requests past the end are created (201). Every body is recorded either way.
+   */
+  createRefusals?: MockCreateRefusal[];
   /** `POST /shifts`: days of the week (1 = Monday) answered `409 SHIFT_OVERLAP`. */
   shiftOverlapDays?: number[];
   /** `GET /dashboard/today`: groups to serve (default: one empty shift) and the time zone. */
@@ -338,7 +356,7 @@ const CORS_HEADERS: Record<string, string> = {
   vary: "Origin",
 };
 
-function problem(status: number, code: string) {
+function problem(status: number, code: string, extras: Record<string, unknown> = {}) {
   return {
     status,
     headers: { ...CORS_HEADERS, "content-type": "application/problem+json" },
@@ -348,6 +366,7 @@ function problem(status: number, code: string) {
       status,
       code,
       traceId: `mock-${code.toLowerCase()}`,
+      ...extras,
     }),
   };
 }
@@ -402,6 +421,7 @@ export async function installMockApi(
   const reservationSearchQueries: string[] = [];
   const reservationActionCalls: MockActionCall[] = [];
   const reservationCreateBodies: Record<string, unknown>[] = [];
+  const createRefusals = [...(options.createRefusals ?? [])];
   // Reservations created with POST /reservations: the first dashboard shift and the search serve them.
   const created: MockReservation[] = [];
   // Items changed by an action, by id: the dashboard and the search serve these over the options.
@@ -781,6 +801,12 @@ export async function installMockApi(
         internalNotes?: string | null;
       };
       reservationCreateBodies.push(sent as unknown as Record<string, unknown>);
+      const refusal = createRefusals.shift() ?? null;
+      const forced = (sent as { force?: boolean }).force === true;
+      if (refusal !== null && !(refusal.status === 422 && forced)) {
+        await route.fulfill(problem(refusal.status, refusal.code, refusal.extras));
+        return;
+      }
       const startAt = sent.startAt ?? new Date().toISOString();
       const chosen = (options.floor?.tables ?? []).find((table) => table.id === sent.tableIds?.[0]);
       const item: MockReservation = {

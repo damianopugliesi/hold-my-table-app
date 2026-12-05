@@ -73,7 +73,19 @@
     "back": "Back",
     "capacity": {
       "counterTooBig": "The counter seats at most {{max}} guests."
-    }
+    },
+    "table": {
+      "any": "Assign automatically",
+      "tooSmall": "Too small: at most {{max}} guests"
+    },
+    "errors": {
+      "SLOT_TAKEN": "No seat is free at that time. Try another time, area or table.",
+      "SLOT_NOT_BOOKABLE": "This time cannot be booked under the restaurant's rules.",
+      "PARTY_SIZE_NOT_ALLOWED": "The party must be {{min}} to {{max}} guests.",
+      "OUTSIDE_BOOKING_WINDOW": "The date is beyond the bookable period: the last day is {{date}}.",
+      "NOT_FOUND": "The chosen table no longer exists. Choose another."
+    },
+    "force": "Override the rules"
   },
   "detail": {
     "title": "Reservation details",

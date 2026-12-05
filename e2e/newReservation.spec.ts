@@ -4,6 +4,11 @@
  * option, `POST /reservations` recorded in `reservationCreateBodies`, the dashboard and the
  * `GET /reservations?q=` search serve what was created, so Oggi and the detail agree).
  *
+ * Task 05-05 adds the create failures (`createRefusals` option of the mock, answered one request at a
+ * time; a `422` is skipped when the body has `force: true`, as the backend does, E8-7): a `422`
+ * offers "Forza le regole", whose one forced retry ends on the detail; a `409` never offers it; at
+ * 1280 x 520 the alert of a failed save is brought into view inside the scrolling dialog.
+ *
  * What the spec proves (chapter 05 Shared conventions, task AC 1-3, 8):
  *  - a booking for today and a walk-in are saved from the form, the detail of the returned code
  *    opens from the cache (no `GET /reservations?q=`), and after closing it the row is in the Oggi
@@ -215,5 +220,125 @@ test.describe("screen at 375 px", () => {
     await chips.first().focus();
     await page.keyboard.press("ArrowRight");
     await expect(chips.nth(1)).toHaveAttribute("aria-checked", "true");
+  });
+});
+
+async function fillBooking(page: Page) {
+  await lastSlot(page).click();
+  await nameField(page).fill("Anna Verdi");
+  await phoneField(page).fill("333 123 4567");
+}
+
+const failure = (page: Page) => page.getByTestId("new-reservation-form-error");
+const forceButton = (page: Page) => page.getByRole("button", { name: n.force });
+
+test.describe("422: Forza le regole (task 05-05)", () => {
+  test.use({
+    createRefusals: [
+      [
+        {
+          status: 422,
+          code: "PARTY_SIZE_NOT_ALLOWED",
+          extras: { minPartySize: 1, maxPartySize: 8 },
+        },
+      ],
+      { scope: "test" },
+    ],
+  });
+
+  for (const width of [375, 1280]) {
+    test(`the alert names the range, one forced retry creates it (${width} px)`, async ({
+      page,
+      api,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await openFromOggi(page);
+      await fillBooking(page);
+      await submit(page).click();
+
+      await expect(failure(page)).toBeVisible();
+      await expect(failure(page)).toContainText(
+        n.errors.PARTY_SIZE_NOT_ALLOWED.replace("{{min}}", "1").replace("{{max}}", "8"),
+      );
+      await expect(page.getByRole("alert")).toHaveCount(1);
+      await expect(forceButton(page)).toBeVisible();
+      expect((await forceButton(page).boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+      expect(api.reservationCreateBodies).toHaveLength(1);
+      expect(api.reservationCreateBodies[0].force).not.toBe(true);
+      await expect(nameField(page)).toHaveValue("Anna Verdi");
+
+      await forceButton(page).click();
+      const detail = page.getByTestId("reservation-detail");
+      await expect(detail).toBeVisible();
+      await expect(detail).toContainText("Anna Verdi");
+      expect(api.reservationCreateBodies).toHaveLength(2);
+      expect(api.reservationCreateBodies[1]).toEqual({
+        ...api.reservationCreateBodies[0],
+        force: true,
+      });
+    });
+  }
+
+  test("editing a field hides the force button; the next save is not forced", async ({
+    page,
+    api,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await openFromOggi(page);
+    await fillBooking(page);
+    await submit(page).click();
+    await expect(forceButton(page)).toBeVisible();
+
+    await nameField(page).fill("Anna Rossi");
+    await expect(forceButton(page)).toHaveCount(0);
+    await expect(failure(page)).toHaveCount(0);
+    await submit(page).click();
+    await expect(page.getByTestId("reservation-detail")).toBeVisible();
+    expect(api.reservationCreateBodies).toHaveLength(2);
+    expect(api.reservationCreateBodies[1].force).not.toBe(true);
+  });
+});
+
+test.describe("409: no free seat (task 05-05)", () => {
+  test.use({
+    createRefusals: [[{ status: 409, code: "SLOT_TAKEN" }], { scope: "test" }],
+  });
+
+  for (const width of [375, 1280]) {
+    test(`the alert explains it, there is no force button, the input is kept (${width} px)`, async ({
+      page,
+      api,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await openFromOggi(page);
+      await fillBooking(page);
+      await submit(page).click();
+
+      await expect(failure(page)).toContainText(n.errors.SLOT_TAKEN);
+      await expect(page.getByRole("alert")).toHaveCount(1);
+      await expect(forceButton(page)).toHaveCount(0);
+      await expect(nameField(page)).toHaveValue("Anna Verdi");
+      await expect(lastSlot(page)).toHaveAttribute("aria-checked", "true");
+      expect(api.reservationCreateBodies).toHaveLength(1);
+    });
+  }
+});
+
+test.describe("the alert is brought into view in the dialog (task 05-05)", () => {
+  test.use({
+    viewport: { width: 1280, height: 520 },
+    createRefusals: [[{ status: 409, code: "SLOT_TAKEN" }], { scope: "test" }],
+  });
+
+  test("after a failed save the alert is fully inside the viewport, not hidden under the fold", async ({
+    page,
+  }) => {
+    await openFromOggi(page);
+    // Fill from the top of the form so the alert (below the notes) starts out of view.
+    await fillBooking(page);
+    await page.getByRole("dialog").getByTestId("new-reservation-mode").scrollIntoViewIfNeeded();
+    await submit(page).click();
+    await expect(failure(page)).toBeVisible();
+    await expect(failure(page)).toBeInViewport({ ratio: 1 });
   });
 });

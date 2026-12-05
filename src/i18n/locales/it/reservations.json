@@ -73,7 +73,19 @@
     "back": "Indietro",
     "capacity": {
       "counterTooBig": "Il bancone accoglie al massimo {{max}} persone."
-    }
+    },
+    "table": {
+      "any": "Assegna automaticamente",
+      "tooSmall": "Troppo piccolo: massimo {{max}} persone"
+    },
+    "errors": {
+      "SLOT_TAKEN": "Nessun posto libero a quell'ora. Prova un altro orario, un'altra area o un altro tavolo.",
+      "SLOT_NOT_BOOKABLE": "Questo orario non è prenotabile secondo le regole del ristorante.",
+      "PARTY_SIZE_NOT_ALLOWED": "Il gruppo deve essere da {{min}} a {{max}} persone.",
+      "OUTSIDE_BOOKING_WINDOW": "La data è oltre il periodo prenotabile: l'ultimo giorno è {{date}}.",
+      "NOT_FOUND": "Il tavolo scelto non esiste più. Scegline un altro."
+    },
+    "force": "Forza le regole"
   },
   "detail": {
     "title": "Dettaglio prenotazione",

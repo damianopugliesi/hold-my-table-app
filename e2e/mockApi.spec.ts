@@ -501,6 +501,49 @@ test.describe("default shifts and POST /reservations (task 05-04)", () => {
     expect(api.reservationCreateBodies).toEqual([booking]);
   });
 
+  test("createRefusals: a 422 refuses the first request with its extras, force lifts it", async ({
+    page,
+    context,
+  }) => {
+    const api = await installMockApi(context, {
+      signedIn: false,
+      createRefusals: [
+        {
+          status: 422,
+          code: "PARTY_SIZE_NOT_ALLOWED",
+          extras: { minPartySize: 1, maxPartySize: 8 },
+        },
+      ],
+    });
+    await page.goto("/");
+    const refused = await send(page, "POST", "/reservations", booking);
+    expect(refused.status).toBe(422);
+    expect(refused.body).toMatchObject({
+      code: "PARTY_SIZE_NOT_ALLOWED",
+      minPartySize: 1,
+      maxPartySize: 8,
+    });
+    const forced = await send(page, "POST", "/reservations", { ...booking, force: true });
+    expect(forced.status).toBe(201);
+    expect(api.reservationCreateBodies).toEqual([booking, { ...booking, force: true }]);
+  });
+
+  test("createRefusals: a 409 applies even to a forced request; null accepts; the end creates", async ({
+    page,
+    context,
+  }) => {
+    await installMockApi(context, {
+      signedIn: false,
+      createRefusals: [{ status: 409, code: "SLOT_TAKEN" }, null],
+    });
+    await page.goto("/");
+    expect((await send(page, "POST", "/reservations", { ...booking, force: true })).status).toBe(
+      409,
+    );
+    expect((await send(page, "POST", "/reservations", booking)).status).toBe(201);
+    expect((await send(page, "POST", "/reservations", booking)).status).toBe(201);
+  });
+
   test("a walk-in is SEATED and starts now", async ({ page, context }) => {
     await installMockApi(context, { signedIn: false });
     await page.goto("/");

@@ -459,7 +459,10 @@ test.describe("unsaved guard in the browser (task 05-06)", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     const dialogs = recordDialogs(page);
     await openFromOggi(page);
-    await nameField(page).fill("Anna Verdi");
+    // Chromium raises beforeunload only after a user activation, which `fill` does not give.
+    await nameField(page).click();
+    await nameField(page).pressSequentially("Anna Verdi");
+    await expect(nameField(page)).toHaveValue("Anna Verdi");
     await page.reload();
     expect(dialogs).toEqual(["beforeunload"]);
   });

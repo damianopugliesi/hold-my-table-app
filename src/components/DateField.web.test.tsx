@@ -10,7 +10,7 @@
  * The label is associated with the input (`aria-label`, `aria-labelledby` or `htmlFor`).
  */
 import { fireEvent, screen } from "@testing-library/react-native";
-import type { ReactTestInstance } from "react-test-renderer";
+import type { TestInstance } from "test-renderer";
 
 import { renderWithTheme } from "@/test/renderWithTheme";
 import { installWebDocument } from "@/test/webKeyboard";
@@ -44,9 +44,9 @@ async function renderField(props: Partial<React.ComponentProps<typeof DateField>
   return { ...view, onChange };
 }
 
-function dateInput(): ReactTestInstance {
-  const root = screen.getByTestId("date-field") as unknown as ReactTestInstance;
-  const found = [root, ...root.findAll(() => true)].find((node) => node.props.type === "date");
+function dateInput(): TestInstance {
+  const root = screen.getByTestId("date-field");
+  const found = [root, ...root.queryAll(() => true)].find((node) => node.props.type === "date");
   if (!found) throw new Error("no type=date element under the testID");
   return found;
 }

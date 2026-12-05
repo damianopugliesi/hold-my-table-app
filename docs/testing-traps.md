@@ -8,6 +8,7 @@ test as wrong. Add a trap here when a chapter retrospective finds one, not to th
 
 - `renderWithTheme` and `renderWithSession` pass their providers through RNTL's `wrapper`, so `rerender` keeps them.
 - `getByRole` returns the host element: it has no `onPress`.
+- RNTL 14 host elements are `TestInstance` from `test-renderer` (`react-test-renderer` is not installed): search a subtree with `queryAll(predicate)`, there is no `findAll`; type with `import type { TestInstance } from "test-renderer"` (task 05-03).
 - Find layout containers and groups (radiogroup, list) by testID, interactive elements by
   role. A role query on a group forces `accessible` on it, which merges its children into one
   element on iOS and Android (chapter 03, task 03).

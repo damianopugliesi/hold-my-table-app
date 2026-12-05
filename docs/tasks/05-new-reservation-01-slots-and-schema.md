@@ -2,7 +2,7 @@
 
 - Chapter: 05-new-reservation
 - Owner: test-engineer (tests first, shared helpers), then frontend-dev
-- Status: planned
+- Status: done (reviewer APPROVED, round 1)
 - Design: none (pure logic); rules in the chapter file, Shared conventions (Slot rules, Form rules)
 
 ## Goal
@@ -68,3 +68,11 @@ UI, requests, availability marking, minimum advance and booking window (server s
 ## Dependencies
 
 None.
+
+## Result (lead)
+
+Implemented in `f4039b0` (`slots.ts`, `newReservationSchema.ts`), tests `b50caf0`, `48707c8`,
+docs `1f3665b`. Reviewer approved round 1 with three non-blocking notes: 1 (slot in the DST gap
+moved to the next wall time and merged) and 3 (shift of an unknown area not offered with a kind)
+pinned by tests in `0af97c1`; 2 (phone accepts only spaces and dashes as separators) carried to
+task 04. Lead check: lint, typecheck, Jest 102 suites / 2012 tests green.

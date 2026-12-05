@@ -55,7 +55,8 @@ hooks).
 2. Walk-in: date and time hidden, body `walkIn: true`, no `startAt`; the detail shows "Arrivato".
 3. A booking for today and a walk-in appear in Oggi after the save, without reload (dashboard
    refetched; e2e: back from the detail, the row is in the timeline).
-4. Validation: no name and no phone, invalid phone or e-mail, booking without a time → errors on
+4. The phone field shows its format (country code, then digits; spaces and dashes allowed,
+   no brackets), from task 05-01 review note 2. Validation: no name and no phone, invalid phone or e-mail, booking without a time → errors on
    the fields with `aria-invalid`, no request; `400` with `guest.phone` → error on the phone.
 5. Changing area kind changes the offered slots (a shift limited to Aperitivo disappears with
    Esterno); a day with no shift shows the empty slot text and the submit stays enabled only for

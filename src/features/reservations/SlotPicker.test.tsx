@@ -178,6 +178,28 @@ describe("SlotPicker", () => {
       expect(preventDefault).toHaveBeenCalled();
     });
 
+    it.each([" ", "Enter", "Spacebar"])("key %j on the focused chip selects it", async (key) => {
+      const { onChange } = await renderPicker(DINNER);
+      const preventDefault = jest.fn();
+      await fireEvent(screen.getByTestId("new-reservation-slot-1930"), "keyDown", {
+        key,
+        preventDefault,
+        nativeEvent: { key },
+      });
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith(DINNER[0]);
+      expect(preventDefault).toHaveBeenCalled();
+    });
+
+    it.each([" ", "Enter"])("disabled: key %j does nothing", async (key) => {
+      const { onChange } = await renderPicker(DINNER, { disabled: true });
+      await fireEvent(screen.getByTestId("new-reservation-slot-1930"), "keyDown", {
+        key,
+        nativeEvent: { key },
+      });
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
     it("ignores other keys", async () => {
       const { onChange } = await renderPicker(DINNER, { value: DINNER[0].startAt });
       await fireEvent(screen.getByTestId("new-reservation-slot-1930"), "keyDown", {

@@ -14,10 +14,12 @@
  *  - 375 px: a screen with a header and a back arrow, no dialog; validation marks the fields
  *    `aria-invalid` and sends nothing.
  *
- * The mock shift is "Cena" 00:00 to 23:30 every 30 minutes on every day, so today always has a
- * slot until 23:30 Rome time (the form drops the slots already past). The form is opened by a
- * client-side navigation (history.pushState + popstate, no reload) because the "+" of Oggi is
- * task 05-07. Elements by role / testID; copy only from the locale files.
+ * The browser clock is fixed (`page.clock.setFixedTime`) at 10:00 Rome time, so the result does not
+ * depend on the time of day the suite runs: the mock shift is "Cena" 00:00 to 23:30 every 30
+ * minutes, today offers the slots from 10:30 on and the last one is always 23:30. The form is
+ * opened with the real entry points of Oggi (`today-new-fab` below 1024 px, `today-new-button`
+ * from 1024 px), so the opener is the button that was pressed. Elements by role / testID; copy
+ * only from the locale files.
  */
 import type { Page } from "@playwright/test";
 
@@ -56,15 +58,20 @@ const rows = (page: Page) =>
     .getByTestId("today-timeline")
     .locator('[data-testid^="today-row-"]:not([data-testid$="-action-slot"])');
 
-/** Oggi first (so its dashboard is cached), then the form by a client-side navigation. */
+/** 10:00 in Rome (UTC+1 in December). */
+const FIXED_NOW = new Date("2026-12-03T09:00:00Z");
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(FIXED_NOW);
+});
+
+/** Oggi first (so its dashboard is cached), then the form through the entry of Oggi. */
 async function openFromOggi(page: Page) {
   await page.goto("/");
   await expect(page.getByTestId("today-screen")).toBeVisible();
   await expect(rows(page)).toHaveCount(0);
-  await page.evaluate(() => {
-    window.history.pushState({}, "", "/reservations/new");
-    window.dispatchEvent(new PopStateEvent("popstate"));
-  });
+  const wide = (page.viewportSize()?.width ?? 0) >= 1024;
+  await page.getByTestId(wide ? "today-new-button" : "today-new-fab").click();
   await expect(page.getByTestId("new-reservation-form")).toBeVisible();
 }
 
@@ -139,16 +146,11 @@ test.describe("booking and walk-in appear in Oggi without a reload", () => {
 test.describe("dialog at 1280 px", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test("one named dialog over Oggi; Esc closes it and focus goes back", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.getByTestId("today-screen")).toBeVisible();
-    const opener = page.getByRole("radio", { name: "Cena" });
-    await opener.focus();
-    await expect(opener).toBeFocused();
-    await page.evaluate(() => {
-      window.history.pushState({}, "", "/reservations/new");
-      window.dispatchEvent(new PopStateEvent("popstate"));
-    });
+  test("one named dialog over Oggi; Esc closes it and focus goes back to the button", async ({
+    page,
+  }) => {
+    await openFromOggi(page);
+    const opener = page.getByTestId("today-new-button");
 
     const dialog = page.getByRole("dialog");
     await expect(dialog).toHaveCount(1);
@@ -164,6 +166,14 @@ test.describe("dialog at 1280 px", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByTestId("today-screen")).toBeVisible();
     await expect(opener).toBeFocused();
+  });
+
+  test("pressing the scrim closes it and focus goes back to the button", async ({ page }) => {
+    await openFromOggi(page);
+    await page.getByTestId("new-reservation-scrim").click({ position: { x: 4, y: 4 } });
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByTestId("today-screen")).toBeVisible();
+    await expect(page.getByTestId("today-new-button")).toBeFocused();
   });
 
   test("Annulla closes it", async ({ page }) => {

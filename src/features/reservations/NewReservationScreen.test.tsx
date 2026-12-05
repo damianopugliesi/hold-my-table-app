@@ -16,7 +16,8 @@
  *    with a name, testID `new-reservation-dialog`, holding the form, with "Annulla" (`new.cancel`)
  *    and the submit in its footer; no `new-reservation-screen`. Esc (document keydown, as the
  *    detail), Annulla and the back button close; focus moves in on open and goes back to the
- *    element focused before it opened.
+ *    element focused before it opened. The scrim (`new-reservation-scrim`, as the detail's) closes it;
+ *    the form is untouched, so no unsaved guard (task 06).
  *  - Close: `router.back()` when it can go back, else `router.replace('/')`.
  *  - On save: `router.replace('/reservations/<code>')`; the detail is seeded from the cache, so no
  *    `GET /reservations?q=` is made. `['dashboard']` is refetched (task 05-02), so Oggi shows the
@@ -369,6 +370,13 @@ describe("NewReservationScreen from 1024 px on the web (AC 8)", () => {
       doc.dispatchEvent(Object.assign(new Event("keydown"), { key: "a" }));
     });
     expect(screen.getByTestId("new-reservation-form")).toBeOnTheScreen();
+  });
+
+  it("pressing the scrim closes it", async () => {
+    await openFromOggi();
+    await fireEvent.press(screen.getByTestId("new-reservation-scrim"));
+    expect(await screen.findByText("Page Oggi")).toBeOnTheScreen();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("Annulla closes it", async () => {

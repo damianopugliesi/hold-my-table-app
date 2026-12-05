@@ -509,7 +509,7 @@ describe("NewReservationForm counter (BD-11 workaround)", () => {
 
   it("a party above the counter limit is a form error and nothing is sent", async () => {
     const bodies = mockCreateReservation();
-    await renderForm(); // the counter seats 8 (maxPartySize null, maxSeats 8)
+    await renderForm(); // limit 8: `counterTableFixture` has maxPartySize null and maxSeats 8 (maxPartySize ?? maxSeats)
     await setDate(TOMORROW);
     await fireEvent.press(chip("2000"));
     await chooseArea("COUNTER");

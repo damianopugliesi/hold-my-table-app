@@ -1,6 +1,18 @@
 {
   "new": {
-    "title": "New reservation"
+    "title": "New reservation",
+    "validation": {
+      "dateRequired": "Choose a date.",
+      "timeRequired": "Choose a time.",
+      "nameOrPhoneRequired": "Enter at least the name or the phone.",
+      "phoneInvalid": "Invalid phone: use the international prefix, for example +39.",
+      "emailInvalid": "Invalid e-mail address.",
+      "emailTooLong": "The e-mail can have at most 254 characters.",
+      "nameTooLong": "The name can have at most 120 characters.",
+      "guestNotesTooLong": "The note can have at most 1000 characters.",
+      "internalNotesTooLong": "The internal note can have at most 2000 characters.",
+      "partySizeInvalid": "The party must be between 1 and 100."
+    }
   },
   "detail": {
     "title": "Reservation details",

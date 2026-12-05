@@ -1,6 +1,18 @@
 {
   "new": {
-    "title": "Nuova prenotazione"
+    "title": "Nuova prenotazione",
+    "validation": {
+      "dateRequired": "Scegli una data.",
+      "timeRequired": "Scegli un orario.",
+      "nameOrPhoneRequired": "Inserisci almeno il nome o il telefono.",
+      "phoneInvalid": "Telefono non valido: usa il prefisso internazionale, ad esempio +39.",
+      "emailInvalid": "Indirizzo e-mail non valido.",
+      "emailTooLong": "L'e-mail può avere al massimo 254 caratteri.",
+      "nameTooLong": "Il nome può avere al massimo 120 caratteri.",
+      "guestNotesTooLong": "La nota può avere al massimo 1000 caratteri.",
+      "internalNotesTooLong": "La nota interna può avere al massimo 2000 caratteri.",
+      "partySizeInvalid": "Le persone devono essere da 1 a 100."
+    }
   },
   "detail": {
     "title": "Dettaglio prenotazione",

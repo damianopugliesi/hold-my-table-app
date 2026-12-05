@@ -2,7 +2,7 @@
 
 - Chapter: 05-new-reservation
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done (reviewer APPROVED, round 1)
 - Design: "Data", "Orario" chips and "Telefono +39" in
   `stitch_design/nuova_prenotazione_mobile_hold_my_table(_light)` and
   `nuova_prenotazione_hold_my_table(_light)`
@@ -63,3 +63,11 @@ The form, its validation and submission (task 04); native date pickers (no nativ
 ## Dependencies
 
 05-01 (`Slot` type). Can run in parallel with 05-02.
+
+## Result (lead)
+
+Tests `a0db27d`, implementation `6d25d83`; web test helper fixed by test-engineer (`862404f`,
+RNTL 14 trap in testing-traps.md); date placeholder to i18n (`6d78e45`); docs `9fc3467`.
+Reviewer approved round 1. Note 1 (Space / Enter on web chips) fixed in this task (`test:` then
+`51ac67f`); notes 3 and 5 carried to task 04; notes 2 and 4 to the end-of-chapter fix-ups.
+Jest 107 suites / 2094 tests, E2E 625 / 625.

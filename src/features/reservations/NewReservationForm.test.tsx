@@ -775,7 +775,8 @@ describe("NewReservationForm optional table (task 05-05 AC 4)", () => {
   it("the tables follow the chosen area; changing it clears a table of another area", async () => {
     const bodies = mockCreateReservation();
     await renderForm(TABLE_PROPS);
-    await fillBooking();
+    await fillBooking(); // chooses Sala
+    await chooseArea("any"); // every table is listed again
     await fireEvent.press(tableOption("T9")); // Terrazza
     expect(tableOption("T9")).toBeChecked();
 

@@ -47,7 +47,7 @@ const allDay = [1, 2, 3, 4, 5, 6, 7].map((dayOfWeek) => ({
 }));
 
 test.use({
-  shifts: allDay,
+  shifts: [allDay, { scope: "test" }],
   dashboard: {
     shifts: [{ shiftId: SHIFT_ID, name: "Cena", start: "00:00", lastSeating: "23:30", items: [] }],
   },

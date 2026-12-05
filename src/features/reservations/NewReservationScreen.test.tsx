@@ -413,7 +413,14 @@ describe("NewReservationScreen from 1024 px on the web (AC 8)", () => {
   it("saves from the dialog and opens the detail", async () => {
     mockCreateReservation((body) => createdItem(body, { code: "D1AL0G" }));
     await openFromOggi();
-    await fillBookingForToday();
+    // The web chips are Views with onClick / onKeyDown only (task 05-03): select with Enter.
+    await fireEvent(screen.getByTestId("new-reservation-slot-2000"), "keyDown", {
+      key: "Enter",
+      preventDefault: jest.fn(),
+      nativeEvent: { key: "Enter" },
+    });
+    await fireEvent.changeText(nameInput(), "Anna Verdi");
+    await fireEvent.changeText(numberInput(), "333 123 4567");
     await fireEvent.press(
       within(dialog()).getByRole("button", { name: t("reservations:new.submit.booking") }),
     );

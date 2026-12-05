@@ -227,7 +227,7 @@ describe("phase 1 routes", () => {
       await renderRouter("./app", { initialUrl: "/reservations/new" });
       await sessionReady();
       expect(await screen.findByTestId("new-reservation-screen")).toBeTruthy();
-      expect(screen.getByTestId("new-reservation-form")).toBeTruthy();
+      expect(await screen.findByTestId("new-reservation-form")).toBeTruthy();
       expect(screen.getByRole("header", { name: "Nuova prenotazione" })).toBeTruthy();
       expect(screen.queryByTestId("new-reservation-dialog")).toBeNull();
     });
@@ -237,7 +237,7 @@ describe("phase 1 routes", () => {
       await renderRouter("./app", { initialUrl: "/reservations/new" });
       await sessionReady();
       expect(await screen.findByTestId("new-reservation-dialog")).toBeTruthy();
-      expect(screen.getByTestId("new-reservation-form")).toBeTruthy();
+      expect(await screen.findByTestId("new-reservation-form")).toBeTruthy();
       expect(screen.queryByTestId("new-reservation-screen")).toBeNull();
     });
   });

@@ -244,6 +244,12 @@ counted with `occupiesSeats`). A `CONFIRMED` / `NO_SHOW` row gets a quick "Arriv
 (`<testID>-action-slot`, `sizes.touchTarget * 3`) so the right edges align. Results and quick
 action errors are announced in the polite live region `today-status`.
 
+New reservation entry (chapter 05): below 1024 px a FAB (`today-new-fab`, `sizes.fab`, bottom right,
+offset by the bottom safe-area inset read from `SafeAreaInsetsContext`, scroll content padded by
+FAB height + `gutterMd` + inset); from 1024 px a header button (`today-new-button`, no FAB). Both
+are `Pressable`s outside the loading / error / empty branches (so also offline) and push
+`/reservations/new`; the accessible name is `today.new`, the `add` icon is decorative.
+
 Reservation rules shared by Oggi, the detail and later Prenotazioni live in
 `src/features/reservations/`: `status.ts` (`availableActions`, `notifiesGuest`, `isLate`,
 `occupiesSeats`), `tableLabel.ts` ("T3 · Sala" from the `tables` / `areas` lookups) and

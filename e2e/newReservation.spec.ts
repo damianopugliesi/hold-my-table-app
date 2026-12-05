@@ -342,3 +342,155 @@ test.describe("the alert is brought into view in the dialog (task 05-05)", () =>
     await expect(failure(page)).toBeInViewport({ ratio: 1 });
   });
 });
+
+// ---------------------------------------------------------------------------------------------
+// Task 05-06: unsaved-form guard (AC 4, 6). In-app: FormSheet `new-reservation-unsaved` with
+// "Continua a modificare" / "Esci senza salvare" (keys `new.unsaved.stay` / `new.unsaved.leave` of
+// reservations.json). Browser: a `beforeunload` listener while the form is dirty.
+// The keys `new.unsaved.*` are added with the implementation; until then the key name stands in.
+const copy = (n as unknown as { unsaved?: { stay: string; leave: string } }).unsaved ?? {
+  stay: "new.unsaved.stay",
+  leave: "new.unsaved.leave",
+};
+const unsaved = (page: Page) => page.getByTestId("new-reservation-unsaved");
+const stayButton = (page: Page) => unsaved(page).getByRole("button", { name: copy.stay });
+const leaveButton = (page: Page) => unsaved(page).getByRole("button", { name: copy.leave });
+
+/** Records the dialogs the browser raises (accepting them, so the page goes on). */
+function recordDialogs(page: Page) {
+  const dialogs: string[] = [];
+  page.on("dialog", (dialog) => {
+    dialogs.push(dialog.type());
+    void dialog.accept();
+  });
+  return dialogs;
+}
+
+test.describe("unsaved guard in the app (task 05-06)", () => {
+  for (const width of [375, 1280]) {
+    test.describe(`${width} px`, () => {
+      test.use({ viewport: { width, height: width === 375 ? 812 : 800 } });
+      const wide = width >= 1024;
+
+      test("an untouched form leaves at once; switching walk-in and booking does not make it dirty", async ({
+        page,
+      }) => {
+        await openFromOggi(page);
+        const modes = page.getByTestId("new-reservation-mode");
+        await modes.getByRole("radio", { name: n.mode.walkIn }).click();
+        await modes.getByRole("radio", { name: n.mode.booking }).click();
+        if (wide) await page.keyboard.press("Escape");
+        else await page.getByRole("button", { name: n.back }).click();
+        await expect(page.getByTestId("today-screen")).toBeVisible();
+        await expect(page.getByTestId("new-reservation-form")).toHaveCount(0);
+        await expect(unsaved(page)).toHaveCount(0);
+      });
+
+      test("after typing a name leaving asks; Continua a modificare keeps the input", async ({
+        page,
+      }) => {
+        await openFromOggi(page);
+        await nameField(page).fill("Anna Verdi");
+        if (wide) await page.getByRole("dialog").getByRole("button", { name: n.cancel }).click();
+        else await page.getByRole("button", { name: n.back }).click();
+
+        await expect(unsaved(page)).toBeVisible();
+        await stayButton(page).click();
+        await expect(unsaved(page)).toHaveCount(0);
+        await expect(page.getByTestId("new-reservation-form")).toBeVisible();
+        await expect(nameField(page)).toHaveValue("Anna Verdi");
+      });
+
+      test("Esci senza salvare goes back to Oggi", async ({ page }) => {
+        await openFromOggi(page);
+        await nameField(page).fill("Anna Verdi");
+        if (wide) await page.keyboard.press("Escape");
+        else await page.getByRole("button", { name: n.back }).click();
+        await expect(unsaved(page)).toBeVisible();
+        await leaveButton(page).click();
+        await expect(page.getByTestId("new-reservation-form")).toHaveCount(0);
+        await expect(page.getByTestId("today-screen")).toBeVisible();
+      });
+
+      test("the browser back button asks too", async ({ page }) => {
+        await openFromOggi(page);
+        await nameField(page).fill("Anna Verdi");
+        await page.goBack();
+        await expect(unsaved(page)).toBeVisible();
+        await expect(page.getByTestId("new-reservation-form")).toBeVisible();
+      });
+
+      test("a tab bar entry asks, and leaving goes to that tab", async ({ page }) => {
+        test.skip(wide, "the dialog covers the sidebar at 1280 px");
+        await openFromOggi(page);
+        await nameField(page).fill("Anna Verdi");
+        await page.getByTestId("tab-bar").getByRole("tab", { name: common.nav.floor }).click();
+        await expect(unsaved(page)).toBeVisible();
+        await leaveButton(page).click();
+        await expect(page.getByTestId("new-reservation-form")).toHaveCount(0);
+        await expect(page).toHaveURL(/\/layout$/);
+      });
+
+      test("a saved booking opens the detail without asking", async ({ page }) => {
+        await openFromOggi(page);
+        await fillBooking(page);
+        await submit(page).click();
+        await expect(page.getByTestId("reservation-detail")).toBeVisible();
+        await expect(unsaved(page)).toHaveCount(0);
+      });
+    });
+  }
+
+  test("Esc while the guard is open closes only the guard (1280 px)", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openFromOggi(page);
+    await nameField(page).fill("Anna Verdi");
+    await page.keyboard.press("Escape");
+    await expect(unsaved(page)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(unsaved(page)).toHaveCount(0);
+    await expect(page.getByTestId("new-reservation-form")).toBeVisible();
+    await expect(nameField(page)).toHaveValue("Anna Verdi");
+  });
+});
+
+test.describe("unsaved guard in the browser (task 05-06)", () => {
+  test("reloading a dirty form raises the browser's beforeunload dialog", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const dialogs = recordDialogs(page);
+    await openFromOggi(page);
+    await nameField(page).fill("Anna Verdi");
+    await page.reload();
+    expect(dialogs).toEqual(["beforeunload"]);
+  });
+
+  test("reloading an untouched form raises no dialog", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const dialogs = recordDialogs(page);
+    await openFromOggi(page);
+    await page.reload();
+    await expect(page.getByTestId("new-reservation-form")).toBeVisible();
+    expect(dialogs).toEqual([]);
+  });
+
+  test("after leaving the form and after a save a reload raises no dialog", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const dialogs = recordDialogs(page);
+    await openFromOggi(page);
+    await nameField(page).fill("Anna Verdi");
+    await page.keyboard.press("Escape");
+    await leaveButton(page).click();
+    await expect(page.getByTestId("today-screen")).toBeVisible();
+    await page.reload();
+    await expect(page.getByTestId("today-screen")).toBeVisible();
+    expect(dialogs).toEqual([]);
+
+    await page.getByTestId("today-new-button").click();
+    await fillBooking(page);
+    await submit(page).click();
+    await expect(page.getByTestId("reservation-detail")).toBeVisible();
+    await page.reload();
+    await expect(page.getByTestId("reservation-detail")).toBeVisible();
+    expect(dialogs).toEqual([]);
+  });
+});

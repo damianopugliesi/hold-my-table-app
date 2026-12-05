@@ -278,6 +278,18 @@ one field error), `slotTaken` (409 `SLOT_TAKEN`), `rule` (422 with one of the th
 the right type), `notFound` (any 404), `forbidden` (403 `FORBIDDEN`) and `generic` (everything
 else, with the `traceId`).
 
+Form fields (task 05-03): `src/components/DateField` takes `label`, `value` (`YYYY-MM-DD`), `min`,
+`onChange`, `error`, `disabled`, `testID`. The web build (`DateField.web.tsx`) renders a native
+`<input type="date">` and enforces `min` in the browser; the native/Jest build (`DateField.tsx`) is
+a numeric `TextInput` that inserts dashes while typing (placeholder `common:dateField.placeholder`)
+and leaves the `min` check to the form. `features/reservations/SlotPicker` shows `Slot[]` as a
+radiogroup of chips (`new-reservation-slot-<HHmm>`) that wraps, grouped under the shift name when
+the day has several shifts; its `value` is the chosen slot's `startAt` (`''` for none). On the web
+the chips are `View`s with `aria-checked` (RN's `Pressable` drops it in Jest), a single tab stop and
+arrow keys with wrap-around (ADR 008). `features/reservations/PhoneField` holds
+`{ countryCode, number }` in two separately named inputs with one label, one format hint and one
+error for the pair; it passes the text through as typed and the schema normalises it.
+
 ### Reservation detail URL
 
 The manager API has no `GET /reservations/{id}`. The detail route uses the reservation

@@ -160,7 +160,10 @@ export function NewReservationForm({
     countryCode: DEFAULT_COUNTRY_CODE,
     number: "",
   });
-  const [failure, setFailure] = useState<Failure | null>(null);
+  const [shown, setFailure] = useState<{ failure: Failure; time: string } | null>(null);
+  // A failure belongs to the time it was sent with: when the clock removes that slot, it goes too
+  // (no "Forza le regole" for a body with a past time).
+  const failure = shown !== null && shown.time === values.time ? shown.failure : null;
   const [failureId, setFailureId] = useState(0);
   const [status, setStatus] = useState("");
   const [pending, setPending] = useState(false);
@@ -352,7 +355,7 @@ export function NewReservationForm({
   };
 
   const fail = (next: Failure) => {
-    setFailure(next);
+    setFailure({ failure: next, time: getValues("time") });
     setFailureId((id) => id + 1);
     setStatus(t("new.status.failed"));
   };

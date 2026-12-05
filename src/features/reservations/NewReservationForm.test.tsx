@@ -1180,4 +1180,21 @@ describe("NewReservationForm today's slots follow the clock (task 05-04 review)"
         .filter((r) => (r.props.accessibilityState as { checked?: boolean })?.checked === true),
     ).toHaveLength(0);
   });
+
+  it("a vanished chosen slot also removes the force offer of an earlier 422", async () => {
+    failFirst(() => problem(422, "SLOT_NOT_BOOKABLE"));
+    await renderForm();
+    await fireEvent.press(chip("1930"));
+    await fillGuest();
+    await fireEvent.press(submit());
+    await screen.findByTestId("new-reservation-form-error");
+    expect(forceButton()).toBeOnTheScreen();
+
+    await act(async () => {
+      jest.setSystemTime(new Date("2026-12-03T18:35:00Z"));
+      await jest.advanceTimersByTimeAsync(60_000);
+    });
+    expect(forceButton()).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });

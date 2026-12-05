@@ -1,5 +1,7 @@
+import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 
+import { i18n } from "@/i18n";
 import { useTheme } from "@/theme";
 
 export type DateFieldProps = {
@@ -31,6 +33,7 @@ export function DateField({
   disabled = false,
   testID,
 }: DateFieldProps) {
+  const { t } = useTranslation("common", { i18n });
   const { colors, typography, spacing, sizes, radii } = useTheme();
   const invalid = error !== undefined && error !== "";
 
@@ -65,7 +68,7 @@ export function DateField({
         inputMode="numeric"
         keyboardType="number-pad"
         maxLength={10}
-        placeholder="YYYY-MM-DD"
+        placeholder={t("dateField.placeholder")}
         placeholderTextColor={colors.onSurfaceVariant}
       />
       {invalid ? <Text style={styles.error}>{error}</Text> : null}

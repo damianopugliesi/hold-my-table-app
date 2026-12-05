@@ -30,6 +30,15 @@ Source (2):
   offers it; `notFound` refetches `['tables']` and clears the table; `forbidden` invalidates
   `['me']`.
 
+From the task 05-04 review:
+- write the outcome of a save (failure kind, force offered, table cleared) to the existing polite
+  live region `new-reservation-status`, which nothing writes to yet;
+- in the >= 1024 px dialog the submit sits in a fixed footer while the alert is inside the
+  ScrollView: after a failed save scroll the alert into view (or place it above the footer), so a
+  failure is never invisible;
+- `now` for today's slots is frozen in a `useMemo` (`NewReservationForm.tsx` around line 159):
+  recompute it (e.g. on focus of the slot list or each minute) so past slots disappear.
+
 Not counted: tests, `reservations.json` (`new.table.*`, `new.errors.*`, `new.force`),
 `e2e/newReservation.spec.ts`, `e2e/support/mockApi.ts` (one-shot `409` / `422` option).
 

@@ -2,7 +2,7 @@
 
 - Chapter: 05-new-reservation
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done (reviewer APPROVED, round 1; backend check done, Italian e-mail by the lead)
 - Design: `stitch_design/nuova_prenotazione_mobile_hold_my_table(_light)` (< 1024 px, stack
   screen with back arrow) and `nuova_prenotazione_hold_my_table(_light)` (≥ 1024 px, dialog with
   Annulla / Conferma prenotazione); B1a ("Tavolo consigliato" omitted), B5 states, M18 keyboard
@@ -94,3 +94,14 @@ E14-3). `endAt` = start + the shift or default duration (E4-3). Areas 5, 7, 8.
 ## Dependencies
 
 05-01, 05-02, 05-03.
+
+## Result (lead)
+
+Tests `6b7884e`, `2078b23`, implementation `ab84e7d` (form, screen, `app/(app)/_layout.tsx`, one-line
+route), progress `876686d`, test defects fixed by the test-engineer `5baa179` (phase1Routes waits for
+the form, web slot chip selected with Enter, Playwright fixture tuple `{ scope: "test" }`).
+Reviewer approved round 1. Jest 109 suites / 2174 tests, `E2E: 710 passed / 710 total`.
+Backend check: frontend-dev on a fresh tenant (offered slots, today booking, walk-in in Oggi,
+`endAt`); the lead verified the Italian confirmation (`locale: it`, code KB7NNM: Mailpit subject
+"Prenotazione confermata da …", PDF attached, E14-3). Notes 1–3 (live region, alert out of view
+in the dialog, stale `now`) carried to task 05; notes 4–6 done by the lead.

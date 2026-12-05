@@ -2,7 +2,7 @@
 
 - Chapter: 05-new-reservation
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: done (reviewer APPROVED, round 1; backend check pending, run by the lead before task 04)
+- Status: done (reviewer APPROVED, round 1; backend check done by the lead)
 - Design: none (server state); chapter file, Shared conventions (Server state, Error mapping)
 - Patterns to reuse: `useReservationAction` and `classifyActionFailure` (chapter 04),
   `ApiProblemError` (ADR 009)
@@ -71,3 +71,21 @@ Tests `77792fd`, implementation `949b5b5` (`useCreateReservation`, `classifyCrea
 status and the chapter's Server state order fixed by the lead; the stale lint remark in the
 progress line is history. Backend check blocked (local backend not running): the lead runs it
 before task 04 and records whether the `422` bodies carry the extras.
+
+## Backend check (lead, 2026-12-05)
+
+Two seeded tenants (`osteria-seed-1796486…`), Sunday 2026-12-06, settings max party 8, window 60
+days, MANUAL. Results:
+- Phone booking 20:00 → `201` `MANAGER` `CONFIRMED`, table T1, `endAt` +105 min (shift
+  `durationMin`, E4-3); confirmation e-mail in English (`locale: en`, E14-3); bookings without
+  e-mail send none (E8-7). Pass.
+- Walk-in → `201` `SEATED`, `startAt` now; in `GET /dashboard/today` at once (E8-1, E8-7). Pass.
+- Party 9 → `422 PARTY_SIZE_NOT_ALLOWED` with `minPartySize` 1, `maxPartySize` 8; with `force` →
+  `409 SLOT_TAKEN` (no table seats 9: physical capacity, E8-7). Pass.
+- Same table twice at 21:00 → `409 SLOT_TAKEN`, also with `force` (E7-3, E8-7). Pass.
+- Beyond the window → `422 OUTSIDE_BOOKING_WINDOW` with `bookingWindowDays` and
+  `lastBookableDate`; Monday (no shift) → `422 SLOT_NOT_BOOKABLE` (no extras). Pass: the
+  classifier's extras exist in real bodies.
+- Invalid phone → `400` `errors[{field:"guest.phone"}]`; unknown table → `404 NOT_FOUND`. Pass.
+- `preferredArea: COUNTER` on a free counter → `409 SLOT_TAKEN`; with the counter in `tableIds`
+  → `201`. **Fail: BD-11** (docs/notes/backend-defects.md).

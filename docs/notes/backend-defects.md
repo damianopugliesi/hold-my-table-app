@@ -195,7 +195,29 @@ serialises). Never paste whole passwords or tokens (truncate: `eyJhbGci…`).
   `46741be` (2026-12-03), our contract copy does not have these endpoints either.
 - traceId: none recorded
 - Reproduced twice: yes
-- Impact on the app: none in chapter 04; chapter 05 (new reservation) plans on E8-10.
+- Impact on the app: none in chapter 04; chapter 05 plans without it (design review B1a).
+- Status: open
+
+### BD-11 `preferredArea: COUNTER` gives `409 SLOT_TAKEN` on a free counter
+
+- Date, found by: 2026-12-05, lead (task 05-02 backend check)
+- Kind: defect
+- Severity: medium (a phone booking for the omakase counter cannot use automatic assignment)
+- Area and AC: 7 Manager reservation flow, 5 Availability; E7-2, E6-3, E8-7
+- Steps (seeded tenant, `scripts/seed-local.sh`; counter "Bancone" 10 seats, max 4, FIXED
+  omakase 19:00 / 21:15 on Sunday):
+  curl -s -X POST localhost:8080/api/v1/manager/reservations -H "Authorization: Bearer eyJhbGci…"
+  -H 'Content-Type: application/json' -d '{"startAt":"2026-12-06T21:15:00+01:00","partySize":2,
+  "preferredArea":"COUNTER","guest":{"fullName":"K2"}}'
+- Expected (with reference): `201` on the counter (backlog E6-3 "preferredArea=COUNTER: only the
+  counter seats are considered"; E7-2: `409` only when the preferred area is full).
+- Actual: `409 SLOT_TAKEN` with the counter empty at 21:15 (also at 19:00 for 4 people, first
+  booking of the day). The same booking with `"tableIds":["<counter id>"]` instead of
+  `preferredArea` gives `201` on "Bancone"; `preferredArea: INDOOR` works.
+- traceId: `537dd237a8c90d13bd030ac7804e857d`, `5d153c9df11a6858a00c12544c9b8691`
+- Reproduced twice: yes (two tenants)
+- Impact on the app: workaround needed (ask the user): with area "Bancone" and no table chosen
+  the new reservation form gets a `409`; the app could send the counter's id in `tableIds`.
 - Status: open
 
 ## Closed

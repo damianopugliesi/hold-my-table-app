@@ -3,6 +3,12 @@ import { server } from "./server";
 import {
   RESTAURANT_ID,
   areaFixture,
+  counterAreaFixture,
+  areaShift,
+  fixedShift,
+  midnightShift,
+  outdoorAreaFixture,
+  rollingShift,
   intercept,
   bookingSettingsFixture,
   meBodyWithRole,
@@ -166,5 +172,59 @@ describe("onboarding fixtures and the shell handler", () => {
     expect((await send("PATCH", url, { label: "A", version: 2 })).status).toBe(200);
     const recorded = api.requestsTo("PATCH", `/tables/${tableFixture.id}`);
     expect(recorded.map((r) => (r.body as { version: number }).version)).toEqual([1, 2]);
+  });
+});
+
+describe("shift factories", () => {
+  it("rollingShift: active Friday 19:00-21:30 every 30 min, all areas, takes overrides", () => {
+    expect(rollingShift()).toMatchObject({
+      active: true,
+      dayOfWeek: 5,
+      start: "19:00",
+      lastSeating: "21:30",
+      seatingMode: "ROLLING",
+      slotInterval: 30,
+      areaId: null,
+      crossesMidnight: false,
+    });
+    expect(rollingShift({ dayOfWeek: 2, active: false })).toMatchObject({
+      dayOfWeek: 2,
+      active: false,
+    });
+    expect(rollingShift().id).not.toBe(rollingShift().id);
+  });
+
+  it("fixedShift: FIXED with the seatings 19:00 and 21:15", () => {
+    expect(fixedShift()).toMatchObject({
+      seatingMode: "FIXED",
+      seatings: ["19:00", "21:15"],
+      slotInterval: null,
+    });
+  });
+
+  it("midnightShift: 22:00 -> 01:00 and crossesMidnight", () => {
+    expect(midnightShift()).toMatchObject({
+      start: "22:00",
+      lastSeating: "01:00",
+      crossesMidnight: true,
+      seatingMode: "ROLLING",
+    });
+  });
+
+  it("areaShift: limited to the area; outdoorAreaFixture is an OUTDOOR area with its own id", () => {
+    expect(areaShift(areaFixture.id).areaId).toBe(areaFixture.id);
+    expect(outdoorAreaFixture.kind).toBe("OUTDOOR");
+    expect([areaFixture.id, counterAreaFixture.id]).not.toContain(outdoorAreaFixture.id);
+  });
+
+  it("the factory shifts are served by mockSetupApi like any shift", async () => {
+    mockSetupApi({
+      shifts: [rollingShift(), fixedShift()],
+      areas: [areaFixture, outdoorAreaFixture],
+    });
+    const shifts = (await (await fetch(SETUP_URLS.shifts)).json()) as { seatingMode: string }[];
+    expect(shifts.map((s) => s.seatingMode)).toEqual(["ROLLING", "FIXED"]);
+    const areas = (await (await fetch(SETUP_URLS.areas)).json()) as { kind: string }[];
+    expect(areas.map((a) => a.kind)).toEqual(["INDOOR", "OUTDOOR"]);
   });
 });

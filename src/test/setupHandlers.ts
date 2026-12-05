@@ -119,6 +119,15 @@ export const counterAreaFixture: Area = {
   version: 1,
 };
 
+export const outdoorAreaFixture: Area = {
+  id: "aaaaaaaa-0000-4000-8000-000000000003",
+  name: "Terrazza",
+  kind: "OUTDOOR",
+  bookableOnline: true,
+  sortOrder: 2,
+  version: 1,
+};
+
 export const tableFixture: Table = {
   id: "bbbbbbbb-0000-4000-8000-000000000001",
   areaId: areaFixture.id,
@@ -163,6 +172,60 @@ export const shiftFixture: Shift = {
   active: true,
   version: 1,
 };
+
+let shiftCounter = 0;
+
+/** A fresh shift id on every call, so two factory shifts never share an id. */
+const nextShiftId = () => {
+  shiftCounter += 1;
+  return `cccccccc-0000-4000-8000-${String(shiftCounter + 100).padStart(12, "0")}`;
+};
+
+/** An active ROLLING Friday (`dayOfWeek` 5) shift 19:00-21:30 every 30 minutes, all areas. */
+export function rollingShift(overrides: Partial<Shift> = {}): Shift {
+  return {
+    ...shiftFixture,
+    id: nextShiftId(),
+    name: "Cena",
+    dayOfWeek: 5,
+    start: "19:00",
+    lastSeating: "21:30",
+    crossesMidnight: false,
+    seatingMode: "ROLLING",
+    slotInterval: 30,
+    seatings: [],
+    ...overrides,
+  };
+}
+
+/** An active FIXED Friday shift with the seatings 19:00 and 21:15 (no `slotInterval`). */
+export function fixedShift(overrides: Partial<Shift> = {}): Shift {
+  return rollingShift({
+    name: "Cena a turni",
+    start: "19:00",
+    lastSeating: "21:15",
+    seatingMode: "FIXED",
+    slotInterval: null,
+    seatings: ["19:00", "21:15"],
+    ...overrides,
+  });
+}
+
+/** An active ROLLING Friday shift 22:00 -> 01:00 every 30 minutes, `crossesMidnight`. */
+export function midnightShift(overrides: Partial<Shift> = {}): Shift {
+  return rollingShift({
+    name: "Notte",
+    start: "22:00",
+    lastSeating: "01:00",
+    crossesMidnight: true,
+    ...overrides,
+  });
+}
+
+/** A `rollingShift` limited to one area. */
+export function areaShift(areaId: string, overrides: Partial<Shift> = {}): Shift {
+  return rollingShift({ areaId, ...overrides });
+}
 
 export type Role = "OWNER" | "MANAGER" | "STAFF";
 

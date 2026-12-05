@@ -5,6 +5,8 @@ import {
   RESERVATION_URLS,
   dashboardBody,
   dashboardShift,
+  createdItem,
+  mockCreateReservation,
   mockDashboard,
   mockReservationAction,
   mockReservationSearch,
@@ -173,5 +175,94 @@ describe("mockReservationAction", () => {
       "no-show": "NO_SHOW",
       cancel: "CANCELLED_BY_RESTAURANT",
     });
+  });
+});
+
+describe("createdItem", () => {
+  const booking = {
+    startAt: "2026-12-11T18:00:00Z",
+    partySize: 3,
+    guest: { fullName: "Anna Verdi", phone: "+393478124590" },
+    walkIn: false,
+    force: false,
+  };
+
+  it("builds a CONFIRMED MANAGER item with one table from a booking body", () => {
+    expect(createdItem(booking)).toMatchObject({
+      source: "MANAGER",
+      status: "CONFIRMED",
+      partySize: 3,
+      startAt: "2026-12-11T18:00:00Z",
+      endAt: "2026-12-11T19:30:00.000Z",
+      guest: { fullName: "Anna Verdi", phone: "+393478124590", email: null },
+      guestNotes: null,
+      version: 1,
+    });
+    expect(createdItem(booking).tables).toHaveLength(1);
+  });
+
+  it("is SEATED for a walk-in, starts now and keeps the chosen table", () => {
+    const item = createdItem({
+      partySize: 2,
+      guest: { phone: "+393478124590" },
+      walkIn: true,
+      force: false,
+      tableIds: ["bbbbbbbb-0000-4000-8000-0000000000aa"],
+    });
+    expect(item.status).toBe("SEATED");
+    expect(Math.abs(new Date(item.startAt).getTime() - Date.now())).toBeLessThan(60_000);
+    expect(item.tables[0].id).toBe("bbbbbbbb-0000-4000-8000-0000000000aa");
+  });
+
+  it("gives every item its own id", () => {
+    expect(createdItem(booking).id).not.toBe(createdItem(booking).id);
+  });
+});
+
+describe("mockCreateReservation", () => {
+  const body = (partySize: number) => ({
+    startAt: "2026-12-11T18:00:00Z",
+    partySize,
+    guest: { fullName: "Anna Verdi" },
+    walkIn: false,
+    force: false,
+  });
+
+  it("records every body and answers 201 with createdItem by default", async () => {
+    const bodies = mockCreateReservation();
+    const res = await post(RESERVATION_URLS.create, body(2));
+    expect(res.status).toBe(201);
+    expect(await json(res)).toMatchObject({ source: "MANAGER", status: "CONFIRMED", partySize: 2 });
+    await post(RESERVATION_URLS.create, body(5));
+    expect(bodies.map((b) => b.partySize)).toEqual([2, 5]);
+  });
+
+  it("runs the resolver per call: an item, a problem, then a held response", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const bodies = mockCreateReservation(async (b, n) => {
+      if (n === 1) return problem(409, "SLOT_TAKEN");
+      if (n === 2) return createdItem(b, { code: "ZZZZZZ" });
+      await gate;
+      return createdItem(b);
+    });
+    const first = await post(RESERVATION_URLS.create, body(2));
+    expect(first.status).toBe(409);
+    expect((await json(first)).code).toBe("SLOT_TAKEN");
+    expect(await json(await post(RESERVATION_URLS.create, body(2)))).toMatchObject({
+      code: "ZZZZZZ",
+    });
+    let answered = false;
+    const pending = post(RESERVATION_URLS.create, body(2)).then((res) => {
+      answered = true;
+      return res;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(answered).toBe(false);
+    release();
+    expect((await pending).status).toBe(201);
+    expect(bodies).toHaveLength(3);
   });
 });

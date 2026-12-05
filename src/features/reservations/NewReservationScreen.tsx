@@ -73,7 +73,13 @@ export function NewReservationScreen() {
   useEffect(() => {
     if (!armed) return;
     const original = appRouter.navigate;
+    // A stale wrapper left behind by an out-of-order cleanup just forwards the call.
+    let active = true;
     const guarded: typeof original = (...args) => {
+      if (!active) {
+        original.apply(appRouter, args);
+        return;
+      }
       closed.current = false;
       setReplay(() => () => {
         // The route stays mounted under a pushed tab: close it first, then go where it was heading.
@@ -84,6 +90,7 @@ export function NewReservationScreen() {
     };
     appRouter.navigate = guarded;
     return () => {
+      active = false;
       if (appRouter.navigate === guarded) appRouter.navigate = original;
     };
   }, [armed]);

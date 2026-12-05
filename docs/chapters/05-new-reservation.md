@@ -68,9 +68,10 @@ A review fix-ups task is added at the end if needed.
   `['tables']`, 5 min), `useRestaurant` (`src/features/settings/api.ts`, `['restaurant']`:
   `timezone`, `defaultLocale`).
 - Create: `useCreateReservation` in `src/features/reservations/api.ts` (task 02),
-  `POST /reservations` with `ManagerCreateReservationRequest`. Not optimistic. On `201` the item
-  is written to `['reservations','byCode',item.code]`, then `['dashboard']`, `['reservations']`
-  and `['calendar']` are invalidated (this is how a booking for today appears in Oggi).
+  `POST /reservations` with `ManagerCreateReservationRequest`. Not optimistic. On `201`
+  `['dashboard']`, `['reservations']` and `['calendar']` are invalidated (this is how a booking
+  for today appears in Oggi), then the item is written to `['reservations','byCode',item.code]`
+  (after: the `['reservations']` prefix also matches the detail key and would mark it stale).
 - After a successful save the form navigates with `router.replace('/reservations/<code>')`: the
   detail opens from the seeded cache (no request) and shows code, status and the table the
   server assigned (design review B1a). Walk-in → status `SEATED`, booking → `CONFIRMED` (E8-7).

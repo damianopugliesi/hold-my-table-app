@@ -2,7 +2,7 @@
 
 - Chapter: 05-new-reservation
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done (reviewer APPROVED, round 1; backend check pending, run by the lead before task 04)
 - Design: none (server state); chapter file, Shared conventions (Server state, Error mapping)
 - Patterns to reuse: `useReservationAction` and `classifyActionFailure` (chapter 04),
   `ApiProblemError` (ADR 009)
@@ -63,3 +63,11 @@ UI and messages (tasks 04, 05).
 ## Dependencies
 
 05-01 (`mockCreateReservation`, `toCreateRequest` types). Can run in parallel with 05-03.
+
+## Result (lead)
+
+Tests `77792fd`, implementation `949b5b5` (`useCreateReservation`, `classifyCreateFailure`,
+`ApiProblemError.extras`), docs `541315f`. Reviewer approved round 1. Non-blocking notes: task
+status and the chapter's Server state order fixed by the lead; the stale lint remark in the
+progress line is history. Backend check blocked (local backend not running): the lead runs it
+before task 04 and records whether the `422` bodies carry the extras.

@@ -4,6 +4,34 @@ All notable changes to the Hold My Table Manager app. One entry per chapter.
 
 ## [Unreleased]
 
+### Chapter 05: New reservation (2026-12-07)
+
+Added
+- New reservation from Oggi: a "+" button at the bottom on phones, "Nuova prenotazione" in the
+  header on desktop. Phones get a full screen, desktop a dialog.
+- Phone booking or walk-in.
+  - Number of people, date, the times of the day computed from the shifts (grouped by shift),
+    and area.
+  - Optional table, "Assegna automaticamente" by default. Tables too small for the party are
+    disabled.
+  - Guest name, phone with country code, e-mail, language and notes.
+  - A walk-in is recorded as arrived now.
+- Every refusal from the server is explained in the form.
+  - "Forza le regole" resends the booking once when a restaurant rule blocks it: party size,
+    booking window or a day not bookable.
+  - "Forza le regole" is never offered when the table or area is full.
+- After saving, the detail of the new booking opens and the booking is already in Oggi.
+- Leaving the form with unsaved input asks first: back, Annulla, Esc, the tab bar, the sidebar,
+  and the browser's reload or close.
+- ADR 012 (new reservation decisions).
+
+Changed
+- The tab bar and the sidebar ask a screen with unsaved work before they change section.
+
+Fixed
+- On phones with a notch, the "+" button on Oggi sits at the normal distance above the tab bar.
+- Screen readers on the web read each field's error with the field.
+
 ### Chapter 04: Today (2026-12-04)
 
 Added

@@ -260,6 +260,9 @@ alert and offline banner also when no actions are left (task 04-12).
 
 ### New reservation (chapter 05)
 
+Decisions in ADR 012 (client-side slots, one forced retry, BD-11 workaround, inline table list,
+unsaved-form guard and navigation guard registry).
+
 Pure rules in `src/features/reservations/`. `slots.ts`: `slotsForDay` gives the `Slot`s
 (`time`, `startAt`, `shiftId`, `shiftName`) of a service date from the active shifts of that
 ISO weekday that fit the chosen area kind: ROLLING from `start` to `lastSeating` every

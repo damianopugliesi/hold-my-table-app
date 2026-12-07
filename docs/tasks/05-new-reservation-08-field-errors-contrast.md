@@ -2,7 +2,7 @@
 
 - Chapter: 05-new-reservation
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: done
+- Status: done (reviewer APPROVED, round 1)
 - Design: `stitch_design/nuova_prenotazione_*` (no visual change except the chip colours if the
   contrast fails); `docs/design/tokens.md`
 - Patterns to reuse: ADR 008 (aria props on the web), `aria-invalid` already on the fields;
@@ -56,3 +56,13 @@ area, as built).
 ## Dependencies
 
 05-06. Runs before 05-09 (both write `docs/progress.md`).
+
+## Result (lead)
+
+Tests `1992c55`, test fix `11ac0a9` (web describes now restore `Platform.OS`), implementation
+`91f6902` (`DateField.web.tsx`, `PhoneField.tsx`, `NewReservationForm.tsx`; `SlotPicker.tsx`
+unchanged). Reviewer approved round 1. Jest 114 suites / 2290 tests, `E2E: 825 passed / 830 total`
+(5 skipped by design, lead rerun). Checked slot chip contrast in Chromium: light 12.18:1, dark
+4.65:1 (white on rgb(107,118,126)): passes AA with a thin margin, so that dark pair must not be
+lightened. Accepted: the party value is a plain `Text` carrying the error link without
+`aria-invalid` (allowed by the task wording; little value for screen readers).

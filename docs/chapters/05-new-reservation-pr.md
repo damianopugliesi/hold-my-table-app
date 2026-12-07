@@ -65,7 +65,7 @@ tenant with `scripts/seed-local.sh`.
 
 - Lint has 0 errors and typecheck is clean.
 - Jest: 117 suites, 2309 tests.
-- `E2E: 825 passed / 830 total`, with 5 skipped by design.
+- `E2E: 825 passed / 825 total` (exit 0).
 - Backend QA pass (`docs/chapters/05-new-reservation-qa-report.md`):
   - 43 cases: 42 pass, 1 fails (BD-11, known), and area 13 (backend logs) is blocked.
   - Concurrency: 25 parallel creates on the last table give one `201`. 20 on the counter give

@@ -9,6 +9,7 @@ import { FormSheet } from "@/components/FormSheet";
 import { Icon } from "@/components/Icon";
 import { LoadingState } from "@/components/LoadingState";
 import { OfflineBanner } from "@/components/OfflineBanner";
+import { registerNavigationGuard } from "@/components/navigationGuard";
 import { useModalDialog } from "@/components/useModalDialog";
 import { useAreas, useTables } from "@/features/floor/api";
 import { useRestaurant } from "@/features/settings/api";
@@ -67,32 +68,19 @@ export function NewReservationScreen() {
     setReplay(() => repeat);
   });
 
-  // `router.navigate` (tab bar, sidebar) pushes instead of removing the form route, so
-  // `usePreventRemove` never sees it: while the guard is armed the imperative `navigate` is
-  // intercepted and replayed when the user leaves.
+  // Tab bar and sidebar push a route instead of removing this one, so `usePreventRemove` never
+  // sees them: while armed a registered guard opens the sheet and replays them when the user leaves.
   useEffect(() => {
     if (!armed) return;
-    const original = appRouter.navigate;
-    // A stale wrapper left behind by an out-of-order cleanup just forwards the call.
-    let active = true;
-    const guarded: typeof original = (...args) => {
-      if (!active) {
-        original.apply(appRouter, args);
-        return;
-      }
+    return registerNavigationGuard((_route, proceed) => {
       closed.current = false;
       setReplay(() => () => {
         // The route stays mounted under a pushed tab: close it first, then go where it was heading.
         if (appRouter.canGoBack()) appRouter.back();
         else appRouter.replace("/");
-        original.apply(appRouter, args);
+        proceed();
       });
-    };
-    appRouter.navigate = guarded;
-    return () => {
-      active = false;
-      if (appRouter.navigate === guarded) appRouter.navigate = original;
-    };
+    });
   }, [armed]);
   // The prevention is lifted by the render that set `released`: only then the action is replayed.
   useEffect(() => {

@@ -245,8 +245,8 @@ counted with `occupiesSeats`). A `CONFIRMED` / `NO_SHOW` row gets a quick "Arriv
 action errors are announced in the polite live region `today-status`.
 
 New reservation entry (chapter 05): below 1024 px a FAB (`today-new-fab`, `sizes.fab`, bottom right,
-offset by the bottom safe-area inset read from `SafeAreaInsetsContext`, scroll content padded by
-FAB height + `gutterMd` + inset); from 1024 px a header button (`today-new-button`, no FAB). Both
+offset by `pageMarginMobile` above the tab bar, which already pads the bottom safe-area inset; scroll content padded by
+FAB height + `gutterMd`); from 1024 px a header button (`today-new-button`, no FAB). Both
 are `Pressable`s outside the loading / error / empty branches (so also offline) and push
 `/reservations/new`; the accessible name is `today.new`, the `add` icon is decorative.
 
@@ -354,18 +354,21 @@ While the form is edited `NewReservationScreen` is "armed" and every way out ope
 buttons, which sit in the sheet content because `FormSheet` has no testID prop). Two paths, because
 `usePreventRemove` only sees a route being *removed*: back arrow, Annulla, Esc, scrim, close button
 and browser back pop the route (`router.back()`), so `usePreventRemove(armed, ...)` catches them.
-`router.navigate` (tab bar and sidebar, `AppShell`) *pushes* a route that is not in the stack, or
-pushes onto an existing one, so nothing is removed and the form would just go out of focus (in a
-`Slot` it is unmounted and the input lost). While armed the screen therefore wraps the imperative
-`router.navigate` and keeps the call; restored when disarmed or unmounted. Both paths store a
-"replay" (`repeat()` of the blocked removal, or the saved `navigate` call, which first closes the form
-route with `back()` / `replace('/')` because in a real stack the route stays mounted under the pushed
-tab): "Continua" drops it,
+tab bar and sidebar (`AppShell`) *push* a route that is not in the stack, so nothing is removed and the
+form would just go out of focus (in a `Slot` it is unmounted and the input lost). They therefore go
+through the navigation guard registry (`src/components/navigationGuard.ts`, task 05-09):
+`AppShell` calls `requestNavigation(route, () => router.navigate(route))`; with no guard it runs at
+once, otherwise the registered guard gets `(route, proceed)` and decides. One guard at a time (the
+last registered wins, unregistering a stale one does nothing). While armed the screen registers a
+guard that opens the sheet; `router.navigate` itself is never reassigned. Both paths store a
+"replay" (`repeat()` of the blocked removal, or closing the form route with `back()` /
+`replace('/')`, because in a real stack the route stays mounted under the pushed tab, and then
+`proceed()`): "Continua" drops it,
 "Esci" sets `released` (prevention lifted in that render) and replays it in an effect. A saved
 form sets `released` before `router.replace` to the detail, so that is never blocked. `useBeforeUnload(armed)`
 (`*.web.ts`: one `beforeunload` listener calling `preventDefault`; native: no-op) asks the browser
 before a tab close or reload. Esc with the sheet open closes only the sheet (`useModalDialog`
-topmost). Limit: only `router.navigate` is wrapped; a `Link` or `router.push` to another tab is not.
+topmost). Limit: only the shell entries ask the registry; a `Link` or `router.push` to another tab does not.
 
 ### Reservation detail URL
 

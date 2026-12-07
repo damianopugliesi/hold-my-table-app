@@ -1,8 +1,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useContext, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
@@ -44,7 +43,6 @@ export function TodayScreen() {
   const { t: tc } = useTranslation("common", { i18n });
   const { colors, typography, spacing, sizes, radii } = useTheme();
   const online = useIsOnline();
-  const insets = useContext(SafeAreaInsetsContext);
   const router = useRouter();
   const { shift: shiftParam } = useLocalSearchParams<{ shift?: string }>();
   const dashboard = useTodayDashboard();
@@ -86,11 +84,11 @@ export function TodayScreen() {
       padding: spacing.pageMarginMobile,
       gap: spacing.gutterMd,
     },
-    contentWithFab: { paddingBottom: sizes.fab + spacing.gutterMd + (insets?.bottom ?? 0) },
+    contentWithFab: { paddingBottom: sizes.fab + spacing.gutterMd },
     fab: {
       position: "absolute",
       right: spacing.pageMarginMobile,
-      bottom: spacing.pageMarginMobile + (insets?.bottom ?? 0),
+      bottom: spacing.pageMarginMobile,
       width: sizes.fab,
       height: sizes.fab,
       alignItems: "center",

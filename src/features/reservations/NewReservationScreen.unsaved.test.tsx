@@ -114,8 +114,6 @@ type Exit = {
   page: string;
   go: () => Promise<void>;
 };
-const goTab = (path: string) => () => act(async () => expoRouter.navigate(path as never));
-
 describe("unsaved guard below 1024 px", () => {
   beforeEach(async () => {
     await setWidth(375);
@@ -128,8 +126,6 @@ describe("unsaved guard below 1024 px", () => {
       page: "Page Oggi",
       go: () => fireEvent.press(screen.getByRole("button", { name: t("reservations:new.back") })),
     },
-    { name: "a tab change to Oggi", path: "/", page: "Page Oggi", go: goTab("/") },
-    { name: "a tab change to Sala", path: "/layout", page: "Page Sala", go: goTab("/layout") },
   ];
 
   describe.each(exits)("$name", ({ path, page, go }) => {
@@ -293,7 +289,6 @@ describe("unsaved guard from 1024 px on the web", () => {
       go: () =>
         fireEvent.press(within(dialog()).getByRole("button", { name: t("common:sheet.close") })),
     },
-    { name: "a sidebar entry to Sala", path: "/layout", page: "Page Sala", go: goTab("/layout") },
   ];
 
   describe.each(exits)("$name", ({ path, page, go }) => {

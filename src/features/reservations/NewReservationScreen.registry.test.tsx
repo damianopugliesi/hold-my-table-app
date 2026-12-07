@@ -56,6 +56,8 @@ const typeName = () =>
   fireEvent.changeText(screen.getByLabelText(t("reservations:new.guest.name")), "Anna");
 const sheet = () => screen.findByTestId("new-reservation-unsaved");
 
+const nameInput = () => screen.getByLabelText(t("reservations:new.guest.name"));
+
 describe.each([
   ["tab bar", 375, "tab"],
   ["sidebar", 1280, "link"],
@@ -64,39 +66,68 @@ describe.each([
     await setWidth(width);
   });
 
-  it("an untouched form leaves at once", async () => {
-    const view = await openForm();
-    await fireEvent.press(screen.getByRole(role, { name: "Sala" }));
-    expect(await screen.findByText("Page Sala")).toBeOnTheScreen();
-    expect(screen.queryByTestId("new-reservation-unsaved")).toBeNull();
-    expect(view.router.getPathname()).toBe("/layout");
+  describe.each([
+    ["Sala", "/layout", "Page Sala"],
+    ["Oggi", "/", "Page Oggi"],
+  ] as const)("heading to %s", (entry, path, page) => {
+    const press = () => fireEvent.press(screen.getByRole(role, { name: entry }));
+
+    it("an untouched form leaves at once", async () => {
+      const view = await openForm();
+      await press();
+      expect(await screen.findByText(page)).toBeOnTheScreen();
+      expect(screen.queryByTestId("new-reservation-unsaved")).toBeNull();
+      expect(view.router.getPathname()).toBe(path);
+    });
+
+    it("an edited form asks and stays on the form", async () => {
+      const view = await openForm();
+      await typeName();
+      await press();
+      const open = await sheet();
+      expect(
+        within(open).getByRole("button", { name: t("reservations:new.unsaved.leave") }),
+      ).toBeOnTheScreen();
+      expect(view.router.getPathname()).toBe("/reservations/new");
+      expect(screen.queryByText(page)).toBeNull();
+    });
+
+    it("Continua a modificare keeps the input and the route", async () => {
+      const view = await openForm();
+      await typeName();
+      await press();
+      const open = await sheet();
+      await fireEvent.press(
+        within(open).getByRole("button", { name: t("reservations:new.unsaved.stay") }),
+      );
+      await settle();
+      expect(screen.queryByTestId("new-reservation-unsaved")).toBeNull();
+      expect(nameInput()).toHaveDisplayValue("Anna");
+      expect(view.router.getPathname()).toBe("/reservations/new");
+    });
+
+    it("Esci senza salvare goes where the user was heading", async () => {
+      const view = await openForm();
+      await typeName();
+      await press();
+      await fireEvent.press(
+        within(await sheet()).getByRole("button", { name: t("reservations:new.unsaved.leave") }),
+      );
+      expect(await screen.findByText(page)).toBeOnTheScreen();
+      expect(screen.queryByTestId("new-reservation-unsaved")).toBeNull();
+      expect(screen.queryByTestId("new-reservation-form")).toBeNull();
+      expect(view.router.getPathname()).toBe(path);
+    });
   });
 
-  it("an edited form asks, and Continua a modificare stays", async () => {
-    const view = await openForm();
-    await typeName();
-    await fireEvent.press(screen.getByRole(role, { name: "Sala" }));
-    const open = await sheet();
-    expect(view.router.getPathname()).toBe("/reservations/new");
-    await fireEvent.press(
-      within(open).getByRole("button", { name: t("reservations:new.unsaved.stay") }),
-    );
-    expect(screen.queryByTestId("new-reservation-unsaved")).toBeNull();
-    expect(view.router.getPathname()).toBe("/reservations/new");
-  });
-
-  it("Esci senza salvare goes where the user was heading", async () => {
-    const view = await openForm();
+  it("after leaving the form the tabs are free again", async () => {
+    await openForm();
     await typeName();
     await fireEvent.press(screen.getByRole(role, { name: "Sala" }));
     await fireEvent.press(
       within(await sheet()).getByRole("button", { name: t("reservations:new.unsaved.leave") }),
     );
     expect(await screen.findByText("Page Sala")).toBeOnTheScreen();
-    expect(screen.queryByTestId("new-reservation-form")).toBeNull();
-    expect(view.router.getPathname()).toBe("/layout");
-
-    // The form is gone: the tabs are free again.
     await fireEvent.press(screen.getByRole(role, { name: "Oggi" }));
     expect(await screen.findByText("Page Oggi")).toBeOnTheScreen();
     expect(screen.queryByTestId("new-reservation-unsaved")).toBeNull();

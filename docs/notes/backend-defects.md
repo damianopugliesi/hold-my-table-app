@@ -49,7 +49,10 @@ serialises). Never paste whole passwords or tokens (truncate: `eyJhbGci…`).
 - Impact on the app: the delete confirmation says only "L'operazione non si può annullare":
   the owner is not told that tables and shifts go too. Needs a decision: backend follows the
   contract, or the contract and the app confirmation change (ask the user).
-- Status: open
+- Decision (user, 2026-12-07): keep the cascade (backlog E3-1 wins). The backend fixes the
+  `DELETE /areas/{id}` `409` description in its `docs/openapi.yaml` (409 only with future active
+  reservations); the app's delete confirmation states how many tables and shifts go with the area.
+- Status: open (decided; to send to backend)
 
 ### BD-03 PATCH cannot clear `durationMin` / `maxCovers` of a shift; `null` bumps the version
 
@@ -68,7 +71,11 @@ serialises). Never paste whole passwords or tokens (truncate: `eyJhbGci…`).
 - Reproduced twice: yes (two tenants)
 - Impact on the app: ShiftForm leaves an emptied field out of the PATCH, so the save looks
   successful and the old value stays. Same for `PatchTableRequest.maxPartySize`.
-- Status: open
+- Decision (user, 2026-12-07): JSON Merge Patch semantics. An explicit `null` clears the field
+  (`durationMin`, `maxCovers`, `maxPartySize`); an absent field is left unchanged. The backend
+  implements it and documents it in `docs/openapi.yaml`; after the fix the app sends `null`
+  when the user empties the field.
+- Status: open (decided; to send to backend)
 
 ### BD-04 Duplicate table label returns `409 CONFLICT`, not in the contract
 
@@ -161,7 +168,11 @@ serialises). Never paste whole passwords or tokens (truncate: `eyJhbGci…`).
 - Impact on the app: the confirmation sheet shows "Avvisa l'ospite via e-mail" for Conferma and
   Rifiuta too, and turning it off has no effect. Waiting for the user: either the backend honours
   the flag, or the app shows the switch only for Cancella (contract copy fixed by ADR).
-- Status: open
+- Decision (user, 2026-12-07): the backend honours `notifyGuest: false` on `confirm` and
+  `reject` too, as our contract copy says (reason: a phone booking or a walk-in may not want, or
+  have, a guest e-mail). Backlog E8-4 to be aligned by the backend team. The app keeps the switch
+  on Conferma, Rifiuta and Cancella.
+- Status: open (decided; to send to backend)
 
 ### BD-09 A cancelled counter booking moves to another shift in the dashboard
 

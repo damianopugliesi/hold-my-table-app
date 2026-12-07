@@ -37,7 +37,10 @@ None.
 
 1. `navigationGuard`: unit tests for no guard, one guard (proceed / not proceed), replacement and
    out-of-order unregister.
-2. All 05-06 unsaved-guard tests (Jest and e2e) still pass unchanged; `appRouter.navigate` is
+2. All 05-06 unsaved-guard tests (Jest and e2e) still pass, except the Jest cases that call
+   `router.navigate` directly without `AppShell` (they tested the patch): the test-engineer moves
+   them to the tab bar / sidebar inside `AppShell` or drops them as superseded by
+   `NewReservationScreen.registry.test.tsx` (lead decision 2026-12-07); `appRouter.navigate` is
    never reassigned (grep-free assertion: the router's `navigate` is the original after mount).
 3. Tab bar and sidebar from an untouched form leave at once; from an edited form they ask.
 4. Oggi FAB: with a bottom inset of 34 the gap between the FAB and the tab bar equals the one with

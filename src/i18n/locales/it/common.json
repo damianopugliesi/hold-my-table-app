@@ -1,4 +1,7 @@
 {
+  "dateField": {
+    "placeholder": "AAAA-MM-GG"
+  },
   "nav": {
     "today": "Oggi",
     "floor": "Sala",

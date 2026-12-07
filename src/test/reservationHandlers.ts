@@ -26,6 +26,7 @@ export type DashboardBody = Schemas["DashboardResponse"];
 export type DashboardShift = DashboardBody["shifts"][number];
 export type ReservationPage = Schemas["ReservationPage"];
 export type ReservationActionBody = Schemas["ReservationActionRequest"];
+export type CreateReservationBody = Schemas["ManagerCreateReservationRequest"];
 
 export const RESERVATION_URLS = {
   dashboard: `${BASE}/dashboard/today`,
@@ -34,6 +35,8 @@ export const RESERVATION_URLS = {
   action: (id: string, action: ReservationAction) => `${BASE}/reservations/${id}/${action}`,
   /** MSW pattern matching every action. */
   actionPattern: `${BASE}/reservations/:id/:action`,
+  /** `POST /reservations` (`createManagerReservation`). */
+  create: `${BASE}/reservations`,
 } as const;
 
 /** Resulting status of each action (the `applyReservationAction` table of the contract). */
@@ -181,4 +184,70 @@ export function mockReservationAction(resolver: ActionResolver = defaultActionRe
     }),
   );
   return calls;
+}
+
+let createdCounter = 0;
+
+/**
+ * The `ReservationItem` the server answers `POST /reservations` with (201), built from the request
+ * body: source `MANAGER`, `CONFIRMED` (`SEATED` for a walk-in, E8-7), one table (the chosen one,
+ * or the one the server assigns when none is chosen), 90 minutes long. A walk-in starts now.
+ */
+export function createdItem(
+  body: CreateReservationBody,
+  overrides: Partial<ReservationItem> = {},
+): ReservationItem {
+  createdCounter += 1;
+  const startAt = body.startAt ?? new Date().toISOString();
+  const chosen = body.tableIds?.[0];
+  return {
+    id: `eeeeeeee-0000-4000-8000-${String(createdCounter).padStart(12, "0")}`,
+    code: "N3WR5V",
+    status: body.walkIn ? "SEATED" : "CONFIRMED",
+    source: "MANAGER",
+    partySize: body.partySize,
+    startAt,
+    endAt: new Date(new Date(startAt).getTime() + 90 * 60_000).toISOString(),
+    guest: {
+      fullName: body.guest.fullName ?? "",
+      email: body.guest.email ?? null,
+      phone: body.guest.phone ?? null,
+    },
+    tables: [
+      chosen === undefined
+        ? { id: "bbbbbbbb-0000-4000-8000-000000000001", label: "T1" }
+        : { id: chosen, label: "T1" },
+    ],
+    guestNotes: body.guestNotes ?? null,
+    internalNotes: body.internalNotes ?? null,
+    version: 1,
+    ...overrides,
+  };
+}
+
+type CreateAnswer = ReservationItem | Response;
+/** May return a promise, to hold the response back (e.g. to read the pending state). */
+export type CreateResolver = (
+  body: CreateReservationBody,
+  n: number,
+) => CreateAnswer | Promise<CreateAnswer>;
+
+/**
+ * Answers `POST /reservations`. `resolver(body, n)` runs once per request (n is 1-based) and may
+ * return an item (sent as 201), a `Response` (e.g. `problem(409, "SLOT_TAKEN")`) or a promise of
+ * either; the default is `createdItem(body)`. Returns the list of every request body received, in
+ * order.
+ */
+export function mockCreateReservation(
+  resolver: CreateResolver = (body) => createdItem(body),
+): CreateReservationBody[] {
+  const bodies: CreateReservationBody[] = [];
+  server.use(
+    http.post(RESERVATION_URLS.create, async ({ request }) => {
+      bodies.push((await request.json()) as CreateReservationBody);
+      const answer = await resolver(bodies[bodies.length - 1], bodies.length);
+      return answer instanceof Response ? answer : HttpResponse.json(answer, { status: 201 });
+    }),
+  );
+  return bodies;
 }

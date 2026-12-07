@@ -195,7 +195,58 @@ serialises). Never paste whole passwords or tokens (truncate: `eyJhbGci…`).
   `46741be` (2026-12-03), our contract copy does not have these endpoints either.
 - traceId: none recorded
 - Reproduced twice: yes
-- Impact on the app: none in chapter 04; chapter 05 (new reservation) plans on E8-10.
+- Impact on the app: none in chapter 04; chapter 05 plans without it (design review B1a).
+- Status: open
+
+### BD-11 `preferredArea: COUNTER` gives `409 SLOT_TAKEN` on a free counter
+
+- Date, found by: 2026-12-05, lead (task 05-02 backend check)
+- Kind: defect
+- Severity: medium (a phone booking for the omakase counter cannot use automatic assignment)
+- Area and AC: 7 Manager reservation flow, 5 Availability; E7-2, E6-3, E8-7
+- Steps (seeded tenant, `scripts/seed-local.sh`; counter "Bancone" 10 seats, max 4, FIXED
+  omakase 19:00 / 21:15 on Sunday):
+  curl -s -X POST localhost:8080/api/v1/manager/reservations -H "Authorization: Bearer eyJhbGci…"
+  -H 'Content-Type: application/json' -d '{"startAt":"2026-12-06T21:15:00+01:00","partySize":2,
+  "preferredArea":"COUNTER","guest":{"fullName":"K2"}}'
+- Expected (with reference): `201` on the counter (backlog E6-3 "preferredArea=COUNTER: only the
+  counter seats are considered"; E7-2: `409` only when the preferred area is full).
+- Actual: `409 SLOT_TAKEN` with the counter empty at 21:15 (also at 19:00 for 4 people, first
+  booking of the day). The same booking with `"tableIds":["<counter id>"]` instead of
+  `preferredArea` gives `201` on "Bancone"; `preferredArea: INDOOR` works.
+- traceId: `537dd237a8c90d13bd030ac7804e857d`, `5d153c9df11a6858a00c12544c9b8691`
+- Reproduced twice: yes (two tenants)
+- Impact on the app: workaround applied (user decision 2026-12-05): with area "Bancone" and no
+  table chosen the new reservation form sends the counter's id in `tableIds` (with
+  `preferredArea: COUNTER`, checked: `201`); to remove when fixed.
+- Re-checked 2026-12-07 (lead, chapter 05 QA pass, new tenant, Tuesday 19:00, party 2): still
+  `409 SLOT_TAKEN`.
+- Status: open
+
+### BD-12 Same `Idempotency-Key` in parallel: the others get an undocumented `409 CONFLICT`
+
+- Date, found by: 2026-12-07, lead (chapter 05 QA pass)
+- Kind: ambiguous spec
+- Severity: low
+- Area and AC: 10 Concurrency, 6 Public booking; backlog D12, `Idempotency-Key` AC ("the same
+  response as the first, same `id`, no second reservation")
+- Steps (secret key `sk_test_…`, published MANUAL tenant, 8 requests at once with one key):
+  seq 1 8 | xargs -P 8 -I{} curl -s -X POST localhost:8080/api/v1/public/restaurants/<slug>/reservations
+  -H 'X-Api-Key: sk_test_…' -H 'Idempotency-Key: <one uuid>' -H 'Content-Type: application/json'
+  -d '{"startAt":"2026-12-13T20:00:00+01:00","partySize":2,"guest":{"fullName":"Idem2 QA",
+  "email":"idem2.qa05@example.test","phone":"+393339998888"},"locale":"en","privacyAccepted":true}'
+- Expected (with reference): one reservation; the contract documents a replay as "the same
+  reservation" and a different body as `IDEMPOTENCY_KEY_REUSED`, but says nothing about a replay
+  that arrives while the first request is still running.
+- Actual: one `201` (`PENDING`, one e-mail), seven `409` `code: CONFLICT` ("L'operazione è in
+  conflitto con lo stato attuale della risorsa."); a replay after the burst returns `201` with
+  the same reservation. The invariant (one reservation) holds; the `409` and its `code` are not
+  in the contract.
+- traceId: `0064ef2b22e6029a37d3bb485b1fcc0d`, `58262757abeeb491ea020bea4060dc3e`
+- Reproduced twice: yes (three bursts, 10, 10 and 8 requests)
+- Impact on the app: none (the manager app does not send `Idempotency-Key`); clients of the
+  public API should treat this `409` as "retry later". Ask the backend to document it (e.g. a
+  specific code such as `IDEMPOTENCY_IN_PROGRESS` with `Retry-After`).
 - Status: open
 
 ## Closed

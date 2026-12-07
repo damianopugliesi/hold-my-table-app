@@ -16,6 +16,8 @@ export class ApiProblemError extends Error {
   readonly traceId: string | null;
   readonly errors: { field: string; message: string }[];
   readonly missingSteps: ProblemStep[];
+  /** The rest of the problem body (e.g. `minPartySize` of a 422), untyped: read with care. */
+  readonly extras: Readonly<Record<string, unknown>>;
 
   constructor(status: number, body: unknown) {
     super(`API answered ${status}`);
@@ -30,6 +32,14 @@ export class ApiProblemError extends Error {
     this.traceId = typeof record.traceId === "string" ? record.traceId : null;
     const steps: unknown[] = Array.isArray(record.missingSteps) ? record.missingSteps : [];
     this.missingSteps = STEP_KEYS.filter((key) => steps.includes(key));
+    const {
+      code: _code,
+      traceId: _traceId,
+      errors: _errors,
+      missingSteps: _steps,
+      ...rest
+    } = record as Record<string, unknown>;
+    this.extras = rest;
   }
 }
 

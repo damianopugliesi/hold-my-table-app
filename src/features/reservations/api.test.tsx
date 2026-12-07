@@ -17,20 +17,25 @@
  *    `['dashboard']`, `['reservations']`, `['calendar']`. Failures: `ApiProblemError`; a rejected
  *    fetch is any other error.
  */
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { HttpResponse } from "msw";
 
 import { ApiProblemError } from "@/features/setup/apiProblem";
+import { useTodayDashboard } from "@/features/today/api";
 import { problem } from "@/test/problem";
 import { createQueryWrapper } from "@/test/queryWrapper";
 import {
   ACTION_TARGET_STATUS,
+  createdItem,
   dashboardBody,
   dashboardShift,
+  mockCreateReservation,
+  mockDashboard,
   mockReservationAction,
   mockReservationSearch,
   reservationItem,
+  type CreateReservationBody,
   type DashboardBody,
   type ReservationAction,
   type ReservationItem,
@@ -38,7 +43,7 @@ import {
 } from "@/test/reservationHandlers";
 import { settle } from "@/test/act";
 
-import { useReservationAction, useReservationByCode } from "./api";
+import { useCreateReservation, useReservationAction, useReservationByCode } from "./api";
 
 const DASHBOARD_KEY = ["dashboard", "today"];
 const byCodeKey = (code: string) => ["reservations", "byCode", code];
@@ -428,6 +433,211 @@ describe("useReservationAction", () => {
     it("holds both fields when both are given, and never id, code or action", async () => {
       const body = await run({ reason: "Chiuso", notifyGuest: true });
       expect(body).toEqual({ reason: "Chiuso", notifyGuest: true });
+    });
+  });
+});
+
+/**
+ * Task 05-02, AC 1, 2 and 4. Contract: `createManagerReservation` (docs/api-contract/openapi.yaml).
+ *
+ * Assumed API of './api': `useCreateReservation()`: `useMutation`, variables = the
+ * `ManagerCreateReservationRequest` body (as built by `toCreateRequest`), sent as is to
+ * `POST /reservations`. Not optimistic. Resolves with the `ReservationItem`; on success writes it
+ * to `['reservations','byCode',item.code]` and invalidates `['dashboard']`, `['reservations']`,
+ * `['calendar']`. A non-2xx is thrown as `ApiProblemError`, a rejected fetch as any other error,
+ * and no cache is touched.
+ */
+describe("useCreateReservation", () => {
+  const BOOKING: CreateReservationBody = {
+    startAt: "2026-12-10T19:30:00+01:00",
+    partySize: 4,
+    guest: { fullName: "Anna Verdi", email: null, phone: "+393331234567" },
+    preferredArea: "INDOOR",
+    walkIn: false,
+    force: false,
+    guestNotes: "Birthday",
+    internalNotes: null,
+    locale: "it",
+  };
+  const WALK_IN: CreateReservationBody = {
+    partySize: 2,
+    guest: { fullName: "Luca", email: null, phone: null },
+    preferredArea: null,
+    tableIds: ["bbbbbbbb-0000-4000-8000-000000000009"],
+    walkIn: true,
+    force: false,
+    guestNotes: null,
+    internalNotes: null,
+    locale: "en",
+  };
+
+  async function setup() {
+    const { client, Wrapper } = createQueryWrapper();
+    const view = await renderHook(
+      () => ({ create: useCreateReservation(), dashboard: useTodayDashboard() }),
+      { wrapper: Wrapper },
+    );
+    await waitFor(() => expect(view.result.current.dashboard.isSuccess).toBe(true));
+    const fire = (vars: CreateReservationBody) =>
+      act(async () => {
+        view.result.current.create.mutate(vars);
+      });
+    return { client, ...view, fire };
+  }
+
+  it("sends one request per mutate with the body exactly as given", async () => {
+    mockDashboard();
+    const bodies = mockCreateReservation();
+    const t = await setup();
+    await t.fire(BOOKING);
+    await waitFor(() => expect(t.result.current.create.isSuccess).toBe(true));
+    await settle();
+    expect(bodies).toEqual([BOOKING]);
+    await t.fire(WALK_IN);
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    expect(bodies[1]).toEqual(WALK_IN);
+    expect(bodies[1]).not.toHaveProperty("startAt");
+    await t.unmount();
+    t.client.clear();
+  });
+
+  it("resolves with the server item", async () => {
+    mockDashboard();
+    const item = createdItem(BOOKING, { code: "SRV123" });
+    mockCreateReservation(() => item);
+    const t = await setup();
+    await t.fire(BOOKING);
+    await waitFor(() => expect(t.result.current.create.isSuccess).toBe(true));
+    expect(t.result.current.create.data).toEqual(item);
+    await t.unmount();
+    t.client.clear();
+  });
+
+  it("is not optimistic: nothing is cached while the request is pending", async () => {
+    mockDashboard();
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const bodies = mockCreateReservation(async (body) => {
+      await gate;
+      return createdItem(body, { code: "HELD12" });
+    });
+    const t = await setup();
+    await t.fire(BOOKING);
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(t.result.current.create.isPending).toBe(true);
+    expect(t.client.getQueryData(byCodeKey("HELD12"))).toBeUndefined();
+    release();
+    await waitFor(() => expect(t.result.current.create.isSuccess).toBe(true));
+    await t.unmount();
+    t.client.clear();
+  });
+
+  it("after 201 the detail query of the new code has the item and makes no request", async () => {
+    mockDashboard();
+    const item = createdItem(BOOKING, { code: "NEW777" });
+    mockCreateReservation(() => item);
+    const search = mockReservationSearch();
+    const t = await setup();
+    await t.fire(BOOKING);
+    await waitFor(() => expect(t.result.current.create.isSuccess).toBe(true));
+    expect(t.client.getQueryData(byCodeKey("NEW777"))).toEqual(item);
+
+    const detail = await renderHook(() => useReservationByCode("NEW777"), {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={t.client}>{children}</QueryClientProvider>
+      ),
+    });
+    expect(detail.result.current.data).toEqual(item);
+    await settle();
+    expect(search.calls).toBe(0);
+    await detail.unmount();
+    await t.unmount();
+    t.client.clear();
+  });
+
+  it("after 201 the dashboard is refetched and the other lists are invalidated", async () => {
+    const dashboard = mockDashboard();
+    mockCreateReservation();
+    const t = await setup();
+    t.client.setQueryData(["reservations", "list", {}], { items: [] });
+    t.client.setQueryData(["calendar", "2026-12"], { month: "2026-12", days: [] });
+    expect(dashboard.n).toBe(1);
+    await t.fire(BOOKING);
+    await waitFor(() => expect(dashboard.n).toBe(2));
+    expect(isInvalidated(t.client, ["reservations", "list", {}])).toBe(true);
+    expect(isInvalidated(t.client, ["calendar", "2026-12"])).toBe(true);
+    await t.unmount();
+    t.client.clear();
+  });
+
+  describe("a failure leaves every cache untouched", () => {
+    const FAILURES: [string, () => Response, number | null, string | null][] = [
+      ["409 SLOT_TAKEN", () => problem(409, "SLOT_TAKEN"), 409, "SLOT_TAKEN"],
+      [
+        "422 PARTY_SIZE_NOT_ALLOWED",
+        () => problem(422, "PARTY_SIZE_NOT_ALLOWED", { minPartySize: 1, maxPartySize: 10 }),
+        422,
+        "PARTY_SIZE_NOT_ALLOWED",
+      ],
+      [
+        "400 VALIDATION_ERROR",
+        () =>
+          problem(400, "VALIDATION_ERROR", {
+            errors: [{ field: "partySize", message: "Too big" }],
+          }),
+        400,
+        "VALIDATION_ERROR",
+      ],
+      ["500", () => problem(500, "INTERNAL_ERROR"), 500, "INTERNAL_ERROR"],
+      ["network error", () => HttpResponse.error(), null, null],
+    ];
+
+    it.each(FAILURES)("%s", async (_name, answer, status, code) => {
+      const dashboard = mockDashboard();
+      mockCreateReservation(() => answer());
+      const t = await setup();
+      const listKey = ["reservations", "list", {}];
+      const calendarKey = ["calendar", "2026-12"];
+      const listData = { items: [reservationItem()] };
+      const calendarData = { month: "2026-12", days: [] };
+      t.client.setQueryData(listKey, listData);
+      t.client.setQueryData(calendarKey, calendarData);
+      t.client.setQueryData(byCodeKey(CODE), reservationItem({ code: CODE }));
+      const dashBefore = t.client.getQueryData(DASHBOARD_KEY);
+      const cacheBefore = t.client
+        .getQueryCache()
+        .getAll()
+        .map((q) => [q.queryKey, q.state.data]);
+
+      await t.fire(BOOKING);
+      await waitFor(() => expect(t.result.current.create.isError).toBe(true));
+      await settle();
+
+      expect(t.client.getQueryData(DASHBOARD_KEY)).toEqual(dashBefore);
+      expect(t.client.getQueryData(listKey)).toEqual(listData);
+      expect(t.client.getQueryData(calendarKey)).toEqual(calendarData);
+      expect(
+        t.client
+          .getQueryCache()
+          .getAll()
+          .map((q) => [q.queryKey, q.state.data]),
+      ).toEqual(cacheBefore);
+      expect(isInvalidated(t.client, DASHBOARD_KEY)).toBe(false);
+      expect(isInvalidated(t.client, listKey)).toBe(false);
+      expect(isInvalidated(t.client, calendarKey)).toBe(false);
+      expect(dashboard.n).toBe(1);
+      const error = t.result.current.create.error;
+      if (status === null) {
+        expect(error).not.toBeInstanceOf(ApiProblemError);
+      } else {
+        expect(error).toBeInstanceOf(ApiProblemError);
+        expect((error as ApiProblemError).status).toBe(status);
+        expect((error as ApiProblemError).code).toBe(code);
+      }
+      await t.unmount();
+      t.client.clear();
     });
   });
 });

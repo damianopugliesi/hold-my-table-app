@@ -130,3 +130,33 @@ export function useReservationAction() {
       ]),
   });
 }
+
+export type CreateReservationRequest = components["schemas"]["ManagerCreateReservationRequest"];
+
+/**
+ * Creates a manager reservation (not optimistic). On success the item is written to its detail
+ * query and the lists are refreshed; on failure nothing is touched.
+ */
+export function useCreateReservation() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: CreateReservationRequest): Promise<ReservationItem> => {
+      const result = await apiClient.POST("/api/v1/manager/reservations", { body });
+      if (!result.response.ok || result.data === undefined) {
+        throw new ApiProblemError(result.response.status, result.error);
+      }
+      return result.data;
+    },
+    onSuccess: (item) => {
+      const refreshed = Promise.all([
+        client.invalidateQueries({ queryKey: ["dashboard"] }),
+        client.invalidateQueries({ queryKey: ["reservations"] }),
+        client.invalidateQueries({ queryKey: ["calendar"] }),
+      ]);
+      // After the invalidation (["reservations"] also matches the detail key): the fresh item
+      // must not be marked stale, or opening the detail would refetch it.
+      client.setQueryData<ReservationItem | null>(byCodeKey(item.code), item);
+      return refreshed;
+    },
+  });
+}

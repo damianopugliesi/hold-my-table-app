@@ -1,6 +1,103 @@
 {
   "new": {
-    "title": "New reservation"
+    "title": "New reservation",
+    "date": {
+      "label": "Date"
+    },
+    "time": {
+      "label": "Time",
+      "none": "No shift on this day",
+      "noneMessage": "Choose another date or change the area."
+    },
+    "guest": {
+      "phone": "Phone",
+      "countryCode": "Country code",
+      "phonePlaceholder": "333 123 4567",
+      "phoneHint": "Country code, then the number: spaces and dashes are allowed.",
+      "name": "Guest name",
+      "namePlaceholder": "Jane Smith",
+      "email": "E-mail",
+      "emailPlaceholder": "name@example.com",
+      "language": "Guest language"
+    },
+    "validation": {
+      "dateRequired": "Choose a date.",
+      "datePast": "The date cannot be in the past.",
+      "timeRequired": "Choose a time.",
+      "nameOrPhoneRequired": "Enter at least the name or the phone.",
+      "phoneInvalid": "Invalid phone: use the international prefix, for example +39.",
+      "emailInvalid": "Invalid e-mail address.",
+      "emailTooLong": "The e-mail can have at most 254 characters.",
+      "nameTooLong": "The name can have at most 120 characters.",
+      "guestNotesTooLong": "The note can have at most 1000 characters.",
+      "internalNotesTooLong": "The internal note can have at most 2000 characters.",
+      "partySizeInvalid": "The party must be between 1 and 100."
+    },
+    "mode": {
+      "label": "Type",
+      "booking": "Booking",
+      "walkIn": "Walk-in"
+    },
+    "party": {
+      "label": "Guests",
+      "decrease": "Fewer guests",
+      "increase": "More guests",
+      "value_one": "{{count}} guest",
+      "value_other": "{{count}} guests"
+    },
+    "walkInNow": {
+      "title": "Now",
+      "body": "Immediate seating in the dining room"
+    },
+    "area": {
+      "label": "Area",
+      "any": "Any",
+      "INDOOR": "Indoor",
+      "OUTDOOR": "Outdoor",
+      "COUNTER": "Counter"
+    },
+    "language": {
+      "it": "Italiano",
+      "en": "English"
+    },
+    "notes": {
+      "guest": "Guest note",
+      "internal": "Internal note",
+      "placeholder": "Allergies, special requests"
+    },
+    "submit": {
+      "booking": "Confirm booking",
+      "walkIn": "Register walk-in"
+    },
+    "cancel": "Cancel",
+    "back": "Back",
+    "unsaved": {
+      "title": "Unsaved changes",
+      "message": "You have entered data that has not been saved. If you leave, it will be lost.",
+      "stay": "Keep editing",
+      "leave": "Leave without saving"
+    },
+    "capacity": {
+      "counterTooBig": "The counter seats at most {{max}} guests."
+    },
+    "table": {
+      "label": "Table",
+      "any": "Assign automatically",
+      "tooSmall": "Too small: at most {{max}} guests",
+      "option": "{{label}} · {{area}} · {{min}}–{{max}} seats",
+      "counterOption": "{{label}} · {{area}} · max {{max}} per party"
+    },
+    "errors": {
+      "SLOT_TAKEN": "No seat is free at that time. Try another time, area or table.",
+      "SLOT_NOT_BOOKABLE": "This time cannot be booked under the restaurant's rules.",
+      "PARTY_SIZE_NOT_ALLOWED": "The party must be {{min}} to {{max}} guests.",
+      "OUTSIDE_BOOKING_WINDOW": "The date is beyond the bookable period: the last day is {{date}}.",
+      "NOT_FOUND": "The chosen table no longer exists. Choose another."
+    },
+    "force": "Override the rules",
+    "status": {
+      "failed": "Reservation not saved"
+    }
   },
   "detail": {
     "title": "Reservation details",

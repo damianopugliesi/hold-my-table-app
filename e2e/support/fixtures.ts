@@ -16,6 +16,10 @@
  *  - `floor` (option, default undefined): `floor` option of the mock, the areas and tables
  *    `GET /areas` and `GET /tables` serve, see mockApi. `test.use({ floor: { areas: [MOCK_AREA],
  *    tables: [MOCK_TABLE] } })`.
+ *  - `shifts` (option, default undefined): `shifts` option of the mock, the shifts `GET /shifts`
+ *    serves (default one ROLLING dinner every day), see mockApi.
+ *  - `createRefusals` (option, default undefined): `createRefusals` option of the mock, the refusals
+ *    (`409` / `422`) `POST /reservations` answers one request at a time, see mockApi.
  *  - `shiftOverlapDays` (option, default undefined): days of the week `POST /shifts` refuses with
  *    `409 SHIFT_OVERLAP`, see mockApi. `test.use({ shiftOverlapDays: [2] })`.
  */
@@ -28,7 +32,9 @@ type Fixtures = {
   signedIn: boolean;
   published: boolean;
   dashboard: MockApiOptions["dashboard"];
+  shifts: MockApiOptions["shifts"];
   shiftOverlapDays: MockApiOptions["shiftOverlapDays"];
+  createRefusals: MockApiOptions["createRefusals"];
   reservations: MockApiOptions["reservations"];
   floor: MockApiOptions["floor"];
 };
@@ -37,7 +43,9 @@ export const test = base.extend<Fixtures>({
   signedIn: [true, { option: true }],
   published: [true, { option: true }],
   dashboard: [undefined, { option: true }],
+  shifts: [undefined, { option: true }],
   shiftOverlapDays: [undefined, { option: true }],
+  createRefusals: [undefined, { option: true }],
   reservations: [undefined, { option: true }],
   floor: [undefined, { option: true }],
   api: [
@@ -47,7 +55,9 @@ export const test = base.extend<Fixtures>({
         signedIn,
         published,
         dashboard,
+        shifts,
         shiftOverlapDays,
+        createRefusals,
         reservations,
         floor,
         browserName,
@@ -59,7 +69,9 @@ export const test = base.extend<Fixtures>({
         signedIn,
         published,
         dashboard,
+        shifts,
         shiftOverlapDays,
+        createRefusals,
         reservations,
         floor,
         secureCookie: browserName !== "webkit",

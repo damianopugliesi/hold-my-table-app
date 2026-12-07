@@ -5,6 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { useBreakpoint, useTheme } from "@/theme";
 
 import { getNavItems } from "./navItems";
+import { requestNavigation } from "./navigationGuard";
 import { Sidebar } from "./Sidebar";
 import { TabBar } from "./TabBar";
 
@@ -38,7 +39,8 @@ export function AppShell({ children, showOnboarding = false, sidebarFooter }: Pr
   });
 
   // The cast goes away when Expo Router typed routes are generated (typedRoutes is not enabled yet).
-  const navigate = (route: string) => router.navigate(route as never);
+  const navigate = (route: string) =>
+    requestNavigation(route, () => router.navigate(route as never));
 
   return (
     <View style={styles.root}>

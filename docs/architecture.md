@@ -135,7 +135,7 @@ translates its title and renders `PlaceholderScreen`.
   marked). `api.ts`: `useAreas` / `useTables` (`['areas']`, `['tables']`, `staleTime` 5 min, optional `enabled`
   so the screen waits for the open session), create / patch / delete hooks (not optimistic; each success
   invalidates its key and `['restaurant','onboarding']`, area delete also `['tables']`, and settles after the
-  refetch), `ApiProblemError` (status, `code`, `traceId`, `errors`, `missingSteps`; one shared class in `src/features/setup/apiProblem.ts` with `isNetworkError` and `traceIdOf`; the floor and onboarding api files do not re-export them; any other error counts as a network failure), `classifyFailure` (non-API error = offline).
+  refetch), `ApiProblemError` (status, `code`, `traceId`, `errors`, `missingSteps`, `extras`; one shared class in `src/features/setup/apiProblem.ts` with `isNetworkError` and `traceIdOf`; the floor and onboarding api files do not re-export them; any other error counts as a network failure), `classifyFailure` (non-API error = offline).
   OWNER only: add buttons and a menu per row (Modifica / Elimina, inline under the row); other roles and the role
   loading phase get no controls and `ReadOnlyNotice`. `AreaForm`, `TableForm` and their delete confirmations
   (`AreaDeleteConfirm`, `TableDeleteConfirm`, same files) open in `FormSheet` (react-hook-form + zod, `aria-invalid`,
@@ -244,6 +244,12 @@ counted with `occupiesSeats`). A `CONFIRMED` / `NO_SHOW` row gets a quick "Arriv
 (`<testID>-action-slot`, `sizes.touchTarget * 3`) so the right edges align. Results and quick
 action errors are announced in the polite live region `today-status`.
 
+New reservation entry (chapter 05): below 1024 px a FAB (`today-new-fab`, `sizes.fab`, bottom right,
+offset by `pageMarginMobile` above the tab bar, which already pads the bottom safe-area inset; scroll content padded by
+FAB height + `gutterMd`); from 1024 px a header button (`today-new-button`, no FAB). Both
+are `Pressable`s outside the loading / error / empty branches (so also offline) and push
+`/reservations/new`; the accessible name is `today.new`, the `add` icon is decorative.
+
 Reservation rules shared by Oggi, the detail and later Prenotazioni live in
 `src/features/reservations/`: `status.ts` (`availableActions`, `notifiesGuest`, `isLate`,
 `occupiesSeats`), `tableLabel.ts` ("T3 · Sala" from the `tables` / `areas` lookups) and
@@ -251,6 +257,121 @@ Reservation rules shared by Oggi, the detail and later Prenotazioni live in
 found, generic with `traceId`). `canMarkNoShow(item, now)` offers "No-show" only from start +
 `LATE_AFTER_MIN` (15 min, the backend grace period, E8-5); `ReservationActions` shows the action
 alert and offline banner also when no actions are left (task 04-12).
+
+### New reservation (chapter 05)
+
+Decisions in ADR 012 (client-side slots, one forced retry, BD-11 workaround, inline table list,
+unsaved-form guard and navigation guard registry).
+
+Pure rules in `src/features/reservations/`. `slots.ts`: `slotsForDay` gives the `Slot`s
+(`time`, `startAt`, `shiftId`, `shiftName`) of a service date from the active shifts of that
+ISO weekday that fit the chosen area kind: ROLLING from `start` to `lastSeating` every
+`slotInterval`, FIXED from `seatings`, times before `start` of a midnight-crossing shift on the
+next calendar day. Wall-clock times become instants with `TZDate` in the restaurant zone (so the
+offset follows the day, DST included, whatever the device zone); sorted, merged by instant, and
+for today the slots before `now` are dropped. `todayInZone` gives the restaurant-local date.
+`newReservationSchema.ts`: the flat zod form schema (messages are `new.validation.*` keys;
+`time` holds the chosen slot's `startAt`), `toCreateRequest(values, { force })` building the
+`ManagerCreateReservationRequest` (E.164 phone, `null` for empty text, no `startAt` and
+`walkIn: true` for a walk-in, `tableIds` only with a chosen table) and `tableFits` (capacity,
+never forced).
+
+`api.ts` `useCreateReservation()`: `POST /reservations` with the body as built by
+`toCreateRequest`, not optimistic, throws `ApiProblemError` on a non-2xx. On success it
+invalidates `['dashboard']`, `['reservations']`, `['calendar']` and then writes the item to
+`['reservations','byCode',code]` (after the invalidation, which would otherwise mark the fresh
+detail stale); on failure no cache is touched. `createFailure.ts` `classifyCreateFailure(error)`
+gives `offline` (not an `ApiProblemError`), `validation` (400 `VALIDATION_ERROR` with at least
+one field error), `slotTaken` (409 `SLOT_TAKEN`), `rule` (422 with one of the three codes, plus
+`minPartySize` / `maxPartySize` / `lastBookableDate` read from `ApiProblemError.extras` when of
+the right type), `notFound` (any 404), `forbidden` (403 `FORBIDDEN`) and `generic` (everything
+else, with the `traceId`).
+
+Form fields (task 05-03): `src/components/DateField` takes `label`, `value` (`YYYY-MM-DD`), `min`,
+`onChange`, `error`, `disabled`, `testID`. The web build (`DateField.web.tsx`) renders a native
+`<input type="date">` and enforces `min` in the browser; the native/Jest build (`DateField.tsx`) is
+a numeric `TextInput` that inserts dashes while typing (placeholder `common:dateField.placeholder`)
+and leaves the `min` check to the form. `features/reservations/SlotPicker` shows `Slot[]` as a
+radiogroup of chips (`new-reservation-slot-<HHmm>`) that wraps, grouped under the shift name when
+the day has several shifts; its `value` is the chosen slot's `startAt` (`''` for none). On the web
+the chips are `View`s with `aria-checked` (RN's `Pressable` drops it in Jest), a single tab stop and
+arrow keys with wrap-around (ADR 008). `features/reservations/PhoneField` holds
+`{ countryCode, number }` in two separately named inputs with one label, one format hint and one
+error for the pair; it passes the text through as typed and the schema normalises it.
+
+Form and screen (task 05-04): `NewReservationForm` (`shifts`, `areas`, `tables`, `timezone`,
+`defaultLocale`, `onSaved`, optional `onDirtyChange`, `onCancel`) is react-hook-form with
+`zodResolver(newReservationSchema)`; the controls are `SegmentedControl` (mode, area, language),
+a party stepper, `DateField` (`min` = today, web) with `SlotPicker` (slots recomputed from the
+date and the area kind; a chosen time no longer offered is cleared; the empty day shows
+`new.time.none` and `new.time.noneMessage` and only the walk-in can be submitted), `PhoneField`
+and text inputs. The phone is composed as `+` + the digits of the country code + the digits of the
+number (spaces and dashes dropped), so a code typed with or without `+` gives the same E.164.
+Checks the schema cannot express run in the submit handler: a date before today (error on the
+date) and, for area COUNTER, the BD-11 workaround (no table chosen sends the first active shared
+table of a COUNTER area by `sortOrder` in `tableIds`; a party above `tableFits` is an error under
+the area and nothing is sent). A synchronous ref guards double submit and stays locked after a
+`201`; submit is disabled while pending, offline, or for a booking on a day without slots. `400`
+field errors go on their fields (server message as is); an unknown field is a generic form alert.
+On the web each field with an error also has `aria-describedby` and `aria-errormessage` naming the
+id of its error text (`useId()`, ADR 008, absent without an error and on native); `PhoneField` points
+both inputs at its one error, `DateField.web` does the same.
+`onDirtyChange(isDirty)` is for the unsaved guard (task 06). The form never navigates.
+
+Errors, force and table (task 05-05): every `classifyCreateFailure` kind maps to one form alert
+(`new-reservation-form-error`, the only `role="alert"`; the text never contains a countdown): `slotTaken`
+(`new.errors.SLOT_TAKEN`, never forceable, E7-3 / E8-7), `rule` (`new.errors.<code>`: the range of
+`minPartySize` / `maxPartySize`, `lastBookableDate` formatted as a calendar day with `formatDate` at
+noon UTC so no device zone moves it; plus the button `new.force`), `forbidden` (`common.errors.FORBIDDEN`,
+invalidates `['me']`; the form observes `useMe` so the refetch runs), `notFound` (`new.errors.NOT_FOUND`,
+clears the table and invalidates `['tables']`), `generic` (with the `traceId`); `offline` only shows the
+`OfflineBanner`. "Forza le regole" resends the body of the last save plus `force: true` through the same
+guarded `send` (a second press while pending sends nothing, a refused retry offers it again); any field
+edit, or switching to walk-in, clears the failure and so the offer. After every failed save the polite
+live region `new-reservation-status` holds `new.status.failed`. The alert block is keyed per failure and
+scrolls itself into view (`onLayout` + `scrollTo`), so in the dialog (submit in a fixed footer) it is
+never hidden. `now` is refreshed by a one-minute interval (cleared on unmount), so past slots of today
+disappear and a chosen slot that vanishes is cleared. `TablePicker` (`tables`, `areas`, `areaKind`,
+`partySize`, `value`, `onChange`, `disabled`) is a radiogroup (`new-reservation-table`): "assign
+automatically" first, then the active tables of the areas of that kind by area and table `sortOrder`;
+a table `tableFits` rejects is a disabled radio with `new.table.tooSmall`; it calls `onChange("")` itself
+when the chosen table no longer fits or is no longer listed. On the web the options are `View`s with
+`aria-checked`, one tab stop and arrow keys (as `SlotPicker`).
+
+`NewReservationScreen` (no props) loads shifts, areas, tables and restaurant (loading, error with
+Riprova, `OfflineBanner` while the form is not shown; the form has its own banner) and passes the
+restaurant `timezone` / `defaultLocale`. Below 1024 px it is an opaque screen
+(`new-reservation-screen`) with a header (back arrow `new.back`, title). From 1024 px it is a
+centred dialog of `sizes.compactContentMaxWidth` (`new-reservation-dialog`) in a transparent
+`Modal` with `useModalDialog` (one named dialog, Esc, focus in and back to the opener) and the
+scrim `new-reservation-scrim`; the scrim sits beside a non-modal frame that holds the dialog,
+because a sibling of an `aria-modal` panel counts as hidden for assistive tech and Testing
+Library. Closing is `router.back()` when possible, else `router.replace('/')`; a save does
+`router.replace('/reservations/<code>')`, the detail opening from the cache seeded by the
+mutation. The route is declared `transparentModal`, `animation: "none"` in `app/(app)/_layout.tsx`.
+
+Unsaved guard (task 05-06): `NewReservationForm` also reports `onEditedChange` (dirty fields other
+than the walk-in / booking `mode`, so the switch alone never asks; `onDirtyChange` still counts it).
+While the form is edited `NewReservationScreen` is "armed" and every way out opens a `FormSheet`
+("Continua a modificare" / "Esci senza salvare"; the `new-reservation-unsaved` view wraps its
+buttons, which sit in the sheet content because `FormSheet` has no testID prop). Two paths, because
+`usePreventRemove` only sees a route being *removed*: back arrow, Annulla, Esc, scrim, close button
+and browser back pop the route (`router.back()`), so `usePreventRemove(armed, ...)` catches them.
+tab bar and sidebar (`AppShell`) *push* a route that is not in the stack, so nothing is removed and the
+form would just go out of focus (in a `Slot` it is unmounted and the input lost). They therefore go
+through the navigation guard registry (`src/components/navigationGuard.ts`, task 05-09):
+`AppShell` calls `requestNavigation(route, () => router.navigate(route))`; with no guard it runs at
+once, otherwise the registered guard gets `(route, proceed)` and decides. One guard at a time (the
+last registered wins, unregistering a stale one does nothing). While armed the screen registers a
+guard that opens the sheet; `router.navigate` itself is never reassigned. Both paths store a
+"replay" (`repeat()` of the blocked removal, or closing the form route with `back()` /
+`replace('/')`, because in a real stack the route stays mounted under the pushed tab, and then
+`proceed()`): "Continua" drops it,
+"Esci" sets `released` (prevention lifted in that render) and replays it in an effect. A saved
+form sets `released` before `router.replace` to the detail, so that is never blocked. `useBeforeUnload(armed)`
+(`*.web.ts`: one `beforeunload` listener calling `preventDefault`; native: no-op) asks the browser
+before a tab close or reload. Esc with the sheet open closes only the sheet (`useModalDialog`
+topmost). Limit: only the shell entries ask the registry; a `Link` or `router.push` to another tab does not.
 
 ### Reservation detail URL
 
@@ -375,6 +496,9 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
 - Reservation actions (chapter 04) classify failures once with `classifyActionFailure`
   (`src/features/reservations/actionFailure.ts`); `ActionConfirmSheet`, `ReservationActions`,
   `ReservationRow` and `TodayScreen` map its kinds to their messages.
+- Creating a reservation (chapter 05) classifies failures once with `classifyCreateFailure`
+  (`src/features/reservations/createFailure.ts`); the `422` extras come from
+  `ApiProblemError.extras`.
 - Action results ("Prenotazione confermata") are announced in a polite live region
   (`reservation-status` in the detail, `today-status` on Oggi); inline states for screen data.
 - Forms (Login, Sign-up, resend) share the same patterns: field errors with `aria-invalid`, a

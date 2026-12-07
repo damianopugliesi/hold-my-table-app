@@ -7,6 +7,7 @@
  * explicitly (URL or click). Text comes from the Italian locale files; elements by role / testID.
  */
 import reservations from "../src/i18n/locales/it/reservations.json";
+import today from "../src/i18n/locales/it/today.json";
 import { expect, test } from "./support/fixtures";
 import { type MockApi, mockReservation } from "./support/mockApi";
 
@@ -242,5 +243,85 @@ test.describe("Oggi quick Arrivato", () => {
     await page.goto(`/?shift=${DINNER}`);
     await page.getByTestId(`today-row-${dinnerLate.id}`).click();
     await expect.poll(() => new URL(page.url()).pathname).toBe("/reservations/LATE02");
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Task 05-07: the "+" entry. 375 px: FAB above the last row; 1280 px: header button, no FAB.
+// `/reservations/new` is the placeholder route until the form lands, so only the path is checked.
+
+test.describe("Oggi new reservation entry", () => {
+  test("375 px: the FAB opens /reservations/new and has no header twin", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(`/?shift=${DINNER}`);
+    await expect(rows(page)).toHaveCount(2);
+    await expect(page.getByTestId("today-new-button")).toHaveCount(0);
+    const fab = page.getByTestId("today-new-fab");
+    await expect(fab).toBeVisible();
+    await expect(page.getByRole("button", { name: today.new })).toHaveCount(1);
+    await fab.click();
+    await expect.poll(() => new URL(page.url()).pathname).toBe("/reservations/new");
+  });
+
+  test.describe("with a long timeline", () => {
+    const many = Array.from({ length: 12 }, (_, n) =>
+      mockReservation({
+        id: `eeeeeeee-0000-4000-8000-0000000002${String(n).padStart(2, "0")}`,
+        code: `LONG${String(n).padStart(2, "0")}`,
+        startAt: `2099-06-01T${String(17 + Math.floor(n / 4)).padStart(2, "0")}:${String((n % 4) * 15).padStart(2, "0")}:00Z`,
+        guest: { fullName: `Ospite ${n}`, email: `o${n}@example.test`, phone: "+390212345600" },
+      }),
+    );
+    test.use({
+      dashboard: {
+        shifts: [
+          { shiftId: DINNER, name: "Cena", start: "19:00", lastSeating: "21:30", items: many },
+        ],
+      },
+    });
+
+    test("375 px: the FAB does not cover the last timeline row", async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 812 });
+      await page.goto(`/?shift=${DINNER}`);
+      await expect(rows(page)).toHaveCount(many.length);
+      const fab = page.getByTestId("today-new-fab");
+      await expect(fab).toBeVisible();
+      const last = rows(page).last();
+      // scroll the nearest scrollable ancestor of the last row to its end (no mouse wheel:
+      // mobile WebKit does not support it); the screen must really overflow
+      const overflow = await last.evaluate((el) => {
+        let node: HTMLElement | null = el.parentElement;
+        while (node && node.scrollHeight <= node.clientHeight) node = node.parentElement;
+        if (!node) return 0;
+        node.scrollTop = node.scrollHeight;
+        return node.scrollHeight - node.clientHeight;
+      });
+      expect(overflow).toBeGreaterThan(0);
+      await expect
+        .poll(async () => {
+          const row = await last.boundingBox();
+          const button = await fab.boundingBox();
+          if (!row || !button) return false;
+          return row.y + row.height <= button.y;
+        })
+        .toBe(true);
+      const button = await fab.boundingBox();
+      expect(button?.width).toBeGreaterThanOrEqual(44);
+      expect(button?.height).toBeGreaterThanOrEqual(44);
+    });
+  });
+
+  test("1280 px: the header button opens /reservations/new and there is no FAB", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`/?shift=${DINNER}`);
+    await expect(rows(page)).toHaveCount(2);
+    await expect(page.getByTestId("today-new-fab")).toHaveCount(0);
+    const button = page.getByTestId("today-new-button");
+    await expect(button).toBeVisible();
+    await expect(page.getByRole("button", { name: today.new })).toHaveCount(1);
+    await button.click();
+    await expect.poll(() => new URL(page.url()).pathname).toBe("/reservations/new");
   });
 });

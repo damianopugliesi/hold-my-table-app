@@ -385,8 +385,11 @@ test.describe("GET and POST /shifts (task 04-08)", () => {
     active: true,
   });
 
-  test("starts empty, creates shifts and lists them", async ({ page, context }) => {
-    const api = await installMockApi(context, { signedIn: false });
+  test("starts empty with `shifts: []`, creates shifts and lists them", async ({
+    page,
+    context,
+  }) => {
+    const api = await installMockApi(context, { signedIn: false, shifts: [] });
     await page.goto("/");
     expect(await call(page, "GET")).toEqual({ status: 200, body: [] });
     const created = await call(page, "POST", shift(2));
@@ -401,7 +404,11 @@ test.describe("GET and POST /shifts (task 04-08)", () => {
     page,
     context,
   }) => {
-    const api = await installMockApi(context, { signedIn: false, shiftOverlapDays: [3] });
+    const api = await installMockApi(context, {
+      signedIn: false,
+      shifts: [],
+      shiftOverlapDays: [3],
+    });
     await page.goto("/");
     expect((await call(page, "POST", shift(2))).status).toBe(201);
     const refused = await call(page, "POST", shift(3));
@@ -409,6 +416,176 @@ test.describe("GET and POST /shifts (task 04-08)", () => {
     expect(refused.body).toEqual(expect.objectContaining({ code: "SHIFT_OVERLAP" }));
     expect(((await call(page, "GET")).body as unknown[]).length).toBe(1);
     expect(api.shiftCreateCalls).toBe(2);
+  });
+});
+
+test.describe("default shifts and POST /reservations (task 05-04)", () => {
+  type Page = import("@playwright/test").Page;
+  const send = (page: Page, method: "GET" | "POST", path: string, body?: unknown, auth = true) =>
+    page.evaluate(
+      async ({ origin, method, path, body, auth }) => {
+        const response = await fetch(`${origin}/api/v1/manager${path}`, {
+          method,
+          headers: {
+            ...(auth ? { Authorization: "Bearer test" } : {}),
+            "content-type": "application/json",
+          },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        });
+        return {
+          status: response.status,
+          body: (await response.json()) as Record<string, unknown>,
+        };
+      },
+      { origin: API_ORIGIN, method, path, body, auth },
+    );
+  const booking = {
+    startAt: "2099-06-01T17:00:00Z",
+    partySize: 4,
+    guest: { fullName: "Anna Verdi", email: null, phone: "+393331234567" },
+    preferredArea: "INDOOR",
+    walkIn: false,
+    force: false,
+    guestNotes: "Birthday",
+    internalNotes: null,
+    locale: "it",
+  };
+
+  test("GET /shifts defaults to one ROLLING dinner on each day of the week", async ({
+    page,
+    context,
+  }) => {
+    await installMockApi(context, { signedIn: false });
+    await page.goto("/");
+    const shifts = (await send(page, "GET", "/shifts")).body as unknown as {
+      dayOfWeek: number;
+      seatingMode: string;
+      start: string;
+      lastSeating: string;
+      slotInterval: number;
+    }[];
+    expect(shifts.map((s) => s.dayOfWeek)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(shifts[0]).toMatchObject({
+      seatingMode: "ROLLING",
+      start: "19:00",
+      lastSeating: "21:30",
+      slotInterval: 30,
+    });
+  });
+
+  test("GET /shifts serves the option `shifts`", async ({ page, context }) => {
+    await installMockApi(context, { signedIn: false, shifts: [{ id: "x", name: "Solo" }] });
+    await page.goto("/");
+    expect((await send(page, "GET", "/shifts")).body).toEqual([{ id: "x", name: "Solo" }]);
+  });
+
+  test("POST /reservations answers 201 built from the body and records it", async ({
+    page,
+    context,
+  }) => {
+    const api = await installMockApi(context, { signedIn: false });
+    await page.goto("/");
+    const created = await send(page, "POST", "/reservations", booking);
+    expect(created.status).toBe(201);
+    expect(created.body).toMatchObject({
+      status: "CONFIRMED",
+      source: "MANAGER",
+      partySize: 4,
+      startAt: booking.startAt,
+      endAt: "2099-06-01T18:30:00.000Z",
+      guest: { fullName: "Anna Verdi", email: "", phone: "+393331234567" },
+      guestNotes: "Birthday",
+      tables: [{ id: MOCK_TABLE.id, label: MOCK_TABLE.label }],
+    });
+    expect(String(created.body.code)).toMatch(/^N3W\d{3}$/);
+    expect(api.reservationCreateBodies).toEqual([booking]);
+  });
+
+  test("createRefusals: a 422 refuses the first request with its extras, force lifts it", async ({
+    page,
+    context,
+  }) => {
+    const api = await installMockApi(context, {
+      signedIn: false,
+      createRefusals: [
+        {
+          status: 422,
+          code: "PARTY_SIZE_NOT_ALLOWED",
+          extras: { minPartySize: 1, maxPartySize: 8 },
+        },
+      ],
+    });
+    await page.goto("/");
+    const refused = await send(page, "POST", "/reservations", booking);
+    expect(refused.status).toBe(422);
+    expect(refused.body).toMatchObject({
+      code: "PARTY_SIZE_NOT_ALLOWED",
+      minPartySize: 1,
+      maxPartySize: 8,
+    });
+    const forced = await send(page, "POST", "/reservations", { ...booking, force: true });
+    expect(forced.status).toBe(201);
+    expect(api.reservationCreateBodies).toEqual([booking, { ...booking, force: true }]);
+  });
+
+  test("createRefusals: a 409 applies even to a forced request; null accepts; the end creates", async ({
+    page,
+    context,
+  }) => {
+    await installMockApi(context, {
+      signedIn: false,
+      createRefusals: [{ status: 409, code: "SLOT_TAKEN" }, null],
+    });
+    await page.goto("/");
+    expect((await send(page, "POST", "/reservations", { ...booking, force: true })).status).toBe(
+      409,
+    );
+    expect((await send(page, "POST", "/reservations", booking)).status).toBe(201);
+    expect((await send(page, "POST", "/reservations", booking)).status).toBe(201);
+  });
+
+  test("a walk-in is SEATED and starts now", async ({ page, context }) => {
+    await installMockApi(context, { signedIn: false });
+    await page.goto("/");
+    const before = Date.now();
+    const { startAt, walkIn, ...rest } = booking;
+    void startAt;
+    void walkIn;
+    const created = await send(page, "POST", "/reservations", { ...rest, walkIn: true });
+    expect(created.body.status).toBe("SEATED");
+    expect(Date.parse(String(created.body.startAt))).toBeGreaterThanOrEqual(before - 1000);
+  });
+
+  test("the created reservation is in the dashboard and in the search, with distinct codes", async ({
+    page,
+    context,
+  }) => {
+    await installMockApi(context, { signedIn: false });
+    await page.goto("/");
+    const first = await send(page, "POST", "/reservations", booking);
+    const second = await send(page, "POST", "/reservations", {
+      ...booking,
+      guest: { ...booking.guest, fullName: "Luca Neri" },
+    });
+    expect(first.body.code).not.toBe(second.body.code);
+    const dashboard = (await send(page, "GET", "/dashboard/today")).body as unknown as {
+      shifts: { reservations: number; covers: number; items: { code: string }[] }[];
+    };
+    expect(dashboard.shifts[0].items.map((i) => i.code)).toEqual([
+      first.body.code,
+      second.body.code,
+    ]);
+    expect(dashboard.shifts[0]).toMatchObject({ reservations: 2, covers: 8 });
+    const found = (await send(page, "GET", `/reservations?q=${String(second.body.code)}`))
+      .body as unknown as { items: { code: string }[] };
+    expect(found.items.map((i) => i.code)).toEqual([second.body.code]);
+  });
+
+  test("without a Bearer token it is a violation answered 401", async ({ page, context }) => {
+    const api = await installMockApi(context, { signedIn: false });
+    await page.goto("/");
+    expect((await send(page, "POST", "/reservations", booking, false)).status).toBe(401);
+    expect(api.violations).toEqual(["POST /reservations without a Bearer token"]);
   });
 });
 

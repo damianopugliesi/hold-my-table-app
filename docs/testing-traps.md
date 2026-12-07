@@ -8,6 +8,7 @@ test as wrong. Add a trap here when a chapter retrospective finds one, not to th
 
 - `renderWithTheme` and `renderWithSession` pass their providers through RNTL's `wrapper`, so `rerender` keeps them.
 - `getByRole` returns the host element: it has no `onPress`.
+- RNTL 14 host elements are `TestInstance` from `test-renderer` (`react-test-renderer` is not installed): search a subtree with `queryAll(predicate)`, there is no `findAll`; type with `import type { TestInstance } from "test-renderer"` (task 05-03).
 - Find layout containers and groups (radiogroup, list) by testID, interactive elements by
   role. A role query on a group forces `accessible` on it, which merges its children into one
   element on iOS and Android (chapter 03, task 03).
@@ -46,3 +47,6 @@ test as wrong. Add a trap here when a chapter retrospective finds one, not to th
   (checked, selected, disabled) pass `aria-*` props as well, and assert them in Playwright (`toHaveAttribute`).
 - Never assert the machine time zone (e.g. `getTimezoneOffset()`): developers and CI differ. Pick instants whose answer differs between the restaurant zone and UTC, and run the file with `TZ=UTC` as well. `npm test` and `npm run e2e` already run in `America/New_York` (neither UTC nor Europe/Rome), see Infrastructure in architecture.md (task 04-14).
 - A testID must not be a prefix of another testID (`today-row-<id>` vs `today-row-<id>-action-slot`): selectors by prefix (`^=`, `/^.../`) must exclude the longer ids, or they count elements twice (task 04-10c).
+- Playwright `test.use({ option: [a, b] })` on an array option whose second item is an object is read as a `[value, options]` fixture tuple: wrap it, `option: [value, { scope: "test" }]` (task 05-04, `shifts` in `e2e/newReservation.spec.ts`).
+- A screen kept mounted behind a transparent modal route (e.g. Oggi behind the new-reservation form) is not proof that the modal route closed: before reloading or navigating, also wait for the URL and for the modal's own testID to be hidden.
+- Never `test.skip` / `test.fixme` in e2e: `scripts/e2e.sh` counts skipped tests as failures; do not register a test for a project or width where it does not apply.

@@ -1,6 +1,103 @@
 {
   "new": {
-    "title": "Nuova prenotazione"
+    "title": "Nuova prenotazione",
+    "date": {
+      "label": "Data"
+    },
+    "time": {
+      "label": "Orario",
+      "none": "Nessun turno in questo giorno",
+      "noneMessage": "Scegli un'altra data o cambia area."
+    },
+    "guest": {
+      "phone": "Telefono",
+      "countryCode": "Prefisso",
+      "phonePlaceholder": "333 123 4567",
+      "phoneHint": "Prefisso internazionale e poi il numero: spazi e trattini sono ammessi.",
+      "name": "Nome ospite",
+      "namePlaceholder": "Mario Rossi",
+      "email": "E-mail",
+      "emailPlaceholder": "nome@esempio.it",
+      "language": "Lingua ospite"
+    },
+    "validation": {
+      "dateRequired": "Scegli una data.",
+      "datePast": "La data non può essere nel passato.",
+      "timeRequired": "Scegli un orario.",
+      "nameOrPhoneRequired": "Inserisci almeno il nome o il telefono.",
+      "phoneInvalid": "Telefono non valido: usa il prefisso internazionale, ad esempio +39.",
+      "emailInvalid": "Indirizzo e-mail non valido.",
+      "emailTooLong": "L'e-mail può avere al massimo 254 caratteri.",
+      "nameTooLong": "Il nome può avere al massimo 120 caratteri.",
+      "guestNotesTooLong": "La nota può avere al massimo 1000 caratteri.",
+      "internalNotesTooLong": "La nota interna può avere al massimo 2000 caratteri.",
+      "partySizeInvalid": "Le persone devono essere da 1 a 100."
+    },
+    "mode": {
+      "label": "Tipo",
+      "booking": "Prenotazione",
+      "walkIn": "Walk-in"
+    },
+    "party": {
+      "label": "Persone",
+      "decrease": "Meno persone",
+      "increase": "Più persone",
+      "value_one": "{{count}} persona",
+      "value_other": "{{count}} persone"
+    },
+    "walkInNow": {
+      "title": "Adesso",
+      "body": "Ingresso immediato in sala"
+    },
+    "area": {
+      "label": "Area",
+      "any": "Qualsiasi",
+      "INDOOR": "Sala",
+      "OUTDOOR": "Esterno",
+      "COUNTER": "Bancone"
+    },
+    "language": {
+      "it": "Italiano",
+      "en": "English"
+    },
+    "notes": {
+      "guest": "Nota ospite",
+      "internal": "Nota interna",
+      "placeholder": "Allergie, richieste particolari"
+    },
+    "submit": {
+      "booking": "Conferma prenotazione",
+      "walkIn": "Registra walk-in"
+    },
+    "cancel": "Annulla",
+    "back": "Indietro",
+    "unsaved": {
+      "title": "Modifiche non salvate",
+      "message": "Hai inserito dei dati che non sono stati salvati. Se esci, andranno persi.",
+      "stay": "Continua a modificare",
+      "leave": "Esci senza salvare"
+    },
+    "capacity": {
+      "counterTooBig": "Il bancone accoglie al massimo {{max}} persone."
+    },
+    "table": {
+      "label": "Tavolo",
+      "any": "Assegna automaticamente",
+      "tooSmall": "Troppo piccolo: massimo {{max}} persone",
+      "option": "{{label}} · {{area}} · {{min}}–{{max}} posti",
+      "counterOption": "{{label}} · {{area}} · max {{max}} per gruppo"
+    },
+    "errors": {
+      "SLOT_TAKEN": "Nessun posto libero a quell'ora. Prova un altro orario, un'altra area o un altro tavolo.",
+      "SLOT_NOT_BOOKABLE": "Questo orario non è prenotabile secondo le regole del ristorante.",
+      "PARTY_SIZE_NOT_ALLOWED": "Il gruppo deve essere da {{min}} a {{max}} persone.",
+      "OUTSIDE_BOOKING_WINDOW": "La data è oltre il periodo prenotabile: l'ultimo giorno è {{date}}.",
+      "NOT_FOUND": "Il tavolo scelto non esiste più. Scegline un altro."
+    },
+    "force": "Forza le regole",
+    "status": {
+      "failed": "Prenotazione non salvata"
+    }
   },
   "detail": {
     "title": "Dettaglio prenotazione",

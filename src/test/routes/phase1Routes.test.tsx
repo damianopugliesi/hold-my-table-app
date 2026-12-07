@@ -42,10 +42,7 @@ const authRoutes: [string, string][] = [
   ["/verify-email", "Verifica e-mail"],
 ];
 
-const appRoutes: [string, string][] = [
-  ["/reservations/new", "Nuova prenotazione"],
-  ["/settings/account", "Account"],
-];
+const appRoutes: [string, string][] = [["/settings/account", "Account"]];
 
 beforeEach(() => {
   mockRefreshSignedIn();
@@ -215,6 +212,33 @@ describe("phase 1 routes", () => {
       await sessionReady();
       expect(await screen.findByTestId("reservation-detail")).toBeTruthy();
       expect(router.getSearchParams()).toMatchObject({ code: "K7M2QX" });
+    });
+  });
+
+  // Task 05-04: /reservations/new is the real form screen (stack screen on a phone, dialog on a
+  // desktop), no longer a placeholder. Its own behaviour: NewReservationScreen.test.tsx.
+  describe("/reservations/new (form screen)", () => {
+    beforeEach(() => {
+      mockSetupApi();
+      mockDashboard();
+    });
+
+    it("renders the form as a screen with the title header on a phone", async () => {
+      await renderRouter("./app", { initialUrl: "/reservations/new" });
+      await sessionReady();
+      expect(await screen.findByTestId("new-reservation-screen")).toBeTruthy();
+      expect(await screen.findByTestId("new-reservation-form")).toBeTruthy();
+      expect(screen.getByRole("header", { name: "Nuova prenotazione" })).toBeTruthy();
+      expect(screen.queryByTestId("new-reservation-dialog")).toBeNull();
+    });
+
+    it("renders the form as a dialog on a desktop", async () => {
+      await setWidth(1280);
+      await renderRouter("./app", { initialUrl: "/reservations/new" });
+      await sessionReady();
+      expect(await screen.findByTestId("new-reservation-dialog")).toBeTruthy();
+      expect(await screen.findByTestId("new-reservation-form")).toBeTruthy();
+      expect(screen.queryByTestId("new-reservation-screen")).toBeNull();
     });
   });
 

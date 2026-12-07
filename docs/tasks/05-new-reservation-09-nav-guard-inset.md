@@ -2,7 +2,7 @@
 
 - Chapter: 05-new-reservation
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done (reviewer APPROVED, round 1)
 - Design: none for the guard; `stitch_design/oggi_mobile_hold_my_table(_light)` for the FAB
 - Patterns to reuse: the 05-06 guard (`usePreventRemove`, `FormSheet`, `useBeforeUnload`);
   `AppShell` `navigate`; chapter file Shared conventions
@@ -61,3 +61,13 @@ to another tab today).
 ## Dependencies
 
 05-08 (serial: `docs/progress.md`, `docs/architecture.md`).
+
+## Result (lead)
+
+Tests `d244887`, superseded 05-06 cases moved behind `AppShell` `c735882` (AC2 amended in
+`5a28fad`), implementation `07f181f` (`navigationGuard.ts` new, `AppShell.tsx`,
+`NewReservationScreen.tsx` without the `router.navigate` wrapper, `TodayScreen.tsx` without the
+doubled bottom inset: it was 50 instead of 16 with a 34 inset). Reviewer approved round 1.
+Jest 117 suites / 2309 tests (lead rerun), `E2E: 825 passed / 830 total` (5 skipped by design).
+From 1024 px the dialog scrim covers the sidebar (modal rule, intended); the registry guard on
+the sidebar stays as defence in depth.

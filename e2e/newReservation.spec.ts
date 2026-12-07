@@ -483,6 +483,9 @@ test.describe("unsaved guard in the browser (task 05-06)", () => {
     await nameField(page).fill("Anna Verdi");
     await page.keyboard.press("Escape");
     await leaveButton(page).click();
+    // Oggi stays mounted behind the dialog: only the URL and the form prove the route closed.
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByTestId("new-reservation-form")).toBeHidden();
     await expect(page.getByTestId("today-screen")).toBeVisible();
     await page.reload();
     await expect(page.getByTestId("today-screen")).toBeVisible();

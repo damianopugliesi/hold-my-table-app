@@ -1,10 +1,13 @@
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { Platform, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { i18n } from "@/i18n";
 import { useTheme } from "@/theme";
 
 export type PhoneValue = { countryCode: string; number: string };
+
+type WebErrorLink = { "aria-describedby"?: string; "aria-errormessage"?: string };
 
 type Props = {
   value: PhoneValue;
@@ -25,6 +28,12 @@ export function PhoneField({
   const { t } = useTranslation("reservations", { i18n });
   const { colors, typography, spacing, sizes, radii } = useTheme();
   const invalid = error !== undefined && error !== "";
+  const errorId = `${useId()}-error`;
+  // ADR 008: the error link is for the web only.
+  const webLink: WebErrorLink =
+    Platform.OS === "web" && invalid
+      ? { "aria-describedby": errorId, "aria-errormessage": errorId }
+      : {};
 
   const styles = StyleSheet.create({
     field: { gap: spacing.gutterXs },
@@ -55,6 +64,7 @@ export function PhoneField({
         <TextInput
           accessibilityLabel={t("new.guest.countryCode")}
           aria-invalid={invalid ? true : undefined}
+          {...webLink}
           style={[styles.input, styles.code]}
           value={value.countryCode}
           onChangeText={(countryCode) => onChange({ countryCode, number: value.number })}
@@ -66,6 +76,7 @@ export function PhoneField({
         <TextInput
           accessibilityLabel={t("new.guest.phone")}
           aria-invalid={invalid ? true : undefined}
+          {...webLink}
           style={[styles.input, styles.number]}
           value={value.number}
           onChangeText={(number) => onChange({ countryCode: value.countryCode, number })}
@@ -79,7 +90,9 @@ export function PhoneField({
         />
       </View>
       {invalid ? (
-        <Text style={styles.error}>{error}</Text>
+        <Text id={errorId} style={styles.error}>
+          {error}
+        </Text>
       ) : (
         <Text style={styles.hint}>{t("new.guest.phoneHint")}</Text>
       )}

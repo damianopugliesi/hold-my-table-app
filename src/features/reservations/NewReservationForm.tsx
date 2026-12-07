@@ -1,9 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { onlineManager, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import type { LayoutChangeEvent, TextInputProps } from "react-native";
 
 import { DateField } from "@/components/DateField";
@@ -33,6 +33,8 @@ import { SlotPicker } from "./SlotPicker";
 import { slotsForDay, todayInZone } from "./slots";
 import { TablePicker } from "./TablePicker";
 import { useIsOnline } from "./useIsOnline";
+
+type WebErrorLink = { "aria-describedby"?: string; "aria-errormessage"?: string };
 
 type Props = {
   shifts: Shift[];
@@ -315,9 +317,21 @@ export function NewReservationForm({
     return isMessageKey(message) ? t(message) : message;
   };
 
+  const formId = useId();
+  const errorIdOf = (name: FieldName) => `${formId}-${name}-error`;
+  /** ADR 008: web only, the input points at its error text. */
+  const webErrorLink = (name: FieldName): WebErrorLink =>
+    Platform.OS === "web" && errorOf(name) !== undefined
+      ? { "aria-describedby": errorIdOf(name), "aria-errormessage": errorIdOf(name) }
+      : {};
+
   const fieldError = (name: FieldName) => {
     const message = errorOf(name);
-    return message === undefined ? null : <Text style={styles.error}>{message}</Text>;
+    return message === undefined ? null : (
+      <Text id={errorIdOf(name)} style={styles.error}>
+        {message}
+      </Text>
+    );
   };
 
   const textInput = (
@@ -332,6 +346,7 @@ export function NewReservationForm({
         <TextInput
           accessibilityLabel={label}
           aria-invalid={message === undefined ? undefined : true}
+          {...webErrorLink(name)}
           style={[styles.input, message === undefined ? null : styles.invalid]}
           value={values[name]}
           onChangeText={(text) => set(name, text)}
@@ -537,7 +552,7 @@ export function NewReservationForm({
           <Text style={styles.label}>{t("new.party.label")}</Text>
           <View style={styles.stepper}>
             {stepper(t("new.party.decrease"), "new-reservation-party-decrease", "remove", -1)}
-            <Text style={styles.stepValue}>
+            <Text style={styles.stepValue} {...webErrorLink("partySize")}>
               {t("new.party.value", { count: values.partySize })}
             </Text>
             {stepper(t("new.party.increase"), "new-reservation-party-increase", "add", 1)}

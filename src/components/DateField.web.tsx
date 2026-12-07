@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { type CSSProperties, useId } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { useTheme } from "@/theme";
@@ -17,6 +17,7 @@ export function DateField({
 }: DateFieldProps) {
   const { colors, scheme, typography, spacing, sizes, radii } = useTheme();
   const invalid = error !== undefined && error !== "";
+  const errorId = `${useId()}-error`;
 
   const styles = StyleSheet.create({
     field: { gap: spacing.gutterXs },
@@ -50,13 +51,19 @@ export function DateField({
         type="date"
         aria-label={label}
         aria-invalid={invalid ? true : undefined}
+        aria-describedby={invalid ? errorId : undefined}
+        aria-errormessage={invalid ? errorId : undefined}
         value={value}
         min={min}
         disabled={disabled}
         style={inputStyle}
         onChange={(event) => onChange(event.target.value)}
       />
-      {invalid ? <Text style={styles.error}>{error}</Text> : null}
+      {invalid ? (
+        <Text id={errorId} style={styles.error}>
+          {error}
+        </Text>
+      ) : null}
     </View>
   );
 }

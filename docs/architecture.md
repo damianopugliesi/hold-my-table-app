@@ -310,6 +310,9 @@ table of a COUNTER area by `sortOrder` in `tableIds`; a party above `tableFits` 
 the area and nothing is sent). A synchronous ref guards double submit and stays locked after a
 `201`; submit is disabled while pending, offline, or for a booking on a day without slots. `400`
 field errors go on their fields (server message as is); an unknown field is a generic form alert.
+On the web each field with an error also has `aria-describedby` and `aria-errormessage` naming the
+id of its error text (`useId()`, ADR 008, absent without an error and on native); `PhoneField` points
+both inputs at its one error, `DateField.web` does the same.
 `onDirtyChange(isDirty)` is for the unsaved guard (task 06). The form never navigates.
 
 Errors, force and table (task 05-05): every `classifyCreateFailure` kind maps to one form alert

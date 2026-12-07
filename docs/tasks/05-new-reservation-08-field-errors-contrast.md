@@ -2,7 +2,7 @@
 
 - Chapter: 05-new-reservation
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done
 - Design: `stitch_design/nuova_prenotazione_*` (no visual change except the chip colours if the
   contrast fails); `docs/design/tokens.md`
 - Patterns to reuse: ADR 008 (aria props on the web), `aria-invalid` already on the fields;

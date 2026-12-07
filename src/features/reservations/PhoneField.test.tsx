@@ -19,6 +19,7 @@ import { fireEvent, screen, within } from "@testing-library/react-native";
 
 import { i18n } from "@/i18n";
 import { renderWithTheme } from "@/test/renderWithTheme";
+import { installWebDocument } from "@/test/webKeyboard";
 
 import { PhoneField } from "./PhoneField";
 
@@ -124,5 +125,93 @@ describe("PhoneField", () => {
       scheme,
     );
     expect(screen.getByTestId("phone-field")).toBeOnTheScreen();
+  });
+});
+
+/**
+ * Task 05-08 (ADR 008): web only. With an error both inputs have `aria-describedby` and
+ * `aria-errormessage` naming the id (`id` or `nativeID` prop) of the one shared error text;
+ * without an error neither input has them; two mounted fields get different ids. On native
+ * nothing is added.
+ */
+describe("PhoneField error link (task 05-08)", () => {
+  const globals = globalThis as unknown as Record<string, unknown>;
+  const idOf = (node: { props: Record<string, unknown> }) => node.props.id ?? node.props.nativeID;
+
+  function textFor(testID: string, input: { props: Record<string, unknown> }) {
+    const describedBy = input.props["aria-describedby"];
+    expect(typeof describedBy).toBe("string");
+    expect(describedBy).not.toBe("");
+    expect(input.props["aria-errormessage"]).toBe(describedBy);
+    const root = screen.getByTestId(testID);
+    const matches = [root, ...root.queryAll(() => true)].filter(
+      (node) => idOf(node) === describedBy && node !== input,
+    );
+    expect(matches.length).toBeGreaterThan(0);
+    return { describedBy, element: matches[0] };
+  }
+
+  describe("on the web", () => {
+    beforeEach(() => {
+      installWebDocument();
+    });
+    afterEach(() => {
+      delete globals.document;
+      delete globals.window;
+    });
+
+    it("both inputs point at the one shared error text", async () => {
+      await renderField({ error: "Phone is not valid" });
+      const a = textFor("phone-field", code());
+      const b = textFor("phone-field", number());
+      expect(a.describedBy).toBe(b.describedBy);
+      expect(a.element).toBe(b.element);
+      expect(a.element).toHaveTextContent("Phone is not valid");
+      expect(field().getAllByText("Phone is not valid")).toHaveLength(1);
+    });
+
+    it("without an error neither input has the attributes (hint shown)", async () => {
+      await renderField();
+      for (const input of [code(), number()]) {
+        expect(input.props["aria-describedby"]).toBeUndefined();
+        expect(input.props["aria-errormessage"]).toBeUndefined();
+      }
+    });
+
+    it("two mounted fields have different error ids", async () => {
+      await renderWithTheme(
+        <>
+          <PhoneField
+            testID="phone-a"
+            value={{ countryCode: "+39", number: "" }}
+            onChange={jest.fn()}
+            error="Error A"
+          />
+          <PhoneField
+            testID="phone-b"
+            value={{ countryCode: "+39", number: "" }}
+            onChange={jest.fn()}
+            error="Error B"
+          />
+        </>,
+      );
+      const inputsOf = (testID: string) =>
+        within(screen.getByTestId(testID)).getAllByLabelText(
+          t("reservations:new.guest.phone"),
+        )[0] as { props: Record<string, unknown> };
+      const a = textFor("phone-a", inputsOf("phone-a"));
+      const b = textFor("phone-b", inputsOf("phone-b"));
+      expect(a.describedBy).not.toBe(b.describedBy);
+      expect(a.element).toHaveTextContent("Error A");
+      expect(b.element).toHaveTextContent("Error B");
+    });
+  });
+
+  it("on native the inputs get no web aria link", async () => {
+    await renderField({ error: "Phone is not valid" });
+    for (const input of [code(), number()]) {
+      expect(input.props["aria-describedby"]).toBeUndefined();
+      expect(input.props["aria-errormessage"]).toBeUndefined();
+    }
   });
 });

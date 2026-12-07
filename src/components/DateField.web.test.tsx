@@ -96,3 +96,71 @@ describe("DateField (web)", () => {
     expect(dateInput().props.disabled).toBe(true);
   });
 });
+
+/**
+ * Task 05-08 (ADR 008): on the web the error is linked to the input. With an error the input has
+ * `aria-describedby` and `aria-errormessage`, both naming the id of the element that holds the
+ * error text (read as the `id` prop, or `nativeID`, of that element). The ids are unique per
+ * instance. Without an error neither attribute is present. How the id is generated is free.
+ */
+const idOf = (node: TestInstance): unknown => node.props.id ?? node.props.nativeID;
+
+function errorElementOf(container: TestInstance, input: TestInstance): TestInstance {
+  const describedBy = input.props["aria-describedby"];
+  expect(typeof describedBy).toBe("string");
+  expect(describedBy).not.toBe("");
+  expect(input.props["aria-errormessage"]).toBe(describedBy);
+  const matches = [container, ...container.queryAll(() => true)].filter(
+    (node) => idOf(node) === describedBy && node !== input,
+  );
+  expect(matches.length).toBeGreaterThan(0);
+  return matches[0] as TestInstance;
+}
+
+function inputIn(testID: string): TestInstance {
+  const root = screen.getByTestId(testID);
+  const found = [root, ...root.queryAll(() => true)].find((node) => node.props.type === "date");
+  if (!found) throw new Error("no type=date element under the testID");
+  return found;
+}
+
+describe("DateField (web) error link (task 05-08)", () => {
+  it("with an error the input points at the element holding the error text", async () => {
+    await renderField({ error: "Date is in the past" });
+    const target = errorElementOf(screen.getByTestId("date-field"), dateInput());
+    expect(target).toHaveTextContent("Date is in the past");
+  });
+
+  it("without an error the input has neither attribute", async () => {
+    await renderField();
+    expect(dateInput().props["aria-describedby"]).toBeUndefined();
+    expect(dateInput().props["aria-errormessage"]).toBeUndefined();
+  });
+
+  it("the link follows the error: added, then removed", async () => {
+    const { rerender, onChange } = await renderField();
+    await rerender(
+      <DateField label="Date label" testID="date-field" value="" onChange={onChange} error="Bad" />,
+    );
+    expect(errorElementOf(screen.getByTestId("date-field"), dateInput())).toHaveTextContent("Bad");
+    await rerender(
+      <DateField label="Date label" testID="date-field" value="" onChange={onChange} />,
+    );
+    expect(dateInput().props["aria-describedby"]).toBeUndefined();
+    expect(dateInput().props["aria-errormessage"]).toBeUndefined();
+  });
+
+  it("two mounted fields with errors get different ids, each pointing at its own text", async () => {
+    await renderWithTheme(
+      <>
+        <DateField label="First" testID="first" value="" onChange={jest.fn()} error="Error one" />
+        <DateField label="Second" testID="second" value="" onChange={jest.fn()} error="Error two" />
+      </>,
+    );
+    const first = inputIn("first");
+    const second = inputIn("second");
+    expect(first.props["aria-describedby"]).not.toBe(second.props["aria-describedby"]);
+    expect(errorElementOf(screen.getByTestId("first"), first)).toHaveTextContent("Error one");
+    expect(errorElementOf(screen.getByTestId("second"), second)).toHaveTextContent("Error two");
+  });
+});

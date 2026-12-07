@@ -13,6 +13,7 @@
  *   `onChange` with it (wrapping), as SegmentedControl.
  */
 import { fireEvent, screen, within } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
 import { i18n } from "@/i18n";
 import { isDisabled } from "@/test/a11y";
@@ -218,4 +219,42 @@ describe("SlotPicker", () => {
       expect(onChange).not.toHaveBeenCalled();
     });
   });
+});
+
+/**
+ * Task 05-08 (task 05-03 review note 4): the checked chip is readable. Measured on what is
+ * rendered (the text colour and the chip background after StyleSheet flattening), in both
+ * schemes, against the WCAG AA ratio for text. It does not say which tokens to use.
+ */
+describe("SlotPicker checked chip contrast (task 05-08)", () => {
+  const channel = (value: number) => {
+    const c = value / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = (hex: string) => {
+    const h = hex.replace("#", "");
+    const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+  };
+  const ratio = (a: string, b: string) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+
+  it.each(["light", "dark"] as const)(
+    "text on the checked chip is at least 4.5:1 (%s)",
+    async (scheme) => {
+      await renderWithTheme(
+        <SlotPicker slots={DINNER} value={DINNER[1].startAt} onChange={jest.fn()} />,
+        scheme,
+      );
+      const chip = screen.getByTestId("new-reservation-slot-1945");
+      const background = StyleSheet.flatten(chip.props.style)?.backgroundColor;
+      const text = within(chip).getByText("19:45");
+      const color = StyleSheet.flatten(text.props.style)?.color;
+      expect(String(background)).toMatch(/^#[0-9a-f]{6}$/i);
+      expect(String(color)).toMatch(/^#[0-9a-f]{6}$/i);
+      expect(ratio(String(color), String(background))).toBeGreaterThanOrEqual(4.5);
+    },
+  );
 });

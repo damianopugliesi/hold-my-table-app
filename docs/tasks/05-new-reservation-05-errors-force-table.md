@@ -94,4 +94,4 @@ the booking on a free table outside the shift: consistent with E8-7 / E7-2 (revi
 Notes: i18n keys in a `test:` commit (test-engineer leaves them to frontend-dev next time); two
 alerts can coexist if the device goes offline while a failure is shown (edge, accepted); design
 difference: the design has a "Scegli un altro tavolo" button after the notes, the app lists the
-tables inline after the area (asked to the user).
+tables inline after the area: user decision 2026-12-07, keep the inline list.

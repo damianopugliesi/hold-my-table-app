@@ -48,6 +48,8 @@ notes, optional table; "Forza le regole" after a 422. Reached from the "+" of Og
 | 05 | `05-new-reservation-05-errors-force-table.md`: error mapping, "Forza le regole", optional table | test-engineer → frontend-dev | 2 |
 | 06 | `05-new-reservation-06-unsaved-guard.md`: unsaved-form guard (in-app navigation, Esc, browser close) | test-engineer → frontend-dev | 3 |
 | 07 | `05-new-reservation-07-today-entry.md`: FAB < 1024 px, header button ≥ 1024 px on Oggi | test-engineer → frontend-dev | 1 |
+| 08 | `05-new-reservation-08-field-errors-contrast.md`: review fix-ups: field errors linked to inputs, slot chip contrast | test-engineer → frontend-dev | 4 |
+| 09 | `05-new-reservation-09-nav-guard-inset.md`: review fix-ups: navigation guard registry, Oggi bottom inset | test-engineer → frontend-dev | 4 |
 
 ## Order
 
@@ -57,7 +59,7 @@ i18n, 03 writes `reservations.json` `new.*` field keys and the shared `src/compo
 `NewReservationScreen.tsx`, and its tests need the final form).
 07 touches only `TodayScreen.tsx`, `today.json` and `e2e/today.spec.ts`: it can run in parallel
 with any of 01–06 (the `/reservations/new` route already exists as a placeholder).
-A review fix-ups task is added at the end if needed. Carried to it so far: link field errors to
+Review fix-ups: 08 then 09 (both after 06). Items carried: link field errors to
 their inputs (`aria-describedby` / `aria-errormessage`) in `DateField`, `PhoneField` and the form
 (task 05-03 review note 2); measure the dark checked-chip contrast of `SlotPicker` (note 4).
 Task 05-07 review note 2: `TodayScreen` adds the bottom inset to the FAB offset and content

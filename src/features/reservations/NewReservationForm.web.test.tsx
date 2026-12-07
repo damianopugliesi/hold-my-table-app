@@ -34,6 +34,7 @@ afterEach(() => {
   jest.useRealTimers();
   delete globals.document;
   delete globals.window;
+  jest.restoreAllMocks();
 });
 
 async function renderForm() {

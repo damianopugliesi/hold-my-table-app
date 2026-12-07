@@ -158,6 +158,7 @@ describe("PhoneField error link (task 05-08)", () => {
     afterEach(() => {
       delete globals.document;
       delete globals.window;
+      jest.restoreAllMocks();
     });
 
     it("both inputs point at the one shared error text", async () => {

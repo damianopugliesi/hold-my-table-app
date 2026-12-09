@@ -30,13 +30,13 @@ const KEYS = [
   "restaurant.errors.postalCodeTooLong",
   "rules.title",
   "rules.confirmation.title",
-  "rules.confirmation.label",
+  "rules.confirmation.switchLabel",
+  "rules.confirmation.helperOn",
+  "rules.confirmation.helperOff",
+  "rules.confirmation.statusOn",
+  "rules.confirmation.statusOff",
   "rules.confirmation.options.AUTO",
   "rules.confirmation.options.MANUAL",
-  "rules.actions.save",
-  "rules.actions.cancel",
-  "rules.unsaved",
-  "rules.saved",
 ];
 
 const flat = (o: object, p = ""): string[] =>

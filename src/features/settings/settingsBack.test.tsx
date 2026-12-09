@@ -203,7 +203,9 @@ describe("Orari header row", () => {
     await open(hours);
     await screen.findByTestId("hours-screen");
     const row = await screen.findByTestId("sub-screen-header");
-    expect(within(row).getByRole("button", { name: t("settings:hours.add") })).toBeOnTheScreen();
+    expect(
+      await within(row).findByRole("button", { name: t("settings:hours.add") }),
+    ).toBeOnTheScreen();
     expectHeaderRow(hours);
   });
 

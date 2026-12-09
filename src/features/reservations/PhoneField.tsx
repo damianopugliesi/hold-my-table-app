@@ -15,7 +15,7 @@ type Props = {
   error?: string;
   disabled?: boolean;
   testID?: string;
-  /** Visible label above the pair (the number input keeps the plain accessible name); defaults to `new.guest.phone`. */
+  /** Visible label above the pair (also the accessible name of the number input); defaults to `new.guest.phone`. */
   label?: string;
 };
 
@@ -78,7 +78,7 @@ export function PhoneField({
           maxLength={6}
         />
         <TextInput
-          accessibilityLabel={t("new.guest.phone")}
+          accessibilityLabel={phoneLabel}
           aria-invalid={invalid ? true : undefined}
           {...webLink}
           style={[styles.input, styles.number]}

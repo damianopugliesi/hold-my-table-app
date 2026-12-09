@@ -313,7 +313,7 @@ a party stepper, `DateField` (`min` = today, web) with `SlotPicker` (slots recom
 date and the area kind; a chosen time no longer offered is cleared; the empty day shows
 `new.time.none` and only the walk-in can be submitted), `PhoneField`
 and text inputs. Phone and e-mail labels carry "(facoltativo)" (`new.guest.optional`; `PhoneField`
-takes an optional visible `label`, the input keeps its plain accessible name); booking shows the
+takes an optional `label`, default `new.guest.phone`, used as the visible text and as the number input's accessible name: label in name, WCAG 2.5.3); booking shows the
 helper `new.guest.nameOrPhoneHint`; walk-in labels the name optional and hides phone, e-mail and
 guest language behind `new-reservation-add-contacts` (`new.guest.addContacts`), which stays open
 once pressed, values being kept in form state across mode switches. The phone is composed as `+` + the digits of the country code + the digits of the

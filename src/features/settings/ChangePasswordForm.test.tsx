@@ -273,6 +273,13 @@ describe("ChangePasswordForm 400 (AC 3)", () => {
 });
 
 describe("ChangePasswordForm 429 (AC 4, BD-13)", () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   it("one alert with the wait, submit disabled until Retry-After elapses, nothing sent meanwhile", async () => {
     const bodies = mockChangePassword(() =>
       problem(429, "RATE_LIMITED", { headers: { "Retry-After": "30" } }),

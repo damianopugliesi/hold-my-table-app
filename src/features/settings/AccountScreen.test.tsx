@@ -434,6 +434,16 @@ describe("AccountScreen states and sizes (AC 6)", () => {
     }
   });
 
+  it("mounts the change password section between Profilo and Sessione (05b-06)", async () => {
+    await open();
+    await waitFor(() => expect(nameInput().props.value).toBe(NAME));
+    const ids = ["account-name", "account-password", "account-logout-all"];
+    const order = screen.root
+      .queryAll((n) => typeof n.props.testID === "string" && ids.includes(n.props.testID))
+      .map((n) => n.props.testID as string);
+    expect([...new Set(order)]).toEqual(ids);
+  });
+
   it("works at 375 px too", async () => {
     await setWidth(375);
     await open();

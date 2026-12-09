@@ -2,7 +2,7 @@
 
 - Chapter: 05b-fixes (item 2)
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done (reviewer APPROVED, round 1)
 - Design: `stitch_design/impostazioni_mobile_*`, `stitch_design/impostazioni_regole_*`,
   `stitch_design/impostazioni_orari_*` (title row); design review B7 ("index list + native stack
   push for every section, back arrow / Android back"); `docs/design/tokens.md`
@@ -52,3 +52,10 @@ Account and Aspetto (their tasks 05 and 07 add the same `BackButton`); a native 
 ## Dependencies
 
 None. First task: `BackButton` is reused by 05b-04, 05b-05 and 05b-07.
+
+## Result (lead)
+
+Tests `16c73ae`, implementation `4bc26c8`, docs `114b31f`. Reviewer approved round 1. Lead rerun
+on the branch with 05b-02: lint 0 errors, typecheck clean, Jest 121 suites / 2364 tests,
+`E2E: 825 passed / 825 total` (exit 0). Accepted: `HoursScreen` reads `onlineManager` (offline
+banner with data loaded, as Locale and Regole); optional `label` prop kept (chapter convention).

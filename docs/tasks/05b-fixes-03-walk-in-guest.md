@@ -2,7 +2,7 @@
 
 - Chapter: 05b-fixes (proposals decided by the user 2026-12-09)
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: reviewer APPROVED round 1; review note 1 being fixed in this task (one file)
 - Design: `stitch_design/nuova_prenotazione_*` (guest group); `docs/design/tokens.md`
 - Patterns to reuse: chapter 05 Shared conventions (form rules, testIDs); `SegmentedControl`;
   the existing secondary button style of the form

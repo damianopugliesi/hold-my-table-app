@@ -2,7 +2,7 @@
 
 - Chapter: 05b-fixes (item 1)
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done (reviewer APPROVED, round 2)
 - Design: `stitch_design/nuova_prenotazione_*` (footer with the primary button); `docs/design/tokens.md`
 - Patterns to reuse: chapter 05 Shared conventions (slot rules, testIDs, i18n); ADR 008 (web
   aria props); the existing helper text style of the form
@@ -66,3 +66,13 @@ availability marking (no manager API, BD-10).
 ## Dependencies
 
 None (does not touch the files of 05b-01). Runs before 05b-03 (same form file).
+
+## Result (lead)
+
+Tests `2ce7c8f`, implementation `c00b698`, chapter 05 test update `cd4f23b` (planned change),
+round 2 fix `a535e25` (architecture.md, JSDoc). Round 1 rejected for the missing architecture.md
+update. Lead: lint, typecheck, Jest 123 suites / 2390, `E2E: 825 passed / 825 total` (exit 0); web
+check on the local backend at 1280 and 375 px (Monday without shifts: footer reason, submit
+disabled, `aria-describedby` to the reason). AC 6 read as "visible together with the submit"
+(at 375 px both are at the end of the form; reviewer agreed). `areaNotServed` covered by Jest only
+(no area-limited shift in the seed data).

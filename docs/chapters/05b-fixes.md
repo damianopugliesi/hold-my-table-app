@@ -96,6 +96,12 @@ update.
 01 and 02 can run in parallel (no shared file); after 01, the settings tasks 04, 05 and 07
 touch different files. The lead serialises `docs/progress.md` and `docs/architecture.md`.
 
+## QA pass notes (for /close-chapter)
+
+- 05b-03: booking with phone only → `201`; `GET /reservations?q=Walk-in` finds the walk-in (E8-1).
+- 05b-04: a public booking is `PENDING` with MANUAL and `CONFIRMED` with AUTO (E2-3, E7-1).
+- BD-13: 5 wrong current passwords → `429` on `POST /me/password` (E1-7).
+
 ## Shared conventions
 
 ### Back control

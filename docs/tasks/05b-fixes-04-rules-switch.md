@@ -2,7 +2,7 @@
 
 - Chapter: 05b-fixes (item 4)
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done (reviewer APPROVED, round 1)
 - Design: `stitch_design/impostazioni_regole_*` (section "Conferma"); `docs/design/tokens.md`
 - Patterns to reuse: the `Switch` row of `ShiftForm` (`switchRow` style, label + helper);
   architecture.md Error handling (409 `CONCURRENT_MODIFICATION`, 403, offline); the
@@ -59,3 +59,12 @@ The other booking rules of the design (party size, windows): not in this chapter
 ## Dependencies
 
 05b-01 (same screen file: the back button goes in first).
+
+## Result (lead)
+
+Tests `980e104`, `271369f` (stale i18n keys test), implementation `0dcad5d`, docs `f1261d9`,
+fix `934dcdb` (the lead's e2e found two nested `role=switch` on the web). i18n keys
+`rules.confirmation.{switchLabel,helperOn,helperOff,statusOn,statusOff}` (lead decision). Lead:
+`E2E: 825 passed / 825 total` (exit 0); local backend: one switch in the a11y tree, disabled while
+saving, one `PUT` 200, kept after reload, restored to MANUAL. Left to the chapter QA pass: a public
+booking is `PENDING` with MANUAL and `CONFIRMED` with AUTO (E2-3, E7-1).

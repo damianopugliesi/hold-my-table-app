@@ -74,6 +74,10 @@ async function confirmDelete(kind: "table" | "area") {
   );
 }
 
+const tableQuestion = () => t("floor:table.delete.message", { label: tableFixture.label });
+const areaQuestion = () => t("floor:area.delete.message", { name: areaFixture.name });
+const text = (value: string) => within(sheet()).queryByText(value, { exact: false });
+
 const refuseTableFuture = () =>
   intercept("delete", `${SETUP_URLS.tables}/:id`, () =>
     problem(409, "TABLE_HAS_FUTURE_RESERVATIONS", {
@@ -132,6 +136,7 @@ describe("table delete refused (AC 2, 6)", () => {
     const api = await renderFloor();
     refuseTableFuture();
     await openDelete("table", tableFixture.id);
+    expect(text(tableQuestion())).not.toBeNull();
     await confirmDelete("table");
 
     const alert = await within(sheet()).findByRole("alert");
@@ -139,6 +144,7 @@ describe("table delete refused (AC 2, 6)", () => {
     expect(alert).toHaveTextContent("QJPNFQ", { exact: false });
     expect(alert).toHaveTextContent("ZZ99AB", { exact: false });
     expect(deactivate()).toBeOnTheScreen();
+    expect(text(tableQuestion())).toBeNull();
     expect(api.requestsTo("PATCH", `/tables/${tableFixture.id}`)).toHaveLength(0);
   });
 
@@ -170,10 +176,12 @@ describe("table delete refused (AC 2, 6)", () => {
     const api = await renderFloor();
     refuseTablePast();
     await openDelete("table", tableFixture.id);
+    expect(text(tableQuestion())).not.toBeNull();
     await confirmDelete("table");
 
     await within(sheet()).findByRole("alert");
     expect(within(sheet()).getAllByRole("alert")).toHaveLength(1);
+    expect(text(tableQuestion())).toBeNull();
     // Not the generic retry message: a retry never works (BD-14).
     expect(within(sheet()).queryByText(t("common:errors.generic"), { exact: false })).toBeNull();
     await fireEvent.press(deactivate());
@@ -247,10 +255,19 @@ describe("area delete (AC 3, 4, 5)", () => {
       }),
     );
     await openDelete("area", areaFixture.id);
+    const impact = t("floor:area.delete.impact", { tables: 2, shifts: 1 });
+    const confirmName = t("floor:area.delete.confirm");
+    expect(text(areaQuestion())).not.toBeNull();
+    expect(text(impact)).not.toBeNull();
+    expect(within(sheet()).getByRole("button", { name: confirmName })).toBeOnTheScreen();
     await confirmDelete("area");
 
     await within(sheet()).findByRole("alert");
     expect(within(sheet()).getAllByRole("alert")).toHaveLength(1);
+    expect(text(areaQuestion())).toBeNull();
+    expect(text(impact)).toBeNull();
+    expect(within(sheet()).queryByRole("button", { name: confirmName })).toBeNull();
+    expect(within(sheet()).getByRole("button", { name: t("floor:form.cancel") })).toBeOnTheScreen();
     expect(api.requestsTo("PATCH", "/tables")).toHaveLength(0);
     expect(api.requestsTo("PATCH", `/areas/${areaFixture.id}`)).toHaveLength(0);
     expect(api.state.areas.map((a) => a.id)).toContain(areaFixture.id);

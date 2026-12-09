@@ -17,6 +17,7 @@ import { i18n } from "@/i18n";
 import { useTheme } from "@/theme";
 
 import { useUpdateProfile } from "./accountApi";
+import { ChangePasswordForm } from "./ChangePasswordForm";
 import { accountSchema, isAccountMessageKey } from "./accountSchema";
 
 const subscribeOnline = (listener: () => void) => onlineManager.subscribe(listener);
@@ -285,6 +286,7 @@ export function AccountScreen() {
         </Text>
         <OfflineBanner offline={offline} />
         {body}
+        <ChangePasswordForm />
         <View style={styles.section}>
           <Text accessibilityRole="header" style={styles.sectionTitle}>
             {t("account.session.title")}

@@ -130,6 +130,21 @@
         "nameTooLong": "The name can be at most 120 characters."
       }
     },
+    "password": {
+      "title": "Password",
+      "currentLabel": "Current password",
+      "newLabel": "New password",
+      "show": "Show password",
+      "hide": "Hide password",
+      "submit": "Change password",
+      "success": "Password updated. Your other devices have been signed out.",
+      "cooldown": "You can retry in {{seconds}} s.",
+      "errors": {
+        "required": "This field is required.",
+        "rateLimited": "Too many attempts. Try again in about {{seconds}} seconds.",
+        "generic": "The password could not be changed. Try again."
+      }
+    },
     "session": {
       "title": "Session",
       "logoutAll": "Sign out of all devices",

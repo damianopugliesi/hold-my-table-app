@@ -130,6 +130,21 @@
         "nameTooLong": "Il nome può avere al massimo 120 caratteri."
       }
     },
+    "password": {
+      "title": "Password",
+      "currentLabel": "Password attuale",
+      "newLabel": "Nuova password",
+      "show": "Mostra password",
+      "hide": "Nascondi password",
+      "submit": "Cambia password",
+      "success": "Password aggiornata. Gli altri dispositivi sono stati disconnessi.",
+      "cooldown": "Puoi riprovare tra {{seconds}} s.",
+      "errors": {
+        "required": "Questo campo è obbligatorio.",
+        "rateLimited": "Troppi tentativi. Riprova tra circa {{seconds}} secondi.",
+        "generic": "Non è stato possibile cambiare la password. Riprova."
+      }
+    },
     "session": {
       "title": "Sessione",
       "logoutAll": "Esci da tutti i dispositivi",

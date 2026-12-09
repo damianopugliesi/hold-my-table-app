@@ -3,7 +3,7 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { BackButton } from "@/components/BackButton";
+import { SubScreenHeader } from "@/components/SubScreenHeader";
 import { ErrorState } from "@/components/ErrorState";
 import { LoadingState } from "@/components/LoadingState";
 import { OfflineBanner } from "@/components/OfflineBanner";
@@ -65,7 +65,6 @@ export function RulesScreen() {
       maxWidth: sizes.compactContentMaxWidth,
       alignSelf: "center",
     },
-    title: { ...typography.headlineMd, color: colors.onBackground },
     section: {
       gap: spacing.gutterMd,
       padding: spacing.gutterMd,
@@ -173,10 +172,7 @@ export function RulesScreen() {
   return (
     <View testID="rules-screen" style={styles.root}>
       <ScrollView contentContainerStyle={styles.content}>
-        <BackButton fallbackHref="/settings" />
-        <Text accessibilityRole="header" style={styles.title}>
-          {t("rules.title")}
-        </Text>
+        <SubScreenHeader fallbackHref="/settings" title={t("rules.title")} />
         <OfflineBanner offline={offline} />
         {showNotice ? <ReadOnlyNotice /> : null}
         {failure === null || failure.kind === "offline" ? null : (

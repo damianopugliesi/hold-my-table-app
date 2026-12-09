@@ -41,18 +41,16 @@
     "title": "Regole di prenotazione",
     "confirmation": {
       "title": "Conferma",
-      "label": "Modalità di conferma delle prenotazioni",
       "options": {
         "AUTO": "Automatica",
         "MANUAL": "Manuale"
-      }
-    },
-    "actions": {
-      "save": "Salva modifiche",
-      "cancel": "Annulla"
-    },
-    "unsaved": "Modifiche non salvate",
-    "saved": "Modifiche salvate"
+      },
+      "switchLabel": "Conferma automatica",
+      "helperOn": "Le prenotazioni online sono confermate subito.",
+      "helperOff": "Le prenotazioni online restano da confermare in Oggi.",
+      "statusOn": "Conferma automatica attivata",
+      "statusOff": "Conferma automatica disattivata"
+    }
   },
   "hours": {
     "title": "Orari e chiusure",

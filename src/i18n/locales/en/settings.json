@@ -41,18 +41,16 @@
     "title": "Booking rules",
     "confirmation": {
       "title": "Confirmation",
-      "label": "How bookings are confirmed",
       "options": {
         "AUTO": "Automatic",
         "MANUAL": "Manual"
-      }
-    },
-    "actions": {
-      "save": "Save changes",
-      "cancel": "Cancel"
-    },
-    "unsaved": "Unsaved changes",
-    "saved": "Changes saved"
+      },
+      "switchLabel": "Automatic confirmation",
+      "helperOn": "Online bookings are confirmed right away.",
+      "helperOff": "Online bookings stay to be confirmed in Today.",
+      "statusOn": "Automatic confirmation turned on",
+      "statusOff": "Automatic confirmation turned off"
+    }
   },
   "hours": {
     "title": "Hours and closures",

@@ -12,7 +12,7 @@ import { LogoutButton } from "@/features/auth/LogoutButton";
 import { useCooldown } from "@/features/auth/rateLimit";
 import { useLogout, type LogoutAllResult } from "@/features/auth/useLogout";
 import { useMe } from "@/features/auth/useMe";
-import { ApiProblemError, traceIdOf } from "@/features/setup/apiProblem";
+import { ApiProblemError, isNetworkError, traceIdOf } from "@/features/setup/apiProblem";
 import { i18n } from "@/i18n";
 import { useTheme } from "@/theme";
 
@@ -22,10 +22,6 @@ import { accountSchema, isAccountMessageKey } from "./accountSchema";
 
 const subscribeOnline = (listener: () => void) => onlineManager.subscribe(listener);
 const readOnline = () => onlineManager.isOnline();
-
-/** `useMe` throws these when the API answered with an error; anything else is the fetch layer. */
-const isMeRejection = (error: unknown) =>
-  error instanceof Error && (error.message === "me failed" || error.message === "me rejected");
 
 type Failure = { kind: "generic"; traceId?: string } | { kind: "offline" };
 type SheetFailure = Exclude<LogoutAllResult, { kind: "signedOut" } | { kind: "busy" }>;
@@ -69,7 +65,7 @@ export function AccountScreen() {
   const saved = me.data?.fullName ?? "";
   const value = draft ?? saved;
   const changed = value.trim() !== saved;
-  const readFailedOffline = me.isError && !isMeRejection(me.error);
+  const readFailedOffline = me.isError && isNetworkError(me.error);
   const offline = !online || readFailedOffline || failure?.kind === "offline";
 
   const styles = StyleSheet.create({

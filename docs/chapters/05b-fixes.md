@@ -3,7 +3,7 @@
 - Due date: 2026-12-11 (before chapter 06, due 2026-12-12)
 - Branch: `chapter/05b-fixes`
 - Phase: 1 (fixes on existing screens)
-- Status: done 2026-12-09 (12 tasks: 01-08, then 09-12 from user feedback after the first close); QA pass 33/33 plus the delete flow checked through the app; logs (area 13) pending the user; branch not pushed
+- Status: done 2026-12-09 (14 tasks: 01-08, then 09-12 from user feedback, 13-14 switch contrast); QA pass 33/33 plus the delete flow checked through the app; logs (area 13) pending the user; branch not pushed
 
 ## Scope
 

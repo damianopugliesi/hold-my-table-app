@@ -2,7 +2,7 @@
 
 - Chapter: 05b-fixes (review note on 05b-13; user decision 2026-12-09: strengthen it)
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done (reviewer APPROVED, round 1)
 - Design: `docs/design/tokens.md` (`outline`, meant for component boundaries)
 
 ## Goal
@@ -23,3 +23,9 @@ the #090A0D card, 19.8:1), so it stays as is.
 ## Files
 
 `src/components/ToggleSwitch.tsx`.
+
+## Result (lead)
+
+Test `6f042cf`, fix `af78cea`, docs `b22896f`. Light off: white thumb on `outline` and the track
+on the white card both about 4.5:1 (was 1.29:1); dark and on unchanged. Lead: lint 0 errors,
+typecheck, Jest 2524, `E2E: 885 passed / 885 total` (all exit 0).

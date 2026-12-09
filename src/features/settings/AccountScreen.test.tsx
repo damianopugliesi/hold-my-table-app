@@ -400,6 +400,17 @@ describe("AccountScreen states and sizes (AC 6)", () => {
     expect(screen.queryByTestId("account-name")).toBeNull();
   });
 
+  it("network failure on /me: offline banner, not the server-error state", async () => {
+    await renderRoutesWithSession(
+      { index: pageStub("oggi"), "settings/account": () => <AccountScreen /> },
+      "/",
+    );
+    server.use(http.get(ME_URL, () => HttpResponse.error()));
+    await act(async () => router.push("/settings/account"));
+    expect(await screen.findByText(t("common:state.offline"))).toBeTruthy();
+    expect(screen.queryByText(t("common:state.error"))).toBeNull();
+  });
+
   it("offline: banner shown and save disabled", async () => {
     await open();
     await waitFor(() => expect(nameInput().props.value).toBe(NAME));

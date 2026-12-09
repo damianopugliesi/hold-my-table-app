@@ -7,7 +7,7 @@
  * `settings-back`) in every state: loading, read error, offline, read-only.
  */
 import { onlineManager } from "@tanstack/react-query";
-import { act, fireEvent, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen, within } from "@testing-library/react-native";
 import { HttpResponse } from "msw";
 import type { ComponentType } from "react";
 import { router } from "expo-router";
@@ -27,7 +27,14 @@ import { RulesScreen } from "./RulesScreen";
 const t = (key: string, options?: Record<string, unknown>) =>
   String(i18n.t(key as never, options as never));
 
-type Case = { name: string; route: string; Screen: ComponentType; readUrl: string; root: string };
+type Case = {
+  name: string;
+  route: string;
+  Screen: ComponentType;
+  readUrl: string;
+  root: string;
+  titleKey: string;
+};
 const CASES: Case[] = [
   {
     name: "Locale",
@@ -35,6 +42,7 @@ const CASES: Case[] = [
     Screen: RestaurantScreen,
     readUrl: SETUP_URLS.restaurant,
     root: "restaurant-screen",
+    titleKey: "settings:restaurant.title",
   },
   {
     name: "Regole",
@@ -42,6 +50,7 @@ const CASES: Case[] = [
     Screen: RulesScreen,
     readUrl: SETUP_URLS.bookingSettings,
     root: "rules-screen",
+    titleKey: "settings:rules.title",
   },
   {
     name: "Orari",
@@ -49,6 +58,7 @@ const CASES: Case[] = [
     Screen: HoursScreen,
     readUrl: SETUP_URLS.shifts,
     root: "hours-screen",
+    titleKey: "settings:hours.title",
   },
 ];
 
@@ -69,6 +79,13 @@ const open = (
 
 const backButton = () => screen.getByRole("button", { name: t("common:back") });
 
+/** Task 05b-11: back button and title header both sit inside the `sub-screen-header` row. */
+const expectHeaderRow = (c: Case) => {
+  const row = screen.getByTestId("sub-screen-header");
+  expect(within(row).getByRole("button", { name: t("common:back") })).toBeOnTheScreen();
+  expect(within(row).getByRole("header", { name: t(c.titleKey) })).toBeOnTheScreen();
+};
+
 beforeEach(async () => {
   await setWidth(375);
 });
@@ -87,6 +104,7 @@ describe.each(CASES)("$name back control", (c) => {
     const button = await screen.findByTestId("settings-back");
     expect(screen.getByTestId(c.root)).toBeOnTheScreen();
     expect(backButton()).toBeOnTheScreen();
+    expectHeaderRow(c);
     const style = StyleSheet.flatten(button.props.style) as { height?: number; minHeight?: number };
     expect(Math.max(style.height ?? 0, style.minHeight ?? 0)).toBeGreaterThanOrEqual(
       sizes.touchTarget,
@@ -108,6 +126,7 @@ describe.each(CASES)("$name back control", (c) => {
       await screen.findByRole("progressbar", { name: t("common:state.loading") }),
     ).toBeOnTheScreen();
     expect(backButton()).toBeOnTheScreen();
+    expectHeaderRow(c);
     release();
     await act(async () => {
       await gate;
@@ -120,6 +139,7 @@ describe.each(CASES)("$name back control", (c) => {
     await open(c);
     expect(await screen.findByText(t("common:state.error"))).toBeOnTheScreen();
     expect(backButton()).toBeOnTheScreen();
+    expectHeaderRow(c);
   });
 
   it("is shown when the read fails on the network", async () => {
@@ -128,6 +148,7 @@ describe.each(CASES)("$name back control", (c) => {
     await open(c);
     expect(await screen.findByText(t("common:state.offline"))).toBeOnTheScreen();
     expect(backButton()).toBeOnTheScreen();
+    expectHeaderRow(c);
   });
 
   it("is shown while the device is offline", async () => {
@@ -139,6 +160,7 @@ describe.each(CASES)("$name back control", (c) => {
     });
     expect(await screen.findByText(t("common:state.offline"))).toBeOnTheScreen();
     expect(backButton()).toBeOnTheScreen();
+    expectHeaderRow(c);
   });
 
   it("is shown in the read-only view", async () => {
@@ -146,6 +168,7 @@ describe.each(CASES)("$name back control", (c) => {
     await open(c, undefined, { roles: "STAFF" });
     expect(await screen.findByText(t("common:state.readOnly"))).toBeOnTheScreen();
     expect(backButton()).toBeOnTheScreen();
+    expectHeaderRow(c);
   });
 
   it("goes back to the index after arriving from it", async () => {
@@ -169,5 +192,25 @@ describe.each(CASES)("$name back control", (c) => {
     await fireEvent.press(backButton());
     expect(await screen.findByText("Page settings")).toBeOnTheScreen();
     expect(screen.queryByTestId(c.root)).toBeNull();
+  });
+});
+
+describe("Orari header row", () => {
+  const hours = CASES.find((c) => c.name === "Orari") as Case;
+
+  it("holds the add-shift button when it is shown", async () => {
+    mockSetupApi();
+    await open(hours);
+    await screen.findByTestId("hours-screen");
+    const row = await screen.findByTestId("sub-screen-header");
+    expect(within(row).getByRole("button", { name: t("settings:hours.add") })).toBeOnTheScreen();
+    expectHeaderRow(hours);
+  });
+
+  it("holds no add-shift button in the read-only view", async () => {
+    mockSetupApi();
+    await open(hours, undefined, { roles: "STAFF" });
+    const row = await screen.findByTestId("sub-screen-header");
+    expect(within(row).queryByRole("button", { name: t("settings:hours.add") })).toBeNull();
   });
 });

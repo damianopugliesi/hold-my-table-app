@@ -25,7 +25,8 @@
     "delete": {
       "title": "Delete area",
       "message": "Delete the area \"{{name}}\"? This cannot be undone.",
-      "confirm": "Delete area"
+      "confirm": "Delete area",
+      "impact": "The area's tables ({{tables}}) and shifts ({{shifts}}) will be deleted with it."
     }
   },
   "table": {
@@ -54,7 +55,11 @@
     "delete": {
       "title": "Delete table",
       "message": "Delete the table \"{{label}}\"? This cannot be undone.",
-      "confirm": "Delete table"
+      "confirm": "Delete table",
+      "deactivate": "Deactivate table",
+      "refusedFuture": "This table cannot be deleted: it has future reservations ({{codes}}). They stay on the table: move them from Today. You can deactivate the table: it will no longer be bookable and its history stays.",
+      "refusedFutureNoCodes": "This table cannot be deleted: it has future reservations. They stay on the table: move them from Today. You can deactivate the table: it will no longer be bookable and its history stays.",
+      "refusedPast": "This table cannot be deleted: it has reservation history. You can deactivate it: it will no longer be bookable and its history stays."
     }
   },
   "menu": {
@@ -69,7 +74,8 @@
   },
   "status": {
     "saved": "Changes saved.",
-    "deleted": "Item deleted."
+    "deleted": "Item deleted.",
+    "deactivated": "Table deactivated."
   },
   "errors": {
     "required": "Required",
@@ -77,7 +83,7 @@
     "seatsRange": "Enter a whole number from 1 to 200",
     "partyRange": "Enter a whole number from 1",
     "minGreaterThanMax": "Minimum seats cannot exceed maximum seats",
-    "AREA_IN_USE": "The area still has tables or shifts: remove or move them before deleting the area.",
+    "AREA_IN_USE": "This area cannot be deleted: it has tables with past or future reservations, and they keep the area. Deactivate those tables or turn off online booking from \"Edit area\".",
     "TABLE_HAS_FUTURE_RESERVATIONS": "The table has future reservations: this change or deletion affects them."
   }
 }

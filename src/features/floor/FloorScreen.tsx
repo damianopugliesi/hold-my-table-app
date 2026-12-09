@@ -10,6 +10,7 @@ import { LoadingState } from "@/components/LoadingState";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { ReadOnlyNotice } from "@/components/ReadOnlyNotice";
 import { useSession } from "@/features/auth/useSession";
+import { useShifts } from "@/features/settings/shiftsApi";
 import { useRole } from "@/features/auth/useRole";
 import { i18n } from "@/i18n";
 import { isNetworkError, traceIdOf } from "@/features/setup/apiProblem";
@@ -17,14 +18,7 @@ import { useTheme } from "@/theme";
 
 import { AreaDeleteConfirm, AreaForm } from "./AreaForm";
 import { TableDeleteConfirm, TableForm } from "./TableForm";
-import {
-  useAreas,
-  useTables,
-  type Area,
-  type FailureMessageKey,
-  type SheetCallbacks,
-  type Table,
-} from "./api";
+import { useAreas, useTables, type Area, type SheetCallbacks, type Table } from "./api";
 
 const AREA_ICONS: Record<Area["kind"], IconName> = {
   INDOOR: "table_restaurant",
@@ -55,12 +49,13 @@ export function FloorScreen() {
   const { status: sessionStatus } = useSession();
   const areas = useAreas(sessionStatus === "signedIn");
   const tables = useTables(sessionStatus === "signedIn");
+  // Only for the delete confirmation of an area: shifts of that area go with it.
+  const shifts = useShifts(sessionStatus === "signedIn");
 
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [menu, setMenu] = useState<MenuTarget | null>(null);
   const [status, setStatus] = useState("");
   const [forbidden, setForbidden] = useState(false);
-  const [refusal, setRefusal] = useState<FailureMessageKey | null>(null);
   const menuButtons = useRef<Record<string, Focusable | null>>({});
   const returnFocusTo = useRef<string | null>(null);
   const areaRows = useRef<Record<string, Focusable | null>>({});
@@ -107,7 +102,7 @@ export function FloorScreen() {
   const callbacks: SheetCallbacks = {
     onClose: closeDialog,
     onDone: (outcome) => {
-      setStatus(t(outcome === "saved" ? "status.saved" : "status.deleted"));
+      setStatus(t(`status.${outcome}`));
       if (
         outcome === "saved" &&
         dialog?.type === "area-form" &&
@@ -128,15 +123,10 @@ export function FloorScreen() {
       closeDialog();
       void client.invalidateQueries({ queryKey: ["me"] });
     },
-    onRefused: (message) => {
-      setRefusal(message);
-      closeDialog();
-    },
   };
 
   const open = (next: Dialog) => {
     setStatus("");
-    setRefusal(null);
     setDialog(next);
   };
   const choose = (target: MenuTarget, action: "edit" | "delete") => {
@@ -186,12 +176,6 @@ export function FloorScreen() {
     buttonPrimary: { backgroundColor: colors.primary },
     buttonSecondaryText: { ...typography.labelLg, color: colors.onSurface },
     buttonPrimaryText: { ...typography.labelLg, color: colors.onPrimary },
-    refusal: {
-      padding: spacing.gutterSm2,
-      borderRadius: radii.default,
-      backgroundColor: colors.errorContainer,
-    },
-    refusalText: { ...typography.bodyMd, color: colors.onErrorContainer },
     status: { ...typography.labelMd, color: colors.onSurfaceVariant },
     area: {
       borderRadius: radii.md,
@@ -440,11 +424,6 @@ export function FloorScreen() {
         </View>
         <OfflineBanner offline={offline} />
         {showNotice ? <ReadOnlyNotice /> : null}
-        {refusal === null ? null : (
-          <View testID="floor-form-error" accessibilityRole="alert" style={styles.refusal}>
-            <Text style={styles.refusalText}>{i18n.t(refusal)}</Text>
-          </View>
-        )}
         <View testID="floor-status" accessibilityLiveRegion="polite">
           {status === "" ? null : <Text style={styles.status}>{status}</Text>}
         </View>
@@ -457,7 +436,12 @@ export function FloorScreen() {
         <AreaForm area={dialogArea} {...callbacks} />
       ) : null}
       {canEdit && dialog?.type === "area-delete" && dialogArea !== undefined ? (
-        <AreaDeleteConfirm area={dialogArea} {...callbacks} />
+        <AreaDeleteConfirm
+          area={dialogArea}
+          tableCount={tablesOf(dialogArea.id).length}
+          shiftCount={shifts.data?.filter((shift) => shift.areaId === dialogArea.id).length}
+          {...callbacks}
+        />
       ) : null}
       {canEdit &&
       dialog?.type === "table-form" &&

@@ -25,7 +25,8 @@
     "delete": {
       "title": "Elimina area",
       "message": "Eliminare l'area \"{{name}}\"? L'operazione non si può annullare.",
-      "confirm": "Elimina area"
+      "confirm": "Elimina area",
+      "impact": "Con l'area verranno eliminati anche i suoi tavoli ({{tables}}) e i suoi turni ({{shifts}})."
     }
   },
   "table": {
@@ -54,7 +55,11 @@
     "delete": {
       "title": "Elimina tavolo",
       "message": "Eliminare il tavolo \"{{label}}\"? L'operazione non si può annullare.",
-      "confirm": "Elimina tavolo"
+      "confirm": "Elimina tavolo",
+      "deactivate": "Disattiva tavolo",
+      "refusedFuture": "Non si può eliminare: il tavolo ha prenotazioni future ({{codes}}). Restano sul tavolo: spostale da Oggi. Puoi disattivare il tavolo: non sarà più prenotabile e lo storico resta.",
+      "refusedFutureNoCodes": "Non si può eliminare: il tavolo ha prenotazioni future. Restano sul tavolo: spostale da Oggi. Puoi disattivare il tavolo: non sarà più prenotabile e lo storico resta.",
+      "refusedPast": "Non si può eliminare: il tavolo ha uno storico di prenotazioni. Puoi disattivarlo: non sarà più prenotabile e lo storico resta."
     }
   },
   "menu": {
@@ -69,7 +74,8 @@
   },
   "status": {
     "saved": "Modifiche salvate.",
-    "deleted": "Elemento eliminato."
+    "deleted": "Elemento eliminato.",
+    "deactivated": "Tavolo disattivato."
   },
   "errors": {
     "required": "Campo obbligatorio",
@@ -77,7 +83,7 @@
     "seatsRange": "Inserisci un numero intero da 1 a 200",
     "partyRange": "Inserisci un numero intero da 1",
     "minGreaterThanMax": "I posti minimi non possono superare i massimi",
-    "AREA_IN_USE": "L'area ha ancora tavoli o turni: eliminali o spostali prima di eliminare l'area.",
+    "AREA_IN_USE": "Non si può eliminare l'area: ha tavoli con prenotazioni passate o future, e restano nell'area. Disattiva questi tavoli oppure togli la prenotazione online da \"Modifica area\".",
     "TABLE_HAS_FUTURE_RESERVATIONS": "Il tavolo ha prenotazioni future: la modifica o l'eliminazione le coinvolge."
   }
 }

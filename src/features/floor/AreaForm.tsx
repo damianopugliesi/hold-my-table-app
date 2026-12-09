@@ -271,8 +271,9 @@ export function AreaDeleteConfirm({
   onDone,
   onGone,
   onForbidden,
-  onRefused,
-}: Props & { area: Area }) {
+  tableCount,
+  shiftCount,
+}: Props & { area: Area; tableCount: number; shiftCount?: number }) {
   const { t } = useTranslation("floor", { i18n });
   const remove = useDeleteArea();
   const [pending, setPending] = useState(false);
@@ -292,8 +293,6 @@ export function AreaDeleteConfirm({
       const next = classifyFailure(error);
       if (next.kind === "forbidden") onForbidden();
       else if (next.kind === "notFound") onGone();
-      else if (next.kind === "areaInUse" || next.kind === "futureReservations")
-        onRefused(failureMessageKey(next));
       else setFailure(next);
     } finally {
       inFlight.current = false;
@@ -331,7 +330,7 @@ export function AreaDeleteConfirm({
       <OfflineBanner offline={failure?.kind === "offline"} />
       {failure === null || failure.kind === "offline" ? null : (
         <>
-          <View testID="floor-form-error" accessibilityRole="alert" style={styles.alert}>
+          <View accessible testID="floor-form-error" accessibilityRole="alert" style={styles.alert}>
             <Text style={styles.alertText}>
               {failure.kind === "validation"
                 ? failure.errors.map((item) => item.message).join(" ")
@@ -344,6 +343,11 @@ export function AreaDeleteConfirm({
         </>
       )}
       <Text style={styles.message}>{t("area.delete.message", { name: area.name })}</Text>
+      {shiftCount === undefined ? null : (
+        <Text style={styles.message}>
+          {t("area.delete.impact", { tables: tableCount, shifts: shiftCount })}
+        </Text>
+      )}
     </FormSheet>
   );
 }

@@ -397,21 +397,28 @@ export function TableForm({ areas, table, onClose, onDone, onGone, onForbidden }
   );
 }
 
-/** Confirmation sheet before deleting a table; never offers a forced retry. */
+/**
+ * Confirmation sheet before deleting a table. When the delete is refused because the table has
+ * reservations (future or past), the same sheet explains why and offers "Disattiva tavolo":
+ * one forced PATCH `{ active: false, version }` that keeps the table and its history.
+ */
 export function TableDeleteConfirm({
   table,
   onClose,
   onDone,
   onGone,
   onForbidden,
-  onRefused,
 }: SheetCallbacks & { table: Table }) {
   const { t } = useTranslation("floor", { i18n });
+  const client = useQueryClient();
   const remove = useDeleteTable();
+  const patch = usePatchTable();
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
+  // Why the delete was refused; stays on screen while the deactivation runs.
+  const [refused, setRefused] = useState<Failure | null>(null);
   const inFlight = useRef(false);
-  const styles = useSheetStyles(pending, true);
+  const styles = useSheetStyles(pending, refused === null);
 
   const confirm = async () => {
     if (inFlight.current) return;
@@ -425,14 +432,51 @@ export function TableDeleteConfirm({
       const next = classifyFailure(error);
       if (next.kind === "forbidden") onForbidden();
       else if (next.kind === "notFound") onGone();
-      else if (next.kind === "areaInUse" || next.kind === "futureReservations")
-        onRefused(failureMessageKey(next));
+      else if (next.kind === "futureReservations" || next.kind === "pastReservations")
+        setRefused(next);
       else setFailure(next);
     } finally {
       inFlight.current = false;
       setPending(false);
     }
   };
+
+  const deactivate = async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setPending(true);
+    setFailure(null);
+    try {
+      await patch.mutateAsync({ id: table.id, version: table.version, force: true, active: false });
+      onDone("deactivated");
+    } catch (error) {
+      const next = classifyFailure(error);
+      if (next.kind === "forbidden") onForbidden();
+      else if (next.kind === "notFound") onGone();
+      else if (next.kind === "conflict") {
+        // Wait for the fresh version so the next press does not fail again.
+        await client.refetchQueries({ queryKey: ["tables"] });
+        setFailure(next);
+      } else setFailure(next);
+    } finally {
+      inFlight.current = false;
+      setPending(false);
+    }
+  };
+
+  const shown = failure !== null && failure.kind !== "offline" ? failure : refused;
+  const alertText =
+    shown === null
+      ? undefined
+      : shown.kind === "futureReservations"
+        ? shown.reservationCodes.length > 0
+          ? t("table.delete.refusedFuture", { codes: shown.reservationCodes.join(", ") })
+          : t("table.delete.refusedFutureNoCodes")
+        : shown.kind === "pastReservations"
+          ? t("table.delete.refusedPast")
+          : shown.kind === "validation"
+            ? shown.errors.map((item) => item.message).join(" ")
+            : i18n.t(failureMessageKey(shown));
 
   return (
     <FormSheet
@@ -450,28 +494,28 @@ export function TableDeleteConfirm({
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={t("table.delete.confirm")}
+            accessibilityLabel={
+              refused === null ? t("table.delete.confirm") : t("table.delete.deactivate")
+            }
             accessibilityState={{ disabled: pending, busy: pending }}
             disabled={pending}
-            onPress={() => void confirm()}
+            onPress={() => void (refused === null ? confirm() : deactivate())}
             style={styles.primary}
           >
-            <Text style={styles.primaryText}>{t("table.delete.confirm")}</Text>
+            <Text style={styles.primaryText}>
+              {refused === null ? t("table.delete.confirm") : t("table.delete.deactivate")}
+            </Text>
           </Pressable>
         </>
       }
     >
       <OfflineBanner offline={failure?.kind === "offline"} />
-      {failure === null || failure.kind === "offline" ? null : (
+      {alertText === undefined ? null : (
         <>
-          <View testID="floor-form-error" accessibilityRole="alert" style={styles.alert}>
-            <Text style={styles.alertText}>
-              {failure.kind === "validation"
-                ? failure.errors.map((item) => item.message).join(" ")
-                : i18n.t(failureMessageKey(failure))}
-            </Text>
+          <View accessible testID="floor-form-error" accessibilityRole="alert" style={styles.alert}>
+            <Text style={styles.alertText}>{alertText}</Text>
           </View>
-          {failure.kind === "generic" && failure.traceId !== undefined ? (
+          {failure?.kind === "generic" && failure.traceId !== undefined ? (
             <Text style={styles.alertTrace}>{failure.traceId}</Text>
           ) : null}
         </>

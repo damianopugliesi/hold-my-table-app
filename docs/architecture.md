@@ -243,6 +243,18 @@ local sign-out as `logout`, a network error, `5xx` or `429` keep the session and
 The screen clears the query cache again on unmount after a sign-out, because its `useMe` observer
 re-creates `['me']` while the session flips.
 
+Change password (task 05b-06, `settings/ChangePasswordForm`, between Profilo and Sessione): two
+masked fields with show / hide, client check "required" only (never trimmed, strength is the
+server's). `useChangePassword` posts `{currentPassword, newPassword}` to `/me/password` (web: no
+`refreshToken`, the cookie keeps this session; the other sessions get `401` at refresh, E1-7).
+`204` clears the fields and shows the success text in a `role="status"` element inside an
+always-mounted polite live region; typing again removes it. `400` maps `currentPassword` /
+`newPassword` messages as is under the fields. `429` (backlog E1-7, BD-13, `Retry-After` 900 s on
+the local backend) throws `RateLimitedError` (an `ApiProblemError` with `retryAfterSeconds`):
+one stable alert plus a separate `useCooldown` countdown, submit disabled until it elapses. A
+network error shows the offline banner (only when `onlineManager` is still online, so the screen
+never shows two) and keeps the fields.
+
 ### Oggi screen (chapter 04)
 
 `TodayScreen` (`src/features/today/`, route `/`) renders one `GET /dashboard/today`

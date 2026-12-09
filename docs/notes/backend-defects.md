@@ -268,12 +268,17 @@ serialises). Never paste whole passwords or tokens (truncate: `eyJhbGci…`).
 - Kind: ambiguous spec
 - Severity: low (the app handles a `429` anyway)
 - Area and AC: Profile; E1-7
-- Steps: not run yet (planning only); the chapter 05b QA pass checks 5 wrong current passwords
-  in a row.
+- Steps: 2026-12-09, frontend-dev (task 05b-06), throwaway verified account, curl with
+  `X-Client: web` and a cookie jar per session: 5 wrong current passwords in a row, then more.
 - Expected (with reference): backlog E1-7 technical note "5 errori in 15 minuti per utente →
   `429`"; our contract copy (`docs/api-contract/openapi.yaml`, `changePassword`) lists only
   `204`, `400`, `401`, `500`.
-- Actual: to check in the 05b QA pass.
+- Actual: the first 5 wrong attempts answer `400 VALIDATION_ERROR` on `currentPassword`, the
+  6th and 7th answer `429 RATE_LIMITED` with `Retry-After: 900` (15 minutes). So the backlog
+  behaviour is confirmed and `Retry-After` is present; only our contract copy lacks the `429`.
+  Also checked: weak new password -> `400` on `newPassword` (min 10 characters); correct change
+  -> `204`; the changing session still refreshes (`200`); a second session gets `401` at refresh
+  (`TOKEN_REUSED`, E1-7).
 - Impact on the app: task 05b-06 handles `429` with the auth rate-limit pattern; no change to
   the contract copy here.
 - Status: open

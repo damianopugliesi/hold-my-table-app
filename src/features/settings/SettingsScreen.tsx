@@ -6,13 +6,14 @@ import { Icon, type IconName } from "@/components/Icon";
 import { i18n } from "@/i18n";
 import { useTheme } from "@/theme";
 
-type RowKey = "restaurant" | "rules" | "hours" | "floor" | "account";
+type RowKey = "restaurant" | "rules" | "hours" | "floor" | "appearance" | "account";
 
 const ROWS: readonly { key: RowKey; icon: IconName; href: string }[] = [
   { key: "restaurant", icon: "storefront", href: "/settings/restaurant" },
   { key: "rules", icon: "tune", href: "/settings/rules" },
   { key: "hours", icon: "schedule", href: "/settings/hours" },
   { key: "floor", icon: "table_restaurant", href: "/layout" },
+  { key: "appearance", icon: "contrast", href: "/settings/appearance" },
   { key: "account", icon: "person", href: "/settings/account" },
 ];
 

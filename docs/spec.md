@@ -43,7 +43,8 @@ Content in the compact layout is centred with a max width of 600 px on wider scr
 - Keyboard: every action reachable with Tab / Shift+Tab / Enter / Esc, visible focus ring,
   Esc closes sheets and dialogs, focus returns to the element that opened them.
 - Hover states on pointer devices; touch targets of at least 44 × 44 px on every width.
-- Respects `prefers-color-scheme` (light and dark themes, `docs/design/tokens.md`),
+- Respects `prefers-color-scheme` by default; the user can override it in Settings → Appearance
+  (System / Light / Dark, kept on this device; light and dark themes, `docs/design/tokens.md`),
   `prefers-reduced-motion` and browser zoom / text size up to 200 % without loss of content.
 - Safe areas on phones (notch, home indicator) via `env(safe-area-inset-*)`.
 - Unsaved forms warn before leaving the page (in-app navigation and browser close).

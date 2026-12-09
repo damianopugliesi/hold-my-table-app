@@ -6,7 +6,8 @@
       "rules": "Booking rules",
       "hours": "Hours and closures",
       "floor": "Floor",
-      "account": "Account"
+      "account": "Account",
+      "appearance": "Appearance"
     }
   },
   "restaurant": {
@@ -138,6 +139,15 @@
       "cancel": "Cancel",
       "rateLimited": "Too many attempts. Try again in about {{seconds}} seconds.",
       "cooldown": "You can retry in {{seconds}} s."
+    }
+  },
+  "appearance": {
+    "title": "Appearance",
+    "theme": "Theme",
+    "options": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
     }
   }
 }

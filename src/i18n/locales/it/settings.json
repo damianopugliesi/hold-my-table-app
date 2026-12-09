@@ -6,7 +6,8 @@
       "rules": "Regole di prenotazione",
       "hours": "Orari e chiusure",
       "floor": "Sala",
-      "account": "Account"
+      "account": "Account",
+      "appearance": "Aspetto"
     }
   },
   "restaurant": {
@@ -138,6 +139,15 @@
       "cancel": "Annulla",
       "rateLimited": "Troppi tentativi. Riprova tra circa {{seconds}} secondi.",
       "cooldown": "Puoi riprovare tra {{seconds}} s."
+    }
+  },
+  "appearance": {
+    "title": "Aspetto",
+    "theme": "Tema",
+    "options": {
+      "system": "Sistema",
+      "light": "Chiaro",
+      "dark": "Scuro"
     }
   }
 }

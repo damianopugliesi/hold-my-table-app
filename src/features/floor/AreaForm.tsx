@@ -281,6 +281,9 @@ export function AreaDeleteConfirm({
   const inFlight = useRef(false);
   const styles = useSheetStyles(pending, true);
 
+  // A retry would fail the same way: after `AREA_IN_USE` only the explanation and Cancel stay.
+  const refused = failure?.kind === "areaInUse";
+
   const confirm = async () => {
     if (inFlight.current) return;
     inFlight.current = true;
@@ -314,16 +317,18 @@ export function AreaDeleteConfirm({
           >
             <Text style={styles.secondaryText}>{t("form.cancel")}</Text>
           </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("area.delete.confirm")}
-            accessibilityState={{ disabled: pending, busy: pending }}
-            disabled={pending}
-            onPress={() => void confirm()}
-            style={styles.primary}
-          >
-            <Text style={styles.primaryText}>{t("area.delete.confirm")}</Text>
-          </Pressable>
+          {refused ? null : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("area.delete.confirm")}
+              accessibilityState={{ disabled: pending, busy: pending }}
+              disabled={pending}
+              onPress={() => void confirm()}
+              style={styles.primary}
+            >
+              <Text style={styles.primaryText}>{t("area.delete.confirm")}</Text>
+            </Pressable>
+          )}
         </>
       }
     >
@@ -342,11 +347,15 @@ export function AreaDeleteConfirm({
           ) : null}
         </>
       )}
-      <Text style={styles.message}>{t("area.delete.message", { name: area.name })}</Text>
-      {shiftCount === undefined ? null : (
-        <Text style={styles.message}>
-          {t("area.delete.impact", { tables: tableCount, shifts: shiftCount })}
-        </Text>
+      {refused ? null : (
+        <>
+          <Text style={styles.message}>{t("area.delete.message", { name: area.name })}</Text>
+          {shiftCount === undefined ? null : (
+            <Text style={styles.message}>
+              {t("area.delete.impact", { tables: tableCount, shifts: shiftCount })}
+            </Text>
+          )}
+        </>
       )}
     </FormSheet>
   );

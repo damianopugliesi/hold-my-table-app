@@ -2,7 +2,7 @@
 
 - Chapter: 05b-fixes (proposals decided by the user 2026-12-09)
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: reviewer APPROVED round 1; review note 1 being fixed in this task (one file)
+- Status: done (reviewer APPROVED, round 1; review note 1 fixed in the task)
 - Design: `stitch_design/nuova_prenotazione_*` (guest group); `docs/design/tokens.md`
 - Patterns to reuse: chapter 05 Shared conventions (form rules, testIDs); `SegmentedControl`;
   the existing secondary button style of the form
@@ -63,3 +63,12 @@ edit reservation.
 ## Dependencies
 
 05b-02 (same form file).
+
+## Result (lead)
+
+Tests `0b110e2`, `3600e6f`, implementation `390d7f8`, `9b8b8aa` (phone input name = visible
+label), e2e spec `a56220d` (labels by prefix, planned change), review note 1 test and fix: a walk-in
+blocked by a hidden phone / e-mail error opens the contacts. Lead: `E2E: 825 passed / 825 total`
+(exit 0, before the note fix; rerun at the next lead check); local backend: nameless walk-in →
+`201`, "Walk-in", SEATED (WS2DFC). Accepted: `walkInName` optional in `toCreateRequest` (only caller
+always passes it). Left to the chapter QA pass: phone-only booking, `q=Walk-in` search.

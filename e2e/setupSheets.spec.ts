@@ -74,23 +74,23 @@ test.describe("Esc typed in a text field of a sheet (task 04-09)", () => {
 });
 
 test.describe("confirmation mode on /settings/rules", () => {
-  test("the selected radio has aria-checked true and the choice flips on click", async ({
-    page,
-  }) => {
-    const options = settings.rules.confirmation.options;
+  test("the switch is checked for AUTO, is a 44 px target and saves on click", async ({ page }) => {
+    const rules = settings.rules;
     await page.goto("/settings/rules");
-    const group = page.getByTestId("rules-confirmation");
-    await expect(group).toBeVisible();
-    const auto = group.getByRole("radio", { name: options.AUTO });
-    const manual = group.getByRole("radio", { name: options.MANUAL });
+    const toggle = page.getByTestId("rules-auto-confirm");
+    await expect(toggle).toBeVisible();
+    await expect(page.getByRole("switch", { name: rules.confirmation.switchLabel })).toBeChecked();
+    const box = await toggle.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+    await expect(page.getByRole("radio")).toHaveCount(0);
 
-    await expect(auto).toHaveAttribute("aria-checked", "true");
-    await expect(manual).toHaveAttribute("aria-checked", "false");
+    await toggle.click();
 
-    await manual.click();
-
-    await expect(manual).toHaveAttribute("aria-checked", "true");
-    await expect(auto).toHaveAttribute("aria-checked", "false");
+    await expect(
+      page.getByRole("switch", { name: rules.confirmation.switchLabel }),
+    ).not.toBeChecked();
+    await expect(page.getByTestId("rules-status")).toHaveText(rules.confirmation.statusOff);
   });
 });
 

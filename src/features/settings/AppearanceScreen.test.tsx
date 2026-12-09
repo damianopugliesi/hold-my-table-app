@@ -13,6 +13,7 @@
  * The web checks (aria-checked, reload, 375/1280) are in the e2e proposed in the task report.
  */
 import { act, fireEvent, screen, within } from "@testing-library/react-native";
+import { router } from "expo-router";
 import type { ComponentType } from "react";
 import { Appearance, StyleSheet, Text } from "react-native";
 import type { ColorSchemeName } from "react-native";
@@ -185,7 +186,7 @@ describe("AppearanceScreen", () => {
     await open({}, "/settings");
     expect(await screen.findByText("Page settings")).toBeOnTheScreen();
     await act(async () => {
-      (await import("expo-router")).router.push("/settings/appearance" as never);
+      router.push("/settings/appearance" as never);
     });
     await screen.findByTestId("appearance-screen");
     await fireEvent.press(screen.getByRole("button", { name: t("common:back") }));

@@ -129,9 +129,10 @@ translates its title and renders `PlaceholderScreen`.
   `['restaurant']`; `OnboardingScreen` handles `422 ONBOARDING_INCOMPLETE` (lists `missingSteps`, refetches),
   `403 EMAIL_NOT_VERIFIED`, `403 FORBIDDEN` (read-only notice, invalidates `['me']`), 5xx (generic message and
   traceId) and network errors (`OfflineBanner`). `/settings` is `SettingsScreen`: five section rows that push their
-  routes, no top tab bar (design review B7). Aspetto and Account render `SubScreenHeader`
-  (arrow-only `BackButton` left of the title on one row); Locale, Regole and Orari render `BackButton`
-  (`src/components/`, `fallbackHref="/settings"`, testID `settings-back`) above the title, outside the state
+  routes, no top tab bar (design review B7). Every settings sub-screen (Locale, Regole, Orari, Aspetto,
+  Account; tasks 05b-10, 05b-11) renders `SubScreenHeader` (`src/components/`, testID `sub-screen-header`):
+  one row with the arrow-only `BackButton` (`fallbackHref="/settings"`, testID `settings-back`, name
+  "Indietro"), the title and an optional trailing node (Orari: the add-shift button), outside the state
   switch: `router.back()` with history, `router.replace` to the fallback when opened by URL.
 - **Sala (chapter 03, `src/features/floor/`):** `/layout` renders `FloorScreen`: areas by `sortOrder`, each with its
   tables (icon by area kind, table count, seats; shared counter "10 posti · max 4 per gruppo"; inactive tables
@@ -597,6 +598,9 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   is a long date with weekday in the active language ("Giovedì 3 dicembre", "Thursday, December 3"),
   with the year only when it differs from the year of `now` in the same zone (both read with `Intl`
   in `timeZone`). Both use `Intl`.
+- `ToggleSwitch` (`src/components/`, task 05b-09): the iOS-style switch drawn by the app on every
+  platform (51 × 31 track, 27 px white thumb, primary when on), role switch with `aria-checked` /
+  `aria-disabled` and Space / Enter on the web, 44 pt target; used by Regole.
 - Shared components (design review, section 6): `StatusChip`, `SegmentedControl`, `Chip`,
   `ReservationRow`, `KpiTile`, `BottomSheet`/`Dialog`, `SettingsRow`, `RequestCard`,
   `CounterCard`, and the state components `LoadingState`, `ErrorState`, `EmptyState`,

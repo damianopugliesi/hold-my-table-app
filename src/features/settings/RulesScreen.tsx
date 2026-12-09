@@ -129,14 +129,11 @@ export function RulesScreen() {
     }
   };
 
+  // react-native-web renders the switch role, name, checked and disabled state on its inner input;
+  // the wrapper only enlarges the target to 44 px.
   const webProps: Record<string, unknown> =
     Platform.OS === "web"
-      ? {
-          role: "switch",
-          "aria-checked": selected === "AUTO",
-          "aria-disabled": pending || !online,
-          style: { minHeight: sizes.touchTarget, minWidth: sizes.touchTarget },
-        }
+      ? { style: { minHeight: sizes.touchTarget, minWidth: sizes.touchTarget } }
       : {};
 
   let body;
@@ -166,7 +163,6 @@ export function RulesScreen() {
             </View>
             <Switch
               testID="rules-auto-confirm"
-              accessibilityRole="switch"
               accessibilityLabel={t("rules.confirmation.switchLabel")}
               accessibilityState={{ checked: selected === "AUTO", disabled: pending || !online }}
               {...webProps}

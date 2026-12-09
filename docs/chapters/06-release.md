@@ -14,6 +14,7 @@
 
 ## Blocked by
 
+- Chapter 05b (fixes before release, added 2026-12-09 at the user's request).
 - Nothing. Spec Q1 resolved 2026-12-03: the guest booking page (`hold-my-table-reservation-page`)
   runs on the same VPS at `book.holdmytable.devarchitect.it`; the reverse proxy must also serve
   that subdomain and the backend `MANAGE_BASE_URL` must point at it.

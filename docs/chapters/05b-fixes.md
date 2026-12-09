@@ -1,0 +1,47 @@
+# Chapter 05b: Fixes before release
+
+- Due date: before chapter 06 (to set when the scope is complete)
+- Branch: `chapter/05b-fixes`
+- Phase: 1 (fixes on existing screens)
+- Status: collecting items from the user (added 2026-12-09); not planned yet, no tasks in
+  `docs/tasks/`
+
+## Scope
+
+Fixes and small UX changes the user found while using the app, done before the production
+release of chapter 06. More items will be added by the user before `/plan-chapter`.
+
+### 1. New reservation: say why it cannot be saved (user request, 2026-12-09)
+
+Found by the user: the submit button of a booking never enabled. Reproduced by the lead on the
+local backend (2026-12-09): `NewReservationForm` disables the submit while the chosen date has
+no slot (`!walkIn && slots.length === 0`). This happens on a day with no active shift, today
+after the last seating, or with an area that no shift serves. The only hint is a small helper
+under the time field ("Scegli un'altra data o cambia area."), far from the disabled button; a
+busy manager does not see why nothing happens. Most likely cause in the user's case: no active
+shifts.
+
+Wanted: when the reservation cannot be saved, the form says why, clearly and near the action
+(for example a message next to or above the disabled button with the reason: no shifts that
+day, all times past, area not served). Design and copy to be agreed in planning.
+
+### Proposals discussed, not decided yet (ask the user in /plan-chapter)
+
+- Guest phone and e-mail labelled as optional; for a walk-in, contacts behind an "Aggiungi
+  contatti" control. Already optional in the schema and the contract (backlog E8-7: e-mail
+  optional, name or phone required); only the labels make them look required.
+- Walk-in with no name: the backend needs `fullName` or `phone` (E8-7), so the app would send a
+  placeholder name (e.g. "Walk-in"). The user found it interesting; to confirm before planning,
+  since it works around a backend rule.
+- Booking outside the shifts from the phone: a free time entry sent with `force` when no slot
+  exists (the contract lets `force` skip slot, party size and booking window rules).
+
+## Out of scope
+
+- The backend and `docs/api-contract/` (no ADR for a change).
+- Chapter 06 work (journey e2e, deployment, real restaurant).
+
+## Definition of done
+
+- Common DoD of chapter 01.
+- Backend QA pass for the touched areas (`docs/backend-testing.md`).

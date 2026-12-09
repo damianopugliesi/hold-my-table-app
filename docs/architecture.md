@@ -540,10 +540,19 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
 - `src/theme` implements `docs/design/tokens.md`: light and dark palettes, typography,
   spacing, sizes, radii, motion. Components read tokens through `useTheme()`; no hard-coded
   colours or sizes.
-- Colour scheme follows the system (`prefers-color-scheme`), with an optional manual override
-  stored locally (not in phase 1). `ThemeProvider` subscribes to React Native `Appearance`
-  with `useSyncExternalStore` (on the web RNW maps it to `prefers-color-scheme`); a missing
-  scheme falls back to light. `useTheme()` throws outside `ThemeProvider`.
+- Colour scheme: the device preference (`src/theme/themePreference.ts`, `system | light |
+  dark`, task 05b-07) over the system scheme. `ThemeProvider` reads both through
+  `useSyncExternalStore` (the store and React Native `Appearance`; on the web RNW maps it to
+  `prefers-color-scheme`); `light` / `dark` override the system and ignore its later changes,
+  `system` follows it live; a missing system scheme falls back to light. `useTheme()` throws
+  outside `ThemeProvider`.
+- The preference is read synchronously once at module load, so the first render already has
+  the stored choice (no flash). Web: `localStorage["hmt-theme"]` (plain value); unknown or
+  missing value, or unavailable / throwing storage → `system`; a failed write keeps the choice
+  in memory. Native: memory only, not kept after a restart (deferred to the first native build,
+  user decision 2026-12-09). Other tabs pick a change up on their next load (no live sync).
+- The choice is made in Impostazioni → Aspetto (`/settings/appearance`, `AppearanceScreen`,
+  a `SegmentedControl`): applied at once, no save step, no API call, every role.
 - Breakpoints: `useBreakpoint()` returns `compact` (< 1024) or `expanded` (≥ 1024), from
   `useWindowDimensions`; it needs no provider.
 - Fonts (Alata, Instrument Sans, Spline Sans Mono) are bundled and loaded with `expo-font`

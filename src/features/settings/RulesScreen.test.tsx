@@ -78,8 +78,9 @@ async function openLoaded(options: Parameters<typeof renderRoutesWithSession>[2]
   return view;
 }
 
-async function toggle(value: boolean) {
-  await fireEvent(theSwitch(), "valueChange", value);
+// 05b-09: the switch is the app's ToggleSwitch (a pressable), so toggling is a press.
+async function toggle(_value: boolean) {
+  await fireEvent.press(theSwitch());
 }
 
 function gate() {

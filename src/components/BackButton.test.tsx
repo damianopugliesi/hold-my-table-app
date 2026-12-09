@@ -4,7 +4,8 @@
  *
  * Contract of `src/components/BackButton.tsx` (named export `BackButton`):
  *  - props `fallbackHref` (required) and optional `label`; default name `common:back`
- *    ("Indietro" / "Back"), role button, visible text, touch target >= sizes.touchTarget.
+ *    ("Indietro" / "Back"), role button, arrow only (no visible text, task 05b-10 AC 1 supersedes 05b-01's
+ *    "visible text"), touch target 44 x 44 (>= sizes.touchTarget both ways).
  *  - press: `router.back()` when `router.canGoBack()`, otherwise `router.replace(fallbackHref)`.
  */
 import { act, fireEvent, screen } from "@testing-library/react-native";
@@ -50,11 +51,11 @@ describe("BackButton", () => {
     mockSetupApi();
   });
 
-  it("has an accessible name, visible text and a 44 pt touch target", async () => {
+  it("has an accessible name, no visible text and a 44 x 44 touch target", async () => {
     await open("/settings/detail");
     const button = backButton();
     expect(button).toBeOnTheScreen();
-    expect(screen.getByText(t("common:back"))).toBeOnTheScreen();
+    expect(screen.queryByText(t("common:back"))).toBeNull();
     const style = StyleSheet.flatten(button.props.style) as {
       height?: number;
       minHeight?: number;
@@ -64,11 +65,25 @@ describe("BackButton", () => {
     expect(Math.max(style.height ?? 0, style.minHeight ?? 0)).toBeGreaterThanOrEqual(
       sizes.touchTarget,
     );
-    if (style.width !== undefined || style.minWidth !== undefined) {
-      expect(Math.max(style.width ?? 0, style.minWidth ?? 0)).toBeGreaterThanOrEqual(
-        sizes.touchTarget,
-      );
-    }
+    expect(Math.max(style.width ?? 0, style.minWidth ?? 0)).toBeGreaterThanOrEqual(
+      sizes.touchTarget,
+    );
+  });
+
+  it("uses the label prop as the accessible name, still without visible text", async () => {
+    await renderRoutesWithSession(
+      {
+        index: pageStub("oggi"),
+        "settings/index": pageStub("settings"),
+        "settings/detail": function Labelled() {
+          return <BackButton fallbackHref="/settings" label="Torna alle impostazioni" />;
+        },
+      },
+      "/settings/detail",
+    );
+    expect(screen.getByRole("button", { name: "Torna alle impostazioni" })).toBeOnTheScreen();
+    expect(screen.queryByText("Torna alle impostazioni")).toBeNull();
+    expect(screen.getByTestId("settings-back")).toBeOnTheScreen();
   });
 
   it("goes back in the history when there is one", async () => {

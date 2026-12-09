@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- jest.isolateModules needs require to load a fresh module */
 /**
  * Task 05b-07: device theme preference store (docs/tasks/05b-fixes-07-appearance-theme.md, ACs 1,
  * 3, 4; chapter 05b item 5, user decision: web `localStorage` key `hmt-theme`, native in memory).

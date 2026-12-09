@@ -92,6 +92,7 @@ update.
 | 05 | `docs/tasks/05b-fixes-05-account-profile.md` | 3 | 01 |
 | 06 | `docs/tasks/05b-fixes-06-change-password.md` | 3 | 05 |
 | 07 | `docs/tasks/05b-fixes-07-appearance-theme.md` | 5 | 01 |
+| 08 | review fix-ups (to plan after 06): `useMe` throws `ApiProblemError`, `AccountScreen` drops the error-string check and the second cache clear | review 05 | 06 |
 
 01 and 02 can run in parallel (no shared file); after 01, the settings tasks 04, 05 and 07
 touch different files. The lead serialises `docs/progress.md` and `docs/architecture.md`.

@@ -2,7 +2,7 @@
 
 - Chapter: 05b-fixes (item 5)
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done (reviewer APPROVED, round 1)
 - Design: `stitch_design/impostazioni_mobile_*` (index row), Regole screen layout for the new
   screen; `docs/design/tokens.md`
 - Patterns to reuse: `SegmentedControl` (ADR 008 aria-checked); `BackButton` (05b-01); the
@@ -63,3 +63,9 @@ Persistence on native (open point); language choice (phase 2).
 05b-01 (`BackButton`). Touches `SettingsScreen.tsx`, which no other task of the chapter
 touches. Docs: spec line "Respects `prefers-color-scheme`" and architecture.md theme section
 updated by this task.
+
+## Result (lead)
+
+Tests `cfd006c`, e2e `0fa013f`, implementation `df235a0`, docs `ba41fd4` (lead, parallel
+task), test fix `aec7ac3`. Lead: `E2E: 885 passed / 885 total` (appearance 60 on all projects);
+live: Chiaro on a dark system applies at once and survives a reload, restored to Sistema.

@@ -2,7 +2,7 @@
 
 - Chapter: 05b-fixes (item 3)
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done (reviewer APPROVED, round 1)
 - Design: no Account design (design review M10): build it with the Locale screen layout
   (`RestaurantScreen`: title, sections, form + save button) and `stitch_design/impostazioni_*`
   styles; `docs/design/tokens.md`
@@ -71,3 +71,14 @@ Change password (05b-06); language choice (phase 2); account deletion.
 ## Dependencies
 
 05b-01 (`BackButton`). Runs before 05b-06 (same screen file).
+
+## Result (lead)
+
+Tests `82324da`, implementation and docs `2207794`, e2e fix `19a38ea` (logout spec "Esci" lookup
+exact: the new button matched too). AC 2 amended (`f2bfcf6`). Lead: lint, typecheck, Jest
+128 suites / 2460, `E2E: 885 passed / 885 total` (exit 0). Local backend: rename → `PUT /me` 200,
+kept after reload, restored; logout-all on a throwaway verified account with two web sessions:
+`204`, then refresh of both sessions `401` (E1-5). Accepted deviations: session section in every
+state; second cache clear after logout-all. Review fix-up for the end of the chapter: `useMe`
+throws `ApiProblemError` so `AccountScreen` stops comparing error strings (and the second clear
+can go).

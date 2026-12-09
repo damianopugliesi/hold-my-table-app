@@ -46,7 +46,8 @@ Not counted: tests, `app/(app)/settings/account.tsx` (becomes a one-line route t
 
 1. Account shows the e-mail and the name from `/me`; the placeholder screen is gone.
 2. Changing the name and pressing "Salva" sends one `PUT /me` with the new name and the
-   unchanged locale; on `200` the sidebar footer shows the new name without a reload.
+   unchanged locale; on `200` the `['me']` cache holds the new name without a refetch
+   (amended by the lead 2026-12-09: `AccountFooter` shows the e-mail, not the name).
 3. Empty or whitespace name → field error, nothing sent; `400 VALIDATION_ERROR` on `fullName`
    → server message under the field.
 4. "Esci da tutti i dispositivi" asks for confirmation; confirming sends one

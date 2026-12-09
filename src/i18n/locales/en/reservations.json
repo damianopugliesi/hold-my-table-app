@@ -6,8 +6,13 @@
     },
     "time": {
       "label": "Time",
-      "none": "No shift on this day",
-      "noneMessage": "Choose another date or change the area."
+      "none": "No shift on this day"
+    },
+    "blocked": {
+      "noShifts": "No active shift on {{weekday}}: choose another date or add a shift in Hours.",
+      "allPast": "Today's hours are over: choose another date, or use Walk-in for guests already at the venue.",
+      "areaNotServed": "No shift for {{area}} on this date: choose Any or another area.",
+      "offline": "You are offline: the booking can be saved when the connection is back."
     },
     "guest": {
       "phone": "Phone",

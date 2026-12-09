@@ -30,7 +30,7 @@ import {
 } from "./newReservationSchema";
 import { PhoneField, type PhoneValue } from "./PhoneField";
 import { SlotPicker } from "./SlotPicker";
-import { slotsForDay, todayInZone } from "./slots";
+import { noSlotReason, slotsForDay, todayInZone } from "./slots";
 import { TablePicker } from "./TablePicker";
 import { useIsOnline } from "./useIsOnline";
 
@@ -93,6 +93,15 @@ function composePhone({ countryCode, number }: PhoneValue): string {
 }
 
 /** The first active shared table of a counter area, by `sortOrder` (BD-11 workaround). */
+/** Localized weekday name of a `YYYY-MM-DD` calendar date (zone-independent). */
+function weekdayName(date: string): string {
+  const [year, month, day] = date.split("-").map(Number);
+  return new Intl.DateTimeFormat(i18n.language === "en" ? "en-US" : "it-IT", {
+    weekday: "long",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, month - 1, day)));
+}
+
 function counterTableOf(tables: Table[], areas: Area[]): Table | undefined {
   return tables
     .filter(
@@ -194,6 +203,14 @@ export function NewReservationForm({
     [shifts, values.date, timezone, areas, areaKind, now],
   );
 
+  const slotReason = useMemo(
+    () =>
+      ISO_DATE.test(values.date)
+        ? noSlotReason({ shifts, date: values.date, timeZone: timezone, areas, areaKind, now })
+        : null,
+    [shifts, values.date, timezone, areas, areaKind, now],
+  );
+
   // A chosen time that the date or the area no longer offers is cleared.
   useEffect(() => {
     if (values.time !== "" && !slots.some((slot) => slot.startAt === values.time)) {
@@ -280,13 +297,16 @@ export function NewReservationForm({
     status: { ...typography.labelMd, color: colors.onSurfaceVariant },
     alertText: { ...typography.bodyMd, color: colors.onErrorContainer },
     alertTrace: { ...typography.monoSm, color: colors.onErrorContainer },
-    footer: {
-      flexDirection: "row",
-      justifyContent: "flex-end",
+    footerBar: {
       gap: spacing.gutterSm,
       padding: spacing.gutterMd,
       borderTopWidth: 1,
       borderTopColor: colors.outlineVariant,
+    },
+    footer: {
+      flexDirection: "row",
+      justifyContent: "flex-end",
+      gap: spacing.gutterSm,
     },
     secondary: {
       minHeight: sizes.buttonPrimaryHeight,
@@ -484,12 +504,39 @@ export function NewReservationForm({
     void handleSubmit(onValid, () => void extraChecks(values))();
   };
 
+  // Offline wins over a date without slots; walk-in never shows a slot reason.
+  let blockedReason: string | null = null;
+  if (!online) blockedReason = t("new.blocked.offline");
+  else if (!walkIn && slotReason !== null) {
+    blockedReason = t(`new.blocked.${slotReason}`, {
+      weekday: weekdayName(values.date),
+      area: areaKind === null ? "" : t(`new.area.${areaKind}`),
+    });
+  }
+  const reasonId = `${useId()}-blocked-reason`;
+  const reasonText =
+    blockedReason === null ? null : (
+      <Text
+        testID="new-reservation-blocked-reason"
+        nativeID={reasonId}
+        {...(Platform.OS === "web" ? { id: reasonId } : {})}
+        style={styles.helper}
+      >
+        {blockedReason}
+      </Text>
+    );
+
   const submitLabel = t(walkIn ? "new.submit.walkIn" : "new.submit.booking");
   const submitButton = (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={submitLabel}
       accessibilityState={{ disabled: blocked, busy: pending }}
+      {...(blockedReason === null
+        ? {}
+        : Platform.OS === "web"
+          ? { "aria-describedby": reasonId }
+          : { accessibilityHint: blockedReason })}
       disabled={blocked}
       onPress={submit}
       style={primary}
@@ -593,9 +640,6 @@ export function NewReservationForm({
                   clearErrors("time");
                 }}
               />
-              {slots.length === 0 ? (
-                <Text style={styles.helper}>{t("new.time.noneMessage")}</Text>
-              ) : null}
               {fieldError("time")}
             </View>
           </>
@@ -711,19 +755,27 @@ export function NewReservationForm({
             ) : null}
           </View>
         )}
-        {onCancel === undefined ? submitButton : null}
+        {onCancel === undefined ? (
+          <>
+            {reasonText}
+            {submitButton}
+          </>
+        ) : null}
       </ScrollView>
       {onCancel === undefined ? null : (
-        <View style={styles.footer}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("new.cancel")}
-            onPress={onCancel}
-            style={styles.secondary}
-          >
-            <Text style={styles.secondaryText}>{t("new.cancel")}</Text>
-          </Pressable>
-          {submitButton}
+        <View style={styles.footerBar}>
+          {reasonText}
+          <View style={styles.footer}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("new.cancel")}
+              onPress={onCancel}
+              style={styles.secondary}
+            >
+              <Text style={styles.secondaryText}>{t("new.cancel")}</Text>
+            </Pressable>
+            {submitButton}
+          </View>
         </View>
       )}
     </View>

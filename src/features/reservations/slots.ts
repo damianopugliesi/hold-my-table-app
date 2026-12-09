@@ -16,7 +16,7 @@ export type Slot = {
   shiftName: string;
 };
 
-type SlotsInput = {
+export type SlotsInput = {
   shifts: Shift[];
   /** Service date, `YYYY-MM-DD`, restaurant-local. */
   date: string;
@@ -101,4 +101,23 @@ export function slotsForDay({ shifts, date, timeZone, areas, areaKind, now }: Sl
     }
   }
   return [...byInstant.entries()].sort(([a], [b]) => a - b).map(([, slot]) => slot);
+}
+
+export type NoSlotReason = "noShifts" | "allPast" | "areaNotServed";
+
+/**
+ * Why a service date has no slot, `null` when it has some (same input as `slotsForDay`):
+ * no active shift that weekday, shifts that weekday but none for the area kind, or every
+ * slot of today already past.
+ */
+export function noSlotReason(input: SlotsInput): NoSlotReason | null {
+  if (slotsForDay(input).length > 0) return null;
+  const [year, month, day] = input.date.split("-").map(Number);
+  const weekday = isoWeekday(year, month, day);
+  const ofDay = input.shifts.filter((shift) => shift.dayOfWeek === weekday && shift.active);
+  if (ofDay.length === 0) return "noShifts";
+  if (!ofDay.some((shift) => offeredFor(shift, input.areas, input.areaKind))) {
+    return "areaNotServed";
+  }
+  return "allPast";
 }

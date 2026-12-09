@@ -6,8 +6,13 @@
     },
     "time": {
       "label": "Orario",
-      "none": "Nessun turno in questo giorno",
-      "noneMessage": "Scegli un'altra data o cambia area."
+      "none": "Nessun turno in questo giorno"
+    },
+    "blocked": {
+      "noShifts": "Nessun turno attivo il {{weekday}}: scegli un'altra data o aggiungi un turno in Orari.",
+      "allPast": "Gli orari di oggi sono finiti: scegli un'altra data, o usa Walk-in per chi è già al locale.",
+      "areaNotServed": "Nessun turno per {{area}} in questa data: scegli Qualsiasi o un'altra area.",
+      "offline": "Sei offline: la prenotazione si potrà salvare quando torna la connessione."
     },
     "guest": {
       "phone": "Telefono",

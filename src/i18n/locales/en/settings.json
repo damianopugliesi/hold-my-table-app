@@ -118,6 +118,26 @@
     }
   },
   "account": {
-    "title": "Account"
+    "title": "Account",
+    "profile": {
+      "title": "Profile",
+      "email": "E-mail",
+      "name": "Name",
+      "save": "Save",
+      "errors": {
+        "nameRequired": "Enter your name.",
+        "nameTooLong": "The name can be at most 120 characters."
+      }
+    },
+    "session": {
+      "title": "Session",
+      "logoutAll": "Sign out of all devices",
+      "logoutAllTitle": "Sign out of all devices",
+      "logoutAllConfirm": "You will be signed out of all devices, including this one.",
+      "logoutAllAction": "Sign out of all",
+      "cancel": "Cancel",
+      "rateLimited": "Too many attempts. Try again in about {{seconds}} seconds.",
+      "cooldown": "You can retry in {{seconds}} s."
+    }
   }
 }

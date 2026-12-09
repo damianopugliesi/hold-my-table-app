@@ -231,6 +231,18 @@ content is centred with `sizes.compactContentMaxWidth` (600); the sidebar is
 (expanded shows both). Safe areas come from the
 `SafeAreaProvider` that Expo Router mounts; the tab bar pads the bottom inset.
 
+Account (task 05b-05, `settings/AccountScreen`): `BackButton`, the e-mail as read-only text and the
+name as the only field (`accountSchema`: trimmed, required, max 120). "Salva" is enabled only when
+the trimmed name differs from `/me`; `useUpdateProfile` sends `PUT /me` with the name and the
+unchanged `locale` from `/me` (language choice is phase 2) and writes the response to `['me']`
+(400 on `fullName` shows the server message under the field). The Session section (always shown,
+also while `/me` loads) has `LogoutButton` and "Esci da tutti i dispositivi", which opens a
+`FormSheet`; `useLogout().logoutAll` posts `/auth/logout-all` once: `204` or `401` run the same
+local sign-out as `logout`, a network error, `5xx` or `429` keep the session and return the outcome
+(`offline` shows the banner and "Riprova", `429` a stable alert with a `useCooldown` countdown).
+The screen clears the query cache again on unmount after a sign-out, because its `useMe` observer
+re-creates `['me']` while the session flips.
+
 ### Oggi screen (chapter 04)
 
 `TodayScreen` (`src/features/today/`, route `/`) renders one `GET /dashboard/today`

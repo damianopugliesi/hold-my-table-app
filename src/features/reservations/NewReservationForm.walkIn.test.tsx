@@ -281,3 +281,40 @@ describe("switching mode keeps the typed values (AC 6)", () => {
     expect(emailInput().props.value).toBe("anna@example.test");
   });
 });
+
+describe("a walk-in blocked by a hidden contact error opens the contacts (review note 1)", () => {
+  it.each([
+    ["phone", () => fireEvent.changeText(numberInput(), "12"), "phoneInvalid"],
+    ["e-mail", () => fireEvent.changeText(emailInput(), "not-an-email"), "emailInvalid"],
+  ])(
+    "an invalid %s typed in booking: the submit opens the contacts and sends nothing",
+    async (_n, type, key) => {
+      const bodies = mockCreateReservation();
+      await renderForm();
+      await fireEvent.changeText(nameInput(), "Anna");
+      await type();
+      await chooseMode("walkIn");
+      expect(addContacts()).not.toBeNull();
+      expect(phoneVisible()).toBe(false);
+
+      await fireEvent.press(submit("walkIn"));
+      await settle();
+
+      expect(bodies).toHaveLength(0);
+      expect(addContacts()).toBeNull();
+      expect(phoneVisible()).toBe(true);
+      expect(emailVisible()).toBe(true);
+      expect(screen.getByText(t(`reservations:new.validation.${key}`))).toBeOnTheScreen();
+    },
+  );
+
+  it("a valid walk-in leaves the contacts closed", async () => {
+    mockCreateReservation();
+    const { onSaved } = await renderForm();
+    await chooseMode("walkIn");
+    await fireEvent.press(submit("walkIn"));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    expect(addContacts()).not.toBeNull();
+    expect(phoneVisible()).toBe(false);
+  });
+});

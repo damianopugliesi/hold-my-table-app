@@ -3,11 +3,11 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { BackButton } from "@/components/BackButton";
 import { ErrorState } from "@/components/ErrorState";
 import { FormSheet } from "@/components/FormSheet";
 import { LoadingState } from "@/components/LoadingState";
 import { OfflineBanner } from "@/components/OfflineBanner";
+import { SubScreenHeader } from "@/components/SubScreenHeader";
 import { LogoutButton } from "@/features/auth/LogoutButton";
 import { useCooldown } from "@/features/auth/rateLimit";
 import { useLogout, type LogoutAllResult } from "@/features/auth/useLogout";
@@ -77,7 +77,6 @@ export function AccountScreen() {
       maxWidth: sizes.compactContentMaxWidth,
       alignSelf: "center",
     },
-    title: { ...typography.headlineMd, color: colors.onBackground },
     section: {
       gap: spacing.gutterMd,
       padding: spacing.gutterMd,
@@ -276,10 +275,7 @@ export function AccountScreen() {
   return (
     <View testID="account-screen" style={styles.root}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <BackButton fallbackHref="/settings" />
-        <Text accessibilityRole="header" style={styles.title}>
-          {t("account.title")}
-        </Text>
+        <SubScreenHeader fallbackHref="/settings" title={t("account.title")} />
         <OfflineBanner offline={offline} />
         {body}
         <ChangePasswordForm />

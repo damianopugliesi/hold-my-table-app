@@ -2,8 +2,8 @@ import { useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { BackButton } from "@/components/BackButton";
 import { SegmentedControl } from "@/components/SegmentedControl";
+import { SubScreenHeader } from "@/components/SubScreenHeader";
 import { i18n } from "@/i18n";
 import { useTheme } from "@/theme";
 import { themePreference, type ThemePreference } from "@/theme/themePreference";
@@ -29,16 +29,12 @@ export function AppearanceScreen() {
       maxWidth: sizes.compactContentMaxWidth,
       alignSelf: "center",
     },
-    title: { ...typography.headlineMd, color: colors.onBackground },
   });
 
   return (
     <View testID="appearance-screen" style={styles.root}>
       <ScrollView contentContainerStyle={styles.content}>
-        <BackButton fallbackHref="/settings" />
-        <Text accessibilityRole="header" style={styles.title}>
-          {t("appearance.title")}
-        </Text>
+        <SubScreenHeader fallbackHref="/settings" title={t("appearance.title")} />
         <SegmentedControl
           testID="appearance-theme"
           label={t("appearance.theme")}

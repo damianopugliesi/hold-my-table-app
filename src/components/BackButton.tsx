@@ -1,6 +1,6 @@
 import { router, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, StyleSheet } from "react-native";
 
 import { Icon } from "@/components/Icon";
 import { i18n } from "@/i18n";
@@ -12,22 +12,19 @@ type Props = {
   label?: string;
 };
 
-/** Back control for sub-screens: history back, or replace with `fallbackHref` without history. */
+/** Back arrow (icon only, named for assistive tech) for sub-screens: history back, or replace with `fallbackHref` without history. */
 export function BackButton({ fallbackHref, label }: Props) {
   const { t } = useTranslation("common", { i18n });
-  const { colors, typography, spacing, sizes } = useTheme();
+  const { colors, sizes } = useTheme();
   const name = label ?? t("back");
 
   const styles = StyleSheet.create({
     button: {
       minHeight: sizes.touchTarget,
       minWidth: sizes.touchTarget,
-      alignSelf: "flex-start",
-      flexDirection: "row",
-      alignItems: "center",
-      gap: spacing.gutterXs,
+      alignItems: "flex-start",
+      justifyContent: "center",
     },
-    text: { ...typography.labelLg, color: colors.onSurface },
   });
 
   const onPress = () => {
@@ -44,7 +41,6 @@ export function BackButton({ fallbackHref, label }: Props) {
       style={styles.button}
     >
       <Icon name="arrow_back" color={colors.onSurface} />
-      <Text style={styles.text}>{name}</Text>
     </Pressable>
   );
 }

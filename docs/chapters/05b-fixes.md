@@ -3,7 +3,7 @@
 - Due date: 2026-12-11 (before chapter 06, due 2026-12-12)
 - Branch: `chapter/05b-fixes`
 - Phase: 1 (fixes on existing screens)
-- Status: done 2026-12-09 (8 tasks: 7 planned + 08 review fix-ups); backend QA pass 33/33, logs (area 13) pending the user; branch not pushed
+- Status: reopened 2026-12-09 after user feedback (switch look, back arrow on the title row, deleting used tables and areas): tasks 09-12. Tasks 01-08 done; QA pass 33/33, logs (area 13) pending the user; branch not pushed
 
 ## Scope
 
@@ -93,6 +93,10 @@ update.
 | 06 | `docs/tasks/05b-fixes-06-change-password.md` | 3 | 05 |
 | 07 | `docs/tasks/05b-fixes-07-appearance-theme.md` | 5 | 01 |
 | 08 | `docs/tasks/05b-fixes-08-review-fixups.md` | review 05 | 06 |
+| 09 | `docs/tasks/05b-fixes-09-ios-switch.md` | user feedback | 04 |
+| 10 | `docs/tasks/05b-fixes-10-header-row.md` | user feedback | 01 |
+| 11 | `docs/tasks/05b-fixes-11-header-row-rest.md` | user feedback | 09, 10 |
+| 12 | `docs/tasks/05b-fixes-12-delete-layout.md` | user feedback | — |
 
 01 and 02 can run in parallel (no shared file); after 01, the settings tasks 04, 05 and 07
 touch different files. The lead serialises `docs/progress.md` and `docs/architecture.md`.

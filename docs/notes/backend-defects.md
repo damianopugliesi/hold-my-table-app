@@ -260,6 +260,30 @@ serialises). Never paste whole passwords or tokens (truncate: `eyJhbGci…`).
   specific code such as `IDEMPOTENCY_IN_PROGRESS` with `Retry-After`).
 - Status: open
 
+### BD-14 Deleting a table with past reservations: undocumented generic `409 CONFLICT`
+
+- Date, found by: 2026-12-09, lead (user report: "non riuscivo mai a cancellare tavoli e sale")
+- Kind: defect (contract mismatch) and ambiguous spec
+- Severity: medium (layout cleanup impossible once a table was used; no data lost)
+- Area and AC: 3 Layout, E3-1, E3-2
+- Steps: seeded tenant; walk-in on T2 (`force`), `POST /reservations/{id}/complete`; then
+  `curl -s -X DELETE localhost:8080/api/v1/manager/tables/$T2 -H "Authorization: Bearer $T"`;
+  then `DELETE /areas/$SALA`.
+- Expected (with reference): our contract copy lists only `409 TABLE_HAS_FUTURE_RESERVATIONS`
+  for `DELETE /tables/{id}`; backlog E3-2 speaks of deactivating a table with reservations but
+  says nothing about deleting one with history.
+- Actual: `409` `code: CONFLICT`, "L'operazione è in conflitto con lo stato attuale della
+  risorsa." (likely a foreign key from past reservations). `DELETE /areas` on its area:
+  `409 AREA_IN_USE` "L'area ha tavoli con prenotazioni future o con storico prenotazioni.
+  Disattiva i tavoli o sospendi la prenotazione online." — still `409` after every table is
+  deactivated, so an area that was ever used can never be deleted.
+- traceId: `2bb739b137b2f5d2a752f7f30ce75756`
+- Reproduced twice: yes (API and app)
+- Impact on the app: handled by task 05b-12 (explain and offer "Disattiva tavolo"). Ask the
+  backend for a specific code (e.g. `TABLE_HAS_HISTORY`) in the contract, and whether an area
+  whose tables are all inactive should become deletable (archiving the history).
+- Status: open
+
 ## Closed
 
 ### BD-13 `POST /me/password` `429` documented in the backlog, not in the contract

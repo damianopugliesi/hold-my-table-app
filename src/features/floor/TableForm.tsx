@@ -520,7 +520,9 @@ export function TableDeleteConfirm({
           ) : null}
         </>
       )}
-      <Text style={styles.message}>{t("table.delete.message", { label: table.label })}</Text>
+      {refused === null ? (
+        <Text style={styles.message}>{t("table.delete.message", { label: table.label })}</Text>
+      ) : null}
     </FormSheet>
   );
 }

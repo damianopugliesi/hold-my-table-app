@@ -3,6 +3,7 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { SubScreenHeader } from "@/components/SubScreenHeader";
 import { ErrorState } from "@/components/ErrorState";
 import { LoadingState } from "@/components/LoadingState";
 import { OfflineBanner } from "@/components/OfflineBanner";
@@ -77,7 +78,6 @@ export function RestaurantScreen() {
       maxWidth: sizes.compactContentMaxWidth,
       alignSelf: "center",
     },
-    title: { ...typography.headlineMd, color: colors.onBackground },
     section: {
       gap: spacing.gutterMd,
       padding: spacing.gutterMd,
@@ -278,9 +278,7 @@ export function RestaurantScreen() {
   return (
     <View testID="restaurant-screen" style={styles.root}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text accessibilityRole="header" style={styles.title}>
-          {t("restaurant.title")}
-        </Text>
+        <SubScreenHeader fallbackHref="/settings" title={t("restaurant.title")} />
         <OfflineBanner offline={offline} />
         {showNotice ? <ReadOnlyNotice /> : null}
         {failure === null || failure.kind === "offline" ? null : (

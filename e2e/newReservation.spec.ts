@@ -82,8 +82,11 @@ async function openFromOggi(page: Page) {
 
 const submit = (page: Page, mode: "booking" | "walkIn" = "booking") =>
   page.getByRole("button", { name: n.submit[mode] });
-const nameField = (page: Page) => page.getByLabel(n.guest.name, { exact: true });
-const phoneField = (page: Page) => page.getByLabel(n.guest.phone, { exact: true });
+/** Labels may end with the "optional" suffix (05b-03): match by prefix. */
+const startingWith = (text: string) =>
+  new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
+const nameField = (page: Page) => page.getByLabel(startingWith(n.guest.name));
+const phoneField = (page: Page) => page.getByLabel(startingWith(n.guest.phone));
 const lastSlot = (page: Page) =>
   page.getByTestId("new-reservation-slots").getByRole("radio").last();
 

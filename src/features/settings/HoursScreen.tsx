@@ -1,8 +1,9 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { onlineManager, useQueryClient } from "@tanstack/react-query";
+import { useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { SubScreenHeader } from "@/components/SubScreenHeader";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { Icon } from "@/components/Icon";
@@ -20,6 +21,9 @@ import { ShiftForm } from "./ShiftForm";
 import { SHIFTS_KEY, useShifts, type Shift } from "./shiftsApi";
 
 type Dialog = { id?: string };
+
+const subscribeOnline = (listener: () => void) => onlineManager.subscribe(listener);
+const readOnline = () => onlineManager.isOnline();
 
 const DAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 
@@ -48,8 +52,10 @@ export function HoursScreen() {
   const areaName = (id: string | null | undefined) =>
     id == null ? undefined : areaList.find((area) => area.id === id)?.name;
 
+  const online = useSyncExternalStore(subscribeOnline, readOnline, readOnline);
   const hasData = shifts.data !== undefined;
   const offline =
+    !online ||
     (shifts.fetchStatus === "paused" && !hasData) ||
     (shifts.isError && isNetworkError(shifts.error));
   const refetch = () => void shifts.refetch();
@@ -71,14 +77,6 @@ export function HoursScreen() {
       padding: spacing.pageMarginMobile,
       gap: spacing.gutterMd,
     },
-    header: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: spacing.gutterSm2,
-    },
-    title: { ...typography.headlineMd, color: colors.onBackground },
     button: {
       minHeight: sizes.touchTarget,
       paddingHorizontal: spacing.gutterMd,
@@ -229,12 +227,11 @@ export function HoursScreen() {
   return (
     <View testID="hours-screen" style={styles.root}>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <Text accessibilityRole="header" style={styles.title}>
-            {t("hours.title")}
-          </Text>
-          {canEdit && hasData && shifts.data.length > 0 ? addButton : null}
-        </View>
+        <SubScreenHeader
+          fallbackHref="/settings"
+          title={t("hours.title")}
+          trailing={canEdit && hasData && shifts.data.length > 0 ? addButton : undefined}
+        />
         <OfflineBanner offline={offline} />
         {showNotice ? <ReadOnlyNotice /> : null}
         <View testID="hours-status" accessibilityLiveRegion="polite">

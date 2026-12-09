@@ -30,7 +30,7 @@ import {
 } from "./newReservationSchema";
 import { PhoneField, type PhoneValue } from "./PhoneField";
 import { SlotPicker } from "./SlotPicker";
-import { slotsForDay, todayInZone } from "./slots";
+import { noSlotReason, slotsForDay, todayInZone } from "./slots";
 import { TablePicker } from "./TablePicker";
 import { useIsOnline } from "./useIsOnline";
 
@@ -90,6 +90,15 @@ function composePhone({ countryCode, number }: PhoneValue): string {
   const local = number.replace(/[\s-]/g, "");
   if (local === "") return "";
   return `+${countryCode.replace(/[\s-]/g, "").replace(/^\+/, "")}${local}`;
+}
+
+/** Localized weekday name of a `YYYY-MM-DD` calendar date (zone-independent). */
+function weekdayName(date: string): string {
+  const [year, month, day] = date.split("-").map(Number);
+  return new Intl.DateTimeFormat(i18n.language === "en" ? "en-US" : "it-IT", {
+    weekday: "long",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, month - 1, day)));
 }
 
 /** The first active shared table of a counter area, by `sortOrder` (BD-11 workaround). */
@@ -165,6 +174,8 @@ export function NewReservationForm({
     countryCode: DEFAULT_COUNTRY_CODE,
     number: "",
   });
+  // Walk-in hides the contact fields until asked; once open they stay open.
+  const [contactsOpen, setContactsOpen] = useState(false);
   const [shown, setFailure] = useState<{ failure: Failure; time: string } | null>(null);
   // A failure belongs to the time it was sent with: when the clock removes that slot, it goes too
   // (no "Forza le regole" for a body with a past time).
@@ -177,6 +188,8 @@ export function NewReservationForm({
 
   const walkIn = values.mode === "walkIn";
   const areaKind: Kind | null = values.preferredArea === "" ? null : values.preferredArea;
+  const optionalLabel = (base: string) => `${base} (${t("new.guest.optional")})`;
+  const showContacts = !walkIn || contactsOpen;
   const kinds = KINDS.filter((kind) => areas.some((area) => area.kind === kind));
 
   const slots = useMemo(
@@ -191,6 +204,14 @@ export function NewReservationForm({
             now,
           })
         : [],
+    [shifts, values.date, timezone, areas, areaKind, now],
+  );
+
+  const slotReason = useMemo(
+    () =>
+      ISO_DATE.test(values.date)
+        ? noSlotReason({ shifts, date: values.date, timeZone: timezone, areas, areaKind, now })
+        : null,
     [shifts, values.date, timezone, areas, areaKind, now],
   );
 
@@ -280,13 +301,16 @@ export function NewReservationForm({
     status: { ...typography.labelMd, color: colors.onSurfaceVariant },
     alertText: { ...typography.bodyMd, color: colors.onErrorContainer },
     alertTrace: { ...typography.monoSm, color: colors.onErrorContainer },
-    footer: {
-      flexDirection: "row",
-      justifyContent: "flex-end",
+    footerBar: {
       gap: spacing.gutterSm,
       padding: spacing.gutterMd,
       borderTopWidth: 1,
       borderTopColor: colors.outlineVariant,
+    },
+    footer: {
+      flexDirection: "row",
+      justifyContent: "flex-end",
+      gap: spacing.gutterSm,
     },
     secondary: {
       minHeight: sizes.buttonPrimaryHeight,
@@ -431,7 +455,7 @@ export function NewReservationForm({
     const counter = parsed.preferredArea === "COUNTER" ? counterTableOf(tables, areas) : undefined;
     const body = toCreateRequest(
       { ...parsed, tableId: parsed.tableId === "" ? (counter?.id ?? "") : parsed.tableId },
-      { force: false },
+      { force: false, walkInName: t("new.guest.walkInName") },
     );
     lastBody.current = body;
     await send(body);
@@ -481,8 +505,34 @@ export function NewReservationForm({
 
   const submit = () => {
     if (inFlight.current || blocked) return;
-    void handleSubmit(onValid, () => void extraChecks(values))();
+    void handleSubmit(onValid, (invalid) => {
+      // A hidden contact field with an error must become visible.
+      if (invalid.phone !== undefined || invalid.email !== undefined) setContactsOpen(true);
+      void extraChecks(values);
+    })();
   };
+
+  // Offline wins over a date without slots; walk-in never shows a slot reason.
+  let blockedReason: string | null = null;
+  if (!online) blockedReason = t("new.blocked.offline");
+  else if (!walkIn && slotReason !== null) {
+    blockedReason = t(`new.blocked.${slotReason}`, {
+      weekday: weekdayName(values.date),
+      area: areaKind === null ? "" : t(`new.area.${areaKind}`),
+    });
+  }
+  const reasonId = `${useId()}-blocked-reason`;
+  const reasonText =
+    blockedReason === null ? null : (
+      <Text
+        testID="new-reservation-blocked-reason"
+        nativeID={reasonId}
+        {...(Platform.OS === "web" ? { id: reasonId } : {})}
+        style={styles.helper}
+      >
+        {blockedReason}
+      </Text>
+    );
 
   const submitLabel = t(walkIn ? "new.submit.walkIn" : "new.submit.booking");
   const submitButton = (
@@ -490,6 +540,11 @@ export function NewReservationForm({
       accessibilityRole="button"
       accessibilityLabel={submitLabel}
       accessibilityState={{ disabled: blocked, busy: pending }}
+      {...(blockedReason === null
+        ? {}
+        : Platform.OS === "web"
+          ? { "aria-describedby": reasonId }
+          : { accessibilityHint: blockedReason })}
       disabled={blocked}
       onPress={submit}
       style={primary}
@@ -593,9 +648,6 @@ export function NewReservationForm({
                   clearErrors("time");
                 }}
               />
-              {slots.length === 0 ? (
-                <Text style={styles.helper}>{t("new.time.noneMessage")}</Text>
-              ) : null}
               {fieldError("time")}
             </View>
           </>
@@ -637,36 +689,57 @@ export function NewReservationForm({
         </View>
 
         <View testID="new-reservation-guest" style={styles.group}>
-          {textInput("fullName", t("new.guest.name"), {
-            placeholder: t("new.guest.namePlaceholder"),
-            autoCapitalize: "words",
-            autoComplete: "name",
-          })}
-          <PhoneField
-            value={phoneParts}
-            disabled={pending}
-            error={errorOf("phone")}
-            onChange={(next) => {
-              setPhoneParts(next);
-              set("phone", composePhone(next));
-            }}
-          />
-          {textInput("email", t("new.guest.email"), {
-            placeholder: t("new.guest.emailPlaceholder"),
-            keyboardType: "email-address",
-            autoCapitalize: "none",
-            autoComplete: "email",
-          })}
-          <SegmentedControl
-            label={t("new.guest.language")}
-            value={values.locale}
-            disabled={pending}
-            onChange={(locale) => set("locale", locale)}
-            options={[
-              { value: "it", label: t("new.language.it") },
-              { value: "en", label: t("new.language.en") },
-            ]}
-          />
+          {textInput(
+            "fullName",
+            walkIn ? optionalLabel(t("new.guest.name")) : t("new.guest.name"),
+            {
+              placeholder: t("new.guest.namePlaceholder"),
+              autoCapitalize: "words",
+              autoComplete: "name",
+            },
+          )}
+          {walkIn ? null : <Text style={styles.helper}>{t("new.guest.nameOrPhoneHint")}</Text>}
+          {showContacts ? (
+            <>
+              <PhoneField
+                label={optionalLabel(t("new.guest.phone"))}
+                value={phoneParts}
+                disabled={pending}
+                error={errorOf("phone")}
+                onChange={(next) => {
+                  setPhoneParts(next);
+                  set("phone", composePhone(next));
+                }}
+              />
+              {textInput("email", optionalLabel(t("new.guest.email")), {
+                placeholder: t("new.guest.emailPlaceholder"),
+                keyboardType: "email-address",
+                autoCapitalize: "none",
+                autoComplete: "email",
+              })}
+              <SegmentedControl
+                label={t("new.guest.language")}
+                value={values.locale}
+                disabled={pending}
+                onChange={(locale) => set("locale", locale)}
+                options={[
+                  { value: "it", label: t("new.language.it") },
+                  { value: "en", label: t("new.language.en") },
+                ]}
+              />
+            </>
+          ) : (
+            <Pressable
+              testID="new-reservation-add-contacts"
+              accessibilityRole="button"
+              accessibilityLabel={t("new.guest.addContacts")}
+              disabled={pending}
+              onPress={() => setContactsOpen(true)}
+              style={styles.secondary}
+            >
+              <Text style={styles.secondaryText}>{t("new.guest.addContacts")}</Text>
+            </Pressable>
+          )}
         </View>
 
         {textInput("guestNotes", t("new.notes.guest"), {
@@ -711,19 +784,27 @@ export function NewReservationForm({
             ) : null}
           </View>
         )}
-        {onCancel === undefined ? submitButton : null}
+        {onCancel === undefined ? (
+          <>
+            {reasonText}
+            {submitButton}
+          </>
+        ) : null}
       </ScrollView>
       {onCancel === undefined ? null : (
-        <View style={styles.footer}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("new.cancel")}
-            onPress={onCancel}
-            style={styles.secondary}
-          >
-            <Text style={styles.secondaryText}>{t("new.cancel")}</Text>
-          </Pressable>
-          {submitButton}
+        <View style={styles.footerBar}>
+          {reasonText}
+          <View style={styles.footer}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("new.cancel")}
+              onPress={onCancel}
+              style={styles.secondary}
+            >
+              <Text style={styles.secondaryText}>{t("new.cancel")}</Text>
+            </Pressable>
+            {submitButton}
+          </View>
         </View>
       )}
     </View>

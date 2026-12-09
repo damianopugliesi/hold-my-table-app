@@ -77,7 +77,11 @@ export const newReservationSchema = z
         ctx.addIssue({ code: "custom", path: ["time"], message: "new.validation.timeRequired" });
       }
     }
-    if (values.fullName.trim() === "" && normalizePhone(values.phone) === "") {
+    if (
+      values.mode === "booking" &&
+      values.fullName.trim() === "" &&
+      normalizePhone(values.phone) === ""
+    ) {
       for (const path of ["fullName", "phone"]) {
         ctx.addIssue({
           code: "custom",
@@ -98,19 +102,21 @@ function orNull(value: string): string | null {
 
 /**
  * The request body for valid values. A walk-in has `walkIn: true` and no `startAt`; `tableIds`
- * only when a table is chosen; `force` is true only on the retry after a `422`.
+ * only when a table is chosen; `force` is true only on the retry after a `422`. A walk-in with no
+ * name and no phone is sent with `walkInName` as the guest name (the API needs one of the two).
  */
 export function toCreateRequest(
   values: NewReservationValues,
-  { force }: { force: boolean },
+  { force, walkInName }: { force: boolean; walkInName?: string },
 ): CreateRequest {
   const walkIn = values.mode === "walkIn";
   const phone = normalizePhone(values.phone);
+  const name = orNull(values.fullName);
   return {
     ...(walkIn ? {} : { startAt: values.time }),
     partySize: values.partySize,
     guest: {
-      fullName: orNull(values.fullName),
+      fullName: walkIn && name === null && phone === "" ? (walkInName ?? null) : name,
       email: orNull(values.email),
       phone: phone === "" ? null : phone,
     },

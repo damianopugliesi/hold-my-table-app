@@ -129,7 +129,11 @@ translates its title and renders `PlaceholderScreen`.
   `['restaurant']`; `OnboardingScreen` handles `422 ONBOARDING_INCOMPLETE` (lists `missingSteps`, refetches),
   `403 EMAIL_NOT_VERIFIED`, `403 FORBIDDEN` (read-only notice, invalidates `['me']`), 5xx (generic message and
   traceId) and network errors (`OfflineBanner`). `/settings` is `SettingsScreen`: five section rows that push their
-  routes, no top tab bar (design review B7).
+  routes, no top tab bar (design review B7). Every settings sub-screen (Locale, Regole, Orari, Aspetto,
+  Account; tasks 05b-10, 05b-11) renders `SubScreenHeader` (`src/components/`, testID `sub-screen-header`):
+  one row with the arrow-only `BackButton` (`fallbackHref="/settings"`, testID `settings-back`, name
+  "Indietro"), the title and an optional trailing node (Orari: the add-shift button), outside the state
+  switch: `router.back()` with history, `router.replace` to the fallback when opened by URL.
 - **Sala (chapter 03, `src/features/floor/`):** `/layout` renders `FloorScreen`: areas by `sortOrder`, each with its
   tables (icon by area kind, table count, seats; shared counter "10 posti · max 4 per gruppo"; inactive tables
   marked). `api.ts`: `useAreas` / `useTables` (`['areas']`, `['tables']`, `staleTime` 5 min, optional `enabled`
@@ -142,8 +146,13 @@ translates its title and renders `PlaceholderScreen`.
   one `role=alert` `floor-form-error`, synchronous in-flight guard, save disabled while pending). Editing a table
   never sends `areaId` or `kind` (not in the contract's PATCH). Errors: `400` on the field, `409
   CONCURRENT_MODIFICATION` (refetch first, then the message, input kept, next save has the new `version`),
-  `TABLE_HAS_FUTURE_RESERVATIONS` on PATCH offers "Applica comunque" (`force=true`, once), a delete refused with
-  `AREA_IN_USE` / `TABLE_HAS_FUTURE_RESERVATIONS` closes the sheet and shows the reason in a screen-level alert,
+  `TABLE_HAS_FUTURE_RESERVATIONS` on PATCH offers "Applica comunque" (`force=true`, once), a table delete refused
+  with `TABLE_HAS_FUTURE_RESERVATIONS` (`classifyFailure` keeps `reservationCodes`, validated from `extras`) or `409 CONFLICT`
+  (past reservations, `pastReservations`, BD-14) stays in `TableDeleteConfirm`: one alert says why and the primary button
+  becomes "Disattiva tavolo" (one `PATCH ?force=true {active:false, version}`; success closes, announces
+  `status.deactivated`; `CONCURRENT_MODIFICATION` refetches and shows the usual message, offline shows the banner);
+  `AREA_IN_USE` stays in `AreaDeleteConfirm` as an alert (tables with reservations keep the area: deactivate them or turn off
+  online booking), which also states how many tables and shifts (those with that `areaId`, `useShifts`) go with the area,
   `404` closes the sheet and refetches, `403` shows the notice and invalidates `['me']`, a network error shows an
   `OfflineBanner` inside the sheet (the sheet's `accessibilityViewIsModal` hides the screen behind it). Saved and
   deleted are announced in the always-mounted polite region `floor-status`. No combinations ("Unisci tavoli").
@@ -160,9 +169,10 @@ translates its title and renders `PlaceholderScreen`.
   (save always shown, disabled while pending or offline, Enter on the postal code submits); `400` goes to the field
   (unknown field: generic alert), `409` refetches and keeps the typed values, `403` shows `ReadOnlyNotice` and
   invalidates `['me']`, 5xx shows the generic alert with the trace id, a network error shows `OfflineBanner`. Regole
-  follows the design: the "Conferma" segmented control only marks the choice dirty; "Modifiche non salvate" with
-  Salva modifiche / Annulla appear while it differs from the server, `409` shows the server value again. Other
-  roles read the values as text. Both screens have an always-mounted polite live region (`restaurant-status`,
+  is one `Switch` "Conferma automatica" (`rules-auto-confirm`, on = `AUTO`) saved at once, with a helper that
+  follows the state; it shows the new value and is disabled while saving or offline (a ref also guards a second
+  toggle), `rules-status` announces "Conferma automatica attivata / disattivata", and on failure it shows the
+  server value again (`409` also refetches). No save bar. Other roles read the mode as text. Both screens have an always-mounted polite live region (`restaurant-status`,
   `rules-status`) and a single `role="alert"` form error.
 - **Orari (chapter 03, `src/features/settings/`):** `/settings/hours` renders `HoursScreen`: Monday to Sunday
   (`hours-day-<n>`), each day with its shifts in start order (`hours-shift-<id>`: name, area name, `start–lastSeating`,
@@ -228,6 +238,30 @@ content is centred with `sizes.compactContentMaxWidth` (600); the sidebar is
 (expanded shows both). Safe areas come from the
 `SafeAreaProvider` that Expo Router mounts; the tab bar pads the bottom inset.
 
+Account (task 05b-05, `settings/AccountScreen`): `BackButton`, the e-mail as read-only text and the
+name as the only field (`accountSchema`: trimmed, required, max 120). "Salva" is enabled only when
+the trimmed name differs from `/me`; `useUpdateProfile` sends `PUT /me` with the name and the
+unchanged `locale` from `/me` (language choice is phase 2) and writes the response to `['me']`
+(400 on `fullName` shows the server message under the field). The Session section (always shown,
+also while `/me` loads) has `LogoutButton` and "Esci da tutti i dispositivi", which opens a
+`FormSheet`; `useLogout().logoutAll` posts `/auth/logout-all` once: `204` or `401` run the same
+local sign-out as `logout`, a network error, `5xx` or `429` keep the session and return the outcome
+(`offline` shows the banner and "Riprova", `429` a stable alert with a `useCooldown` countdown).
+The screen clears the query cache again on unmount after a sign-out, because its `useMe` observer
+re-creates `['me']` while the session flips.
+
+Change password (task 05b-06, `settings/ChangePasswordForm`, between Profilo and Sessione): two
+masked fields with show / hide, client check "required" only (never trimmed, strength is the
+server's). `useChangePassword` posts `{currentPassword, newPassword}` to `/me/password` (web: no
+`refreshToken`, the cookie keeps this session; the other sessions get `401` at refresh, E1-7).
+`204` clears the fields and shows the success text in a `role="status"` element inside an
+always-mounted polite live region; typing again removes it. `400` maps `currentPassword` /
+`newPassword` messages as is under the fields. `429` (backlog E1-7, BD-13, `Retry-After` 900 s on
+the local backend) throws `RateLimitedError` (an `ApiProblemError` with `retryAfterSeconds`):
+one stable alert plus a separate `useCooldown` countdown, submit disabled until it elapses. A
+network error shows the offline banner (only when `onlineManager` is still online, so the screen
+never shows two) and keeps the fields.
+
 ### Oggi screen (chapter 04)
 
 `TodayScreen` (`src/features/today/`, route `/`) renders one `GET /dashboard/today`
@@ -270,11 +304,16 @@ ISO weekday that fit the chosen area kind: ROLLING from `start` to `lastSeating`
 next calendar day. Wall-clock times become instants with `TZDate` in the restaurant zone (so the
 offset follows the day, DST included, whatever the device zone); sorted, merged by instant, and
 for today the slots before `now` are dropped. `todayInZone` gives the restaurant-local date.
+`noSlotReason` (same input) says why a date has no slot: `noShifts` (no active shift that weekday),
+`areaNotServed` (shifts that weekday but none for the area kind) or `allPast` (today, every slot
+before `now`); `null` exactly when `slotsForDay` is not empty.
 `newReservationSchema.ts`: the flat zod form schema (messages are `new.validation.*` keys;
-`time` holds the chosen slot's `startAt`), `toCreateRequest(values, { force })` building the
+`time` holds the chosen slot's `startAt`; "name or phone" is required only in booking mode),
+`toCreateRequest(values, { force, walkInName })` building the
 `ManagerCreateReservationRequest` (E.164 phone, `null` for empty text, no `startAt` and
 `walkIn: true` for a walk-in, `tableIds` only with a chosen table) and `tableFits` (capacity,
-never forced).
+never forced). A walk-in with no name and no phone is sent with `guest.fullName` =
+`walkInName` (`new.guest.walkInName`, "Walk-in"), because E8-7 needs one of the two.
 
 `api.ts` `useCreateReservation()`: `POST /reservations` with the body as built by
 `toCreateRequest`, not optimistic, throws `ApiProblemError` on a non-2xx. On success it
@@ -304,8 +343,12 @@ Form and screen (task 05-04): `NewReservationForm` (`shifts`, `areas`, `tables`,
 `zodResolver(newReservationSchema)`; the controls are `SegmentedControl` (mode, area, language),
 a party stepper, `DateField` (`min` = today, web) with `SlotPicker` (slots recomputed from the
 date and the area kind; a chosen time no longer offered is cleared; the empty day shows
-`new.time.none` and `new.time.noneMessage` and only the walk-in can be submitted), `PhoneField`
-and text inputs. The phone is composed as `+` + the digits of the country code + the digits of the
+`new.time.none` and only the walk-in can be submitted), `PhoneField`
+and text inputs. Phone and e-mail labels carry "(facoltativo)" (`new.guest.optional`; `PhoneField`
+takes an optional `label`, default `new.guest.phone`, used as the visible text and as the number input's accessible name: label in name, WCAG 2.5.3); booking shows the
+helper `new.guest.nameOrPhoneHint`; walk-in labels the name optional and hides phone, e-mail and
+guest language behind `new-reservation-add-contacts` (`new.guest.addContacts`), which stays open
+once pressed, values being kept in form state across mode switches. The phone is composed as `+` + the digits of the country code + the digits of the
 number (spaces and dashes dropped), so a code typed with or without `+` gives the same E.164.
 Checks the schema cannot express run in the submit handler: a date before today (error on the
 date) and, for area COUNTER, the BD-11 workaround (no table chosen sends the first active shared
@@ -313,6 +356,11 @@ table of a COUNTER area by `sortOrder` in `tableIds`; a party above `tableFits` 
 the area and nothing is sent). A synchronous ref guards double submit and stays locked after a
 `201`; submit is disabled while pending, offline, or for a booking on a day without slots. `400`
 field errors go on their fields (server message as is); an unknown field is a generic form alert.
+Why it cannot be saved (task 05b-02): above the submit, in both the mobile and the dialog footer,
+`new-reservation-blocked-reason` shows the `new.blocked.*` text of `noSlotReason` (weekday name or
+area label interpolated); offline shows `new.blocked.offline` and wins over a slot reason; walk-in
+never shows a slot reason. The text is linked to the disabled submit (`accessibilityHint` on
+native, `aria-describedby` on the web, ADR 008). The old helper under the time field is removed.
 On the web each field with an error also has `aria-describedby` and `aria-errormessage` naming the
 id of its error text (`useId()`, ADR 008, absent without an error and on native); `PhoneField` points
 both inputs at its one error, `DateField.web` does the same.
@@ -511,10 +559,19 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
 - `src/theme` implements `docs/design/tokens.md`: light and dark palettes, typography,
   spacing, sizes, radii, motion. Components read tokens through `useTheme()`; no hard-coded
   colours or sizes.
-- Colour scheme follows the system (`prefers-color-scheme`), with an optional manual override
-  stored locally (not in phase 1). `ThemeProvider` subscribes to React Native `Appearance`
-  with `useSyncExternalStore` (on the web RNW maps it to `prefers-color-scheme`); a missing
-  scheme falls back to light. `useTheme()` throws outside `ThemeProvider`.
+- Colour scheme: the device preference (`src/theme/themePreference.ts`, `system | light |
+  dark`, task 05b-07) over the system scheme. `ThemeProvider` reads both through
+  `useSyncExternalStore` (the store and React Native `Appearance`; on the web RNW maps it to
+  `prefers-color-scheme`); `light` / `dark` override the system and ignore its later changes,
+  `system` follows it live; a missing system scheme falls back to light. `useTheme()` throws
+  outside `ThemeProvider`.
+- The preference is read synchronously once at module load, so the first render already has
+  the stored choice (no flash). Web: `localStorage["hmt-theme"]` (plain value); unknown or
+  missing value, or unavailable / throwing storage → `system`; a failed write keeps the choice
+  in memory. Native: memory only, not kept after a restart (deferred to the first native build,
+  user decision 2026-12-09). Other tabs pick a change up on their next load (no live sync).
+- The choice is made in Impostazioni → Aspetto (`/settings/appearance`, `AppearanceScreen`,
+  a `SegmentedControl`): applied at once, no save step, no API call, every role.
 - Breakpoints: `useBreakpoint()` returns `compact` (< 1024) or `expanded` (≥ 1024), from
   `useWindowDimensions`; it needs no provider.
 - Fonts (Alata, Instrument Sans, Spline Sans Mono) are bundled and loaded with `expo-font`
@@ -541,6 +598,9 @@ All API errors are RFC 9457 `Problem` documents; the app branches on `code`, nev
   is a long date with weekday in the active language ("Giovedì 3 dicembre", "Thursday, December 3"),
   with the year only when it differs from the year of `now` in the same zone (both read with `Intl`
   in `timeZone`). Both use `Intl`.
+- `ToggleSwitch` (`src/components/`, task 05b-09): the iOS-style switch drawn by the app on every
+  platform (51 × 31 track, 27 px white thumb, primary when on), role switch with `aria-checked` /
+  `aria-disabled` and Space / Enter on the web, 44 pt target; used by Regole.
 - Shared components (design review, section 6): `StatusChip`, `SegmentedControl`, `Chip`,
   `ReservationRow`, `KpiTile`, `BottomSheet`/`Dialog`, `SettingsRow`, `RequestCard`,
   `CounterCard`, and the state components `LoadingState`, `ErrorState`, `EmptyState`,

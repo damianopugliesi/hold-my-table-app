@@ -271,14 +271,18 @@ export function AreaDeleteConfirm({
   onDone,
   onGone,
   onForbidden,
-  onRefused,
-}: Props & { area: Area }) {
+  tableCount,
+  shiftCount,
+}: Props & { area: Area; tableCount: number; shiftCount?: number }) {
   const { t } = useTranslation("floor", { i18n });
   const remove = useDeleteArea();
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
   const inFlight = useRef(false);
   const styles = useSheetStyles(pending, true);
+
+  // A retry would fail the same way: after `AREA_IN_USE` only the explanation and Cancel stay.
+  const refused = failure?.kind === "areaInUse";
 
   const confirm = async () => {
     if (inFlight.current) return;
@@ -292,8 +296,6 @@ export function AreaDeleteConfirm({
       const next = classifyFailure(error);
       if (next.kind === "forbidden") onForbidden();
       else if (next.kind === "notFound") onGone();
-      else if (next.kind === "areaInUse" || next.kind === "futureReservations")
-        onRefused(failureMessageKey(next));
       else setFailure(next);
     } finally {
       inFlight.current = false;
@@ -315,23 +317,25 @@ export function AreaDeleteConfirm({
           >
             <Text style={styles.secondaryText}>{t("form.cancel")}</Text>
           </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("area.delete.confirm")}
-            accessibilityState={{ disabled: pending, busy: pending }}
-            disabled={pending}
-            onPress={() => void confirm()}
-            style={styles.primary}
-          >
-            <Text style={styles.primaryText}>{t("area.delete.confirm")}</Text>
-          </Pressable>
+          {refused ? null : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("area.delete.confirm")}
+              accessibilityState={{ disabled: pending, busy: pending }}
+              disabled={pending}
+              onPress={() => void confirm()}
+              style={styles.primary}
+            >
+              <Text style={styles.primaryText}>{t("area.delete.confirm")}</Text>
+            </Pressable>
+          )}
         </>
       }
     >
       <OfflineBanner offline={failure?.kind === "offline"} />
       {failure === null || failure.kind === "offline" ? null : (
         <>
-          <View testID="floor-form-error" accessibilityRole="alert" style={styles.alert}>
+          <View accessible testID="floor-form-error" accessibilityRole="alert" style={styles.alert}>
             <Text style={styles.alertText}>
               {failure.kind === "validation"
                 ? failure.errors.map((item) => item.message).join(" ")
@@ -343,7 +347,16 @@ export function AreaDeleteConfirm({
           ) : null}
         </>
       )}
-      <Text style={styles.message}>{t("area.delete.message", { name: area.name })}</Text>
+      {refused ? null : (
+        <>
+          <Text style={styles.message}>{t("area.delete.message", { name: area.name })}</Text>
+          {shiftCount === undefined ? null : (
+            <Text style={styles.message}>
+              {t("area.delete.impact", { tables: tableCount, shifts: shiftCount })}
+            </Text>
+          )}
+        </>
+      )}
     </FormSheet>
   );
 }

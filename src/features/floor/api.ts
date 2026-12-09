@@ -21,13 +21,11 @@ const STALE_TIME_MS = 5 * 60 * 1000;
 export type SheetCallbacks = {
   onClose: () => void;
   /** The write succeeded: close the sheet and announce it. */
-  onDone: (outcome: "saved" | "deleted") => void;
+  onDone: (outcome: "saved" | "deleted" | "deactivated") => void;
   /** `404`: the item no longer exists: close, refetch, tell the user. */
   onGone: () => void;
   /** `403 FORBIDDEN`: the role changed: show the read-only notice, refresh `/me`. */
   onForbidden: () => void;
-  /** A delete was refused (`AREA_IN_USE`, `TABLE_HAS_FUTURE_RESERVATIONS`): close and explain. */
-  onRefused: (message: FailureMessageKey) => void;
 };
 
 /** i18n keys of the messages a failed write can show in a form alert. */
@@ -42,10 +40,19 @@ export type Failure =
   | { kind: "forbidden" }
   | { kind: "notFound" }
   | { kind: "conflict" }
-  | { kind: "futureReservations" }
+  | { kind: "futureReservations"; reservationCodes: string[] }
+  | { kind: "pastReservations" }
   | { kind: "areaInUse" }
   | { kind: "validation"; errors: { field: string; message: string }[] }
   | { kind: "generic"; traceId?: string };
+
+/** `extras.reservationCodes` is untyped: keep it only when it is a list, and only its strings. */
+function reservationCodesOf(error: ApiProblemError): string[] {
+  const codes = error.extras.reservationCodes;
+  return Array.isArray(codes)
+    ? codes.filter((code): code is string => typeof code === "string")
+    : [];
+}
 
 /** Maps a rejected mutation to the case the UI handles (docs/architecture.md, Error handling). */
 export function classifyFailure(error: unknown): Failure {
@@ -54,7 +61,10 @@ export function classifyFailure(error: unknown): Failure {
   if (error.status === 404) return { kind: "notFound" };
   if (error.code === "CONCURRENT_MODIFICATION") return { kind: "conflict" };
   if (error.code === "AREA_IN_USE") return { kind: "areaInUse" };
-  if (error.code === "TABLE_HAS_FUTURE_RESERVATIONS") return { kind: "futureReservations" };
+  if (error.code === "TABLE_HAS_FUTURE_RESERVATIONS")
+    return { kind: "futureReservations", reservationCodes: reservationCodesOf(error) };
+  // On a table delete this is "the table has past reservations" (BD-14).
+  if (error.status === 409 && error.code === "CONFLICT") return { kind: "pastReservations" };
   if (error.status === 400 && error.errors.length > 0)
     return { kind: "validation", errors: error.errors };
   return { kind: "generic", traceId: error.traceId ?? undefined };

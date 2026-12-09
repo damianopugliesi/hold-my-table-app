@@ -89,10 +89,10 @@ describe("newReservationSchema: guest identity (at least name or phone)", () => 
     expect(valid(values({ fullName: "" }))).toBe(true);
   });
 
-  it("a walk-in needs the same identity", () => {
-    const result = issues(values({ mode: "walkIn", date: "", time: "", fullName: "", phone: "" }));
-    expect(result).toHaveProperty("fullName");
-    expect(result).toHaveProperty("phone");
+  it("a walk-in needs no identity (task 05b-03: planned change, was the same rule as a booking)", () => {
+    expect(valid(values({ mode: "walkIn", date: "", time: "", fullName: "", phone: "" }))).toBe(
+      true,
+    );
   });
 });
 

@@ -1,0 +1,48 @@
+import { useSyncExternalStore } from "react";
+import { useTranslation } from "react-i18next";
+import { ScrollView, StyleSheet, View } from "react-native";
+
+import { SegmentedControl } from "@/components/SegmentedControl";
+import { SubScreenHeader } from "@/components/SubScreenHeader";
+import { i18n } from "@/i18n";
+import { useTheme } from "@/theme";
+import { themePreference, type ThemePreference } from "@/theme/themePreference";
+
+const VALUES: readonly ThemePreference[] = ["system", "light", "dark"];
+
+/** Aspetto (task 05b-07): the device theme choice, applied at once, no save step, no API call. */
+export function AppearanceScreen() {
+  const { t } = useTranslation("settings", { i18n });
+  const { colors, spacing, sizes } = useTheme();
+  const preference = useSyncExternalStore(
+    themePreference.subscribe,
+    themePreference.get,
+    themePreference.get,
+  );
+
+  const styles = StyleSheet.create({
+    root: { flex: 1, backgroundColor: colors.background },
+    content: {
+      padding: spacing.pageMarginMobile,
+      gap: spacing.gutterMd,
+      width: "100%",
+      maxWidth: sizes.compactContentMaxWidth,
+      alignSelf: "center",
+    },
+  });
+
+  return (
+    <View testID="appearance-screen" style={styles.root}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <SubScreenHeader fallbackHref="/settings" title={t("appearance.title")} />
+        <SegmentedControl
+          testID="appearance-theme"
+          label={t("appearance.theme")}
+          options={VALUES.map((value) => ({ value, label: t(`appearance.options.${value}`) }))}
+          value={preference}
+          onChange={themePreference.set}
+        />
+      </ScrollView>
+    </View>
+  );
+}

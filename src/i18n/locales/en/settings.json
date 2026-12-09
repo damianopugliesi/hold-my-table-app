@@ -6,7 +6,8 @@
       "rules": "Booking rules",
       "hours": "Hours and closures",
       "floor": "Floor",
-      "account": "Account"
+      "account": "Account",
+      "appearance": "Appearance"
     }
   },
   "restaurant": {
@@ -41,18 +42,16 @@
     "title": "Booking rules",
     "confirmation": {
       "title": "Confirmation",
-      "label": "How bookings are confirmed",
       "options": {
         "AUTO": "Automatic",
         "MANUAL": "Manual"
-      }
-    },
-    "actions": {
-      "save": "Save changes",
-      "cancel": "Cancel"
-    },
-    "unsaved": "Unsaved changes",
-    "saved": "Changes saved"
+      },
+      "switchLabel": "Automatic confirmation",
+      "helperOn": "Online bookings are confirmed right away.",
+      "helperOff": "Online bookings stay to be confirmed in Today.",
+      "statusOn": "Automatic confirmation turned on",
+      "statusOff": "Automatic confirmation turned off"
+    }
   },
   "hours": {
     "title": "Hours and closures",
@@ -120,6 +119,50 @@
     }
   },
   "account": {
-    "title": "Account"
+    "title": "Account",
+    "profile": {
+      "title": "Profile",
+      "email": "E-mail",
+      "name": "Name",
+      "save": "Save",
+      "errors": {
+        "nameRequired": "Enter your name.",
+        "nameTooLong": "The name can be at most 120 characters."
+      }
+    },
+    "password": {
+      "title": "Password",
+      "currentLabel": "Current password",
+      "newLabel": "New password",
+      "show": "Show password",
+      "hide": "Hide password",
+      "submit": "Change password",
+      "success": "Password updated. Your other devices have been signed out.",
+      "cooldown": "You can retry in {{seconds}} s.",
+      "errors": {
+        "required": "This field is required.",
+        "rateLimited": "Too many attempts. Try again in about {{seconds}} seconds.",
+        "generic": "The password could not be changed. Try again."
+      }
+    },
+    "session": {
+      "title": "Session",
+      "logoutAll": "Sign out of all devices",
+      "logoutAllTitle": "Sign out of all devices",
+      "logoutAllConfirm": "You will be signed out of all devices, including this one.",
+      "logoutAllAction": "Sign out of all",
+      "cancel": "Cancel",
+      "rateLimited": "Too many attempts. Try again in about {{seconds}} seconds.",
+      "cooldown": "You can retry in {{seconds}} s."
+    }
+  },
+  "appearance": {
+    "title": "Appearance",
+    "theme": "Theme",
+    "options": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    }
   }
 }

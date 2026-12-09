@@ -1,13 +1,14 @@
 import { onlineManager, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { SubScreenHeader } from "@/components/SubScreenHeader";
 import { ErrorState } from "@/components/ErrorState";
 import { LoadingState } from "@/components/LoadingState";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { ReadOnlyNotice } from "@/components/ReadOnlyNotice";
-import { SegmentedControl } from "@/components/SegmentedControl";
+import { ToggleSwitch } from "@/components/ToggleSwitch";
 import { useRole } from "@/features/auth/useRole";
 import { ApiProblemError, isNetworkError, traceIdOf } from "@/features/setup/apiProblem";
 import { i18n } from "@/i18n";
@@ -20,17 +21,14 @@ import {
   type ConfirmationMode,
 } from "./api";
 
-const MODES: readonly ConfirmationMode[] = ["AUTO", "MANUAL"];
-
 type Failure = { kind: "conflict" } | { kind: "generic"; traceId?: string } | { kind: "offline" };
 
 const subscribeOnline = (listener: () => void) => onlineManager.subscribe(listener);
 const readOnline = () => onlineManager.isOnline();
 
 /**
- * Regole di prenotazione, section "Conferma" (task 03-05). As in the design the choice is saved
- * with "Salva modifiche", which (with "Annulla" and "Modifiche non salvate") only shows while the
- * choice differs from the server. The other rules of the design belong to later tasks.
+ * Regole di prenotazione, section "Conferma" (tasks 03-05, 05b-04): one switch, "Conferma
+ * automatica", saved as soon as it is toggled. The other rules of the design belong to later tasks.
  */
 export function RulesScreen() {
   const { t } = useTranslation("settings", { i18n });
@@ -42,6 +40,7 @@ export function RulesScreen() {
   const update = useUpdateConfirmationMode();
   const online = useSyncExternalStore(subscribeOnline, readOnline, readOnline);
 
+  // The value shown while a save is in flight.
   const [choice, setChoice] = useState<ConfirmationMode | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [status, setStatus] = useState("");
@@ -56,7 +55,6 @@ export function RulesScreen() {
 
   const serverMode = settings.data?.confirmationMode;
   const selected = choice ?? serverMode;
-  const dirty = serverMode !== undefined && selected !== serverMode;
 
   const styles = StyleSheet.create({
     root: { flex: 1, backgroundColor: colors.background },
@@ -67,7 +65,6 @@ export function RulesScreen() {
       maxWidth: sizes.compactContentMaxWidth,
       alignSelf: "center",
     },
-    title: { ...typography.headlineMd, color: colors.onBackground },
     section: {
       gap: spacing.gutterMd,
       padding: spacing.gutterMd,
@@ -87,62 +84,31 @@ export function RulesScreen() {
     alertText: { ...typography.bodyMd, color: colors.onErrorContainer },
     alertTrace: { ...typography.monoSm, color: colors.onErrorContainer },
     status: { ...typography.bodyMd, color: colors.onSurface },
-    footer: {
+    switchRow: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      flexWrap: "wrap",
-      gap: spacing.gutterSm2,
+      gap: spacing.gutterMd,
+      minHeight: sizes.touchTarget,
     },
-    unsaved: { ...typography.labelLg, color: colors.onSurfaceVariant },
-    actions: { flexDirection: "row", gap: spacing.gutterSm2 },
-    secondary: {
-      minHeight: sizes.buttonPrimaryHeight,
-      paddingHorizontal: spacing.gutterMd,
-      borderRadius: radii.default,
-      borderWidth: 1,
-      borderColor: colors.outline,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    secondaryText: { ...typography.labelLg, color: colors.onSurface },
-    primary: {
-      minHeight: sizes.buttonPrimaryHeight,
-      paddingHorizontal: spacing.gutterMd,
-      borderRadius: radii.default,
-      backgroundColor: pending || !online ? colors.surfaceContainerHighest : colors.primary,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    primaryText: {
-      ...typography.labelLg,
-      color: pending || !online ? colors.outline : colors.onPrimary,
-    },
+    switchText: { flex: 1, gap: spacing.gutterXs },
+    switchLabel: { ...typography.labelLg, color: colors.onSurface },
+    helper: { ...typography.bodyMd, color: colors.onSurfaceVariant },
   });
 
-  const choose = (mode: ConfirmationMode) => {
-    setChoice(mode);
-    setStatus("");
-  };
-
-  const cancel = () => {
-    setChoice(null);
-    setFailure(null);
-    setStatus("");
-  };
-
-  const save = async () => {
+  const save = async (checked: boolean) => {
+    const mode: ConfirmationMode = checked ? "AUTO" : "MANUAL";
     // The ref guards synchronously: `pending` only updates after React re-renders.
-    if (inFlight.current || !dirty || selected === undefined || !canEdit) return;
+    if (inFlight.current || serverMode === undefined || !canEdit) return;
     if (!onlineManager.isOnline()) return;
     inFlight.current = true;
+    setChoice(mode);
     setPending(true);
     setFailure(null);
     setStatus("");
     try {
-      await update.mutateAsync(selected);
-      setChoice(null);
-      setStatus(t("rules.saved"));
+      await update.mutateAsync(mode);
+      setStatus(t(checked ? "rules.confirmation.statusOn" : "rules.confirmation.statusOff"));
     } catch (error) {
       if (!(error instanceof ApiProblemError)) {
         setFailure({ kind: "offline" });
@@ -150,14 +116,14 @@ export function RulesScreen() {
         setForbidden(true);
         void client.invalidateQueries({ queryKey: ["me"] });
       } else if (error.code === "CONCURRENT_MODIFICATION") {
-        // Show the server value again and wait for the fresh version.
-        setChoice(null);
+        // The switch shows the server value again once the fresh version is read.
         await client.refetchQueries({ queryKey: BOOKING_SETTINGS_KEY, exact: true });
         setFailure({ kind: "conflict" });
       } else {
         setFailure({ kind: "generic", traceId: error.traceId ?? undefined });
       }
     } finally {
+      setChoice(null);
       inFlight.current = false;
       setPending(false);
     }
@@ -177,43 +143,25 @@ export function RulesScreen() {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>{t("rules.confirmation.title")}</Text>
         {canEdit ? (
-          <>
-            <SegmentedControl
-              testID="rules-confirmation"
-              label={t("rules.confirmation.label")}
-              options={MODES.map((mode) => ({
-                value: mode,
-                label: t(`rules.confirmation.options.${mode}`),
-              }))}
-              value={selected}
-              onChange={choose}
+          <View style={styles.switchRow}>
+            <View style={styles.switchText}>
+              <Text style={styles.switchLabel}>{t("rules.confirmation.switchLabel")}</Text>
+              <Text style={styles.helper}>
+                {t(
+                  selected === "AUTO"
+                    ? "rules.confirmation.helperOn"
+                    : "rules.confirmation.helperOff",
+                )}
+              </Text>
+            </View>
+            <ToggleSwitch
+              testID="rules-auto-confirm"
+              accessibilityLabel={t("rules.confirmation.switchLabel")}
+              value={selected === "AUTO"}
+              disabled={pending || !online}
+              onValueChange={(checked) => void save(checked)}
             />
-            {dirty ? (
-              <View style={styles.footer}>
-                <Text style={styles.unsaved}>{t("rules.unsaved")}</Text>
-                <View style={styles.actions}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t("rules.actions.cancel")}
-                    onPress={cancel}
-                    style={styles.secondary}
-                  >
-                    <Text style={styles.secondaryText}>{t("rules.actions.cancel")}</Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t("rules.actions.save")}
-                    accessibilityState={{ disabled: pending || !online, busy: pending }}
-                    disabled={pending || !online}
-                    onPress={() => void save()}
-                    style={styles.primary}
-                  >
-                    <Text style={styles.primaryText}>{t("rules.actions.save")}</Text>
-                  </Pressable>
-                </View>
-              </View>
-            ) : null}
-          </>
+          </View>
         ) : (
           <Text style={styles.value}>{t(`rules.confirmation.options.${serverMode}`)}</Text>
         )}
@@ -224,9 +172,7 @@ export function RulesScreen() {
   return (
     <View testID="rules-screen" style={styles.root}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text accessibilityRole="header" style={styles.title}>
-          {t("rules.title")}
-        </Text>
+        <SubScreenHeader fallbackHref="/settings" title={t("rules.title")} />
         <OfflineBanner offline={offline} />
         {showNotice ? <ReadOnlyNotice /> : null}
         {failure === null || failure.kind === "offline" ? null : (

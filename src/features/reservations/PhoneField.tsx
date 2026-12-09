@@ -15,6 +15,8 @@ type Props = {
   error?: string;
   disabled?: boolean;
   testID?: string;
+  /** Visible label above the pair (also the accessible name of the number input); defaults to `new.guest.phone`. */
+  label?: string;
 };
 
 /** Country code and number side by side under one label, one error for the pair. */
@@ -24,9 +26,11 @@ export function PhoneField({
   error,
   disabled = false,
   testID = "new-reservation-phone",
+  label,
 }: Props) {
   const { t } = useTranslation("reservations", { i18n });
   const { colors, typography, spacing, sizes, radii } = useTheme();
+  const phoneLabel = label ?? t("new.guest.phone");
   const invalid = error !== undefined && error !== "";
   const errorId = `${useId()}-error`;
   // ADR 008: the error link is for the web only.
@@ -59,7 +63,7 @@ export function PhoneField({
 
   return (
     <View testID={testID} style={styles.field}>
-      <Text style={styles.label}>{t("new.guest.phone")}</Text>
+      <Text style={styles.label}>{phoneLabel}</Text>
       <View style={styles.row}>
         <TextInput
           accessibilityLabel={t("new.guest.countryCode")}
@@ -74,7 +78,7 @@ export function PhoneField({
           maxLength={6}
         />
         <TextInput
-          accessibilityLabel={t("new.guest.phone")}
+          accessibilityLabel={phoneLabel}
           aria-invalid={invalid ? true : undefined}
           {...webLink}
           style={[styles.input, styles.number]}

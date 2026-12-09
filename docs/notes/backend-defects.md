@@ -260,7 +260,52 @@ serialises). Never paste whole passwords or tokens (truncate: `eyJhbGci…`).
   specific code such as `IDEMPOTENCY_IN_PROGRESS` with `Retry-After`).
 - Status: open
 
+### BD-14 Deleting a table with past reservations: undocumented generic `409 CONFLICT`
+
+- Date, found by: 2026-12-09, lead (user report: "non riuscivo mai a cancellare tavoli e sale")
+- Kind: defect (contract mismatch) and ambiguous spec
+- Severity: medium (layout cleanup impossible once a table was used; no data lost)
+- Area and AC: 3 Layout, E3-1, E3-2
+- Steps: seeded tenant; walk-in on T2 (`force`), `POST /reservations/{id}/complete`; then
+  `curl -s -X DELETE localhost:8080/api/v1/manager/tables/$T2 -H "Authorization: Bearer $T"`;
+  then `DELETE /areas/$SALA`.
+- Expected (with reference): our contract copy lists only `409 TABLE_HAS_FUTURE_RESERVATIONS`
+  for `DELETE /tables/{id}`; backlog E3-2 speaks of deactivating a table with reservations but
+  says nothing about deleting one with history.
+- Actual: `409` `code: CONFLICT`, "L'operazione è in conflitto con lo stato attuale della
+  risorsa." (likely a foreign key from past reservations). `DELETE /areas` on its area:
+  `409 AREA_IN_USE` "L'area ha tavoli con prenotazioni future o con storico prenotazioni.
+  Disattiva i tavoli o sospendi la prenotazione online." — still `409` after every table is
+  deactivated, so an area that was ever used can never be deleted.
+- traceId: `2bb739b137b2f5d2a752f7f30ce75756`
+- Reproduced twice: yes (API and app)
+- Impact on the app: handled by task 05b-12 (explain and offer "Disattiva tavolo"). Ask the
+  backend for a specific code (e.g. `TABLE_HAS_HISTORY`) in the contract, and whether an area
+  whose tables are all inactive should become deletable (archiving the history).
+- Status: open
+
 ## Closed
+
+### BD-13 `POST /me/password` `429` documented in the backlog, not in the contract
+
+- Date, found by: 2026-12-09, lead (chapter 05b planning)
+- Kind: ambiguous spec
+- Severity: low (the app handles a `429` anyway)
+- Area and AC: Profile; E1-7
+- Steps: 2026-12-09, frontend-dev (task 05b-06), throwaway verified account, curl with
+  `X-Client: web` and a cookie jar per session: 5 wrong current passwords in a row, then more.
+- Expected (with reference): backlog E1-7 technical note "5 errori in 15 minuti per utente →
+  `429`"; our contract copy (`docs/api-contract/openapi.yaml`, `changePassword`) lists only
+  `204`, `400`, `401`, `500`.
+- Actual: the first 5 wrong attempts answer `400 VALIDATION_ERROR` on `currentPassword`, the
+  6th and 7th answer `429 RATE_LIMITED` with `Retry-After: 900` (15 minutes). So the backlog
+  behaviour is confirmed and `Retry-After` is present; only our contract copy lacks the `429`.
+  Also checked: weak new password -> `400` on `newPassword` (min 10 characters); correct change
+  -> `204`; the changing session still refreshes (`200`); a second session gets `401` at refresh
+  (`TOKEN_REUSED`, E1-7).
+- Impact on the app: task 05b-06 handles `429` with the auth rate-limit pattern; no change to
+  the contract copy here.
+- Status: open
 
 ### BD-01 Broken YAML in `ApiKeyView.prefix` description
 

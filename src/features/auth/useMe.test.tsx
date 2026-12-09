@@ -12,6 +12,7 @@ import { renderHook, waitFor } from "@testing-library/react-native";
 import { HttpResponse, http } from "msw";
 import type { ReactNode } from "react";
 
+import { ApiProblemError } from "@/features/setup/apiProblem";
 import { server } from "@/test/server";
 import {
   mockMeRecordingAuth,
@@ -119,6 +120,41 @@ describe("useMe", () => {
     release();
     await waitFor(() => expect(result.current.me.data).toBeDefined());
     expect(calls).toHaveLength(1);
+    unmount();
+    client.clear();
+  });
+
+  it("500 on /me: the query error is an ApiProblemError carrying the status", async () => {
+    mockRefreshSignedIn();
+    server.use(
+      http.get("http://localhost:8080/api/v1/manager/me", () =>
+        HttpResponse.json(
+          { status: 500, code: "INTERNAL_ERROR" },
+          { status: 500, headers: { "Content-Type": "application/problem+json" } },
+        ),
+      ),
+    );
+    const { client, Wrapper } = setup();
+    client.setQueryDefaults(["me"], { retry: false });
+    const { result, unmount } = await renderHook(() => useMe(), { wrapper: Wrapper });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    unmount();
+    client.clear();
+    expect(result.current.error).toBeInstanceOf(ApiProblemError);
+    expect((result.current.error as ApiProblemError).status).toBe(500);
+  });
+
+  it("network failure on /me: the error is not an ApiProblemError", async () => {
+    mockRefreshSignedIn();
+    server.use(http.get("http://localhost:8080/api/v1/manager/me", () => HttpResponse.error()));
+    const { client, Wrapper } = setup();
+    client.setQueryDefaults(["me"], { retry: false });
+    const { result, unmount } = await renderHook(() => useMe(), { wrapper: Wrapper });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error).toBeTruthy();
+    expect(result.current.error).not.toBeInstanceOf(ApiProblemError);
     unmount();
     client.clear();
   });

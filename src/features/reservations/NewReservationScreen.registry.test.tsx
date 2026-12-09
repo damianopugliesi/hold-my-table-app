@@ -12,6 +12,7 @@ import { Slot, router as expoRouter } from "expo-router";
 import { AppShell } from "@/components/AppShell";
 import { i18n } from "@/i18n";
 import { settle } from "@/test/act";
+import { nameStarting } from "@/test/names";
 import { pageStub, renderRoutesWithSession } from "@/test/renderRoutes";
 import { dashboardBody, mockDashboard } from "@/test/reservationHandlers";
 import { areaFixture, mockSetupApi, rollingShift, tableFixture } from "@/test/setupHandlers";
@@ -53,10 +54,13 @@ async function openForm() {
   return view;
 }
 const typeName = () =>
-  fireEvent.changeText(screen.getByLabelText(t("reservations:new.guest.name")), "Anna");
+  fireEvent.changeText(
+    screen.getByLabelText(nameStarting(t("reservations:new.guest.name"))),
+    "Anna",
+  );
 const sheet = () => screen.findByTestId("new-reservation-unsaved");
 
-const nameInput = () => screen.getByLabelText(t("reservations:new.guest.name"));
+const nameInput = () => screen.getByLabelText(nameStarting(t("reservations:new.guest.name")));
 
 describe.each([
   ["tab bar", 375, "tab"],

@@ -14,6 +14,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react-nativ
 import type { TestInstance } from "test-renderer";
 
 import { i18n } from "@/i18n";
+import { nameStarting } from "@/test/names";
 import { problem } from "@/test/problem";
 import { renderWithSession } from "@/test/renderWithSession";
 import { mockCreateReservation } from "@/test/reservationHandlers";
@@ -55,8 +56,8 @@ const allNodes = () => {
   const root = screen.getByTestId("new-reservation-form");
   return [root, ...root.queryAll(() => true)];
 };
-const nameInput = () => screen.getByLabelText(t("reservations:new.guest.name"));
-const emailInput = () => screen.getByLabelText(t("reservations:new.guest.email"));
+const nameInput = () => screen.getByLabelText(nameStarting(t("reservations:new.guest.name")));
+const emailInput = () => screen.getByLabelText(nameStarting(t("reservations:new.guest.email")));
 const notesInput = () => screen.getByLabelText(t("reservations:new.notes.guest"));
 const partyHosts = () => {
   const root = screen.getByTestId("new-reservation-party");
@@ -91,10 +92,11 @@ async function walkInWithServerErrors() {
       name: t("reservations:new.mode.walkIn"),
     }),
   );
+  await fireEvent.press(screen.getByTestId("new-reservation-add-contacts"));
   await fireEvent.changeText(nameInput(), "A");
   await fireEvent.changeText(
     within(screen.getByTestId("new-reservation-phone")).getByLabelText(
-      t("reservations:new.guest.phone"),
+      nameStarting(t("reservations:new.guest.phone")),
     ),
     "333 123 4567",
   );

@@ -107,15 +107,15 @@ const dateInput = () =>
   within(screen.getByTestId("new-reservation-date")).getByLabelText(
     t("reservations:new.date.label"),
   );
-const nameInput = () => screen.getByLabelText(t("reservations:new.guest.name"));
-const emailInput = () => screen.getByLabelText(t("reservations:new.guest.email"));
+const nameInput = () => screen.getByLabelText(nameStarting(t("reservations:new.guest.name")));
+const emailInput = () => screen.getByLabelText(nameStarting(t("reservations:new.guest.email")));
 const codeInput = () =>
   within(screen.getByTestId("new-reservation-phone")).getByLabelText(
     t("reservations:new.guest.countryCode"),
   );
 const numberInput = () =>
   within(screen.getByTestId("new-reservation-phone")).getByLabelText(
-    t("reservations:new.guest.phone"),
+    nameStarting(t("reservations:new.guest.phone")),
   );
 const chip = (hhmm: string) => screen.getByTestId(`new-reservation-slot-${hhmm}`);
 const slotRadios = () =>
@@ -455,7 +455,7 @@ describe("NewReservationForm slots (AC 5)", () => {
     await setDate(SATURDAY);
     const slots = within(screen.getByTestId("new-reservation-slots"));
     expect(slots.getByText(t("reservations:new.time.none"))).toBeOnTheScreen();
-    expect(screen.getByText(t("reservations:new.time.noneMessage"))).toBeOnTheScreen();
+    expect(screen.getByTestId("new-reservation-blocked-reason")).toBeOnTheScreen();
     expect(slotRadios()).toHaveLength(0);
     await fillGuest();
     expect(isDisabled(submit())).toBe(true);

@@ -1,45 +1,28 @@
 /**
- * Task 03-05: RulesScreen, section "Conferma" (docs/tasks/03-setup-05-restaurant-rules.md; chapter
- * 03 Shared conventions; docs/architecture.md, Error handling).
+ * Task 05b-04: RulesScreen, section "Conferma" as ONE switch saved at once
+ * (docs/tasks/05b-fixes-04-rules-switch.md, ACs 1-6; chapter 05b Shared conventions;
+ * docs/architecture.md, Error handling). It REPLACES the task 03-05 tests of the segmented control
+ * with "Salva modifiche" / "Annulla" bar, which the chapter removes.
  *
- * Design decision (stitch_design/impostazioni_regole_* and impostazioni_mobile_*): the design
- * edits Regole with a "Salva modifiche" / "Annulla" footer that only appears with unsaved changes
- * ("Modifiche non salvate"); choosing "Automatica" / "Manuale" does not save by itself. So the
- * mode is SAVED WITH A BUTTON, not on change. Only the "Conferma" section exists in this chapter
- * (party size, window, cut-off, duration are out of scope and not rendered).
- *
- * Contract of `src/features/settings/RulesScreen.tsx` (named export `RulesScreen`, no props;
- * `app/(app)/settings/rules.tsx` renders it):
- *  - Root `testID="rules-screen"`, always rendered. A header (role header) named
- *    `settings:rules.title`, a section title text `settings:rules.confirmation.title`.
- *  - Data: `useBookingSettings()` / `useUpdateConfirmationMode()` (./api), role from `useRole()`.
- *    While the role loads: no radio, no save, no ReadOnlyNotice.
- *  - OWNER: `SegmentedControl` with `testID="rules-confirmation"`, label
- *    `settings:rules.confirmation.label`, options named `settings:rules.confirmation.options.AUTO`
- *    and `...options.MANUAL`; the server value is checked. Choosing an option sends nothing.
- *    While the choice differs from the server value ("dirty"): text `settings:rules.unsaved` and the
- *    buttons `settings:rules.actions.save` / `settings:rules.actions.cancel` (role button) are
- *    rendered; when pristine neither button is rendered. Cancel restores the server value, no
- *    request. Save sends ONE `PUT /restaurant/booking-settings` (see api.test.tsx for the body),
- *    disabled while pending (and while offline).
- *  - Success: always-mounted polite live region `testID="rules-status"` (accessibilityLiveRegion
- *    "polite", not an alert, empty until then) shows `settings:rules.saved`; the saved value stays
- *    checked and the buttons disappear (no longer dirty).
- *  - One form alert `testID="rules-form-error"` (role alert), cleared on the next attempt:
- *      409 CONCURRENT_MODIFICATION: `common:errors.CONCURRENT_MODIFICATION`; the settings are read
- *        again and the SERVER value is shown again (the unsaved choice is dropped); the next save
- *        uses the new version;
- *      403 FORBIDDEN: `ReadOnlyNotice` and `['me']` read again;
- *      422 (payment codes), 5xx, unknown: `common:errors.generic` with the traceId; the choice stays
- *        so the user can retry;
- *      network error: `OfflineBanner` (`common:state.offline`), choice kept.
- *  - Loading (progressbar), read error (`ErrorState`, traceId, retry) and offline
- *    (`OfflineBanner`, `onlineManager` too) as in RestaurantScreen.
- *  - Non-OWNER: `ReadOnlyNotice`, the current mode as text (`...options.<MODE>`), no radiogroup,
- *    no radio, no save / cancel.
- *
- * settings.json keys (it and en) under `rules`: title (exists), confirmation.{title,label,
- * options.AUTO,options.MANUAL}, actions.{save,cancel}, unsaved, saved.
+ * Contract of `src/features/settings/RulesScreen.tsx` (named export `RulesScreen`, no props):
+ *  - Root `testID="rules-screen"`, header `settings:rules.title`, section title
+ *    `settings:rules.confirmation.title`. Only this section exists (no textbox).
+ *  - OWNER: a `Switch` `testID="rules-auto-confirm"`, role `switch`, accessible name
+ *    `settings:rules.confirmation.switchLabel`, on for AUTO and off for MANUAL (AC 1, 6). The helper
+ *    text follows the state: `settings:rules.confirmation.helperOn` / `helperOff`. No radio, no
+ *    radiogroup, no save / cancel / "unsaved" text, ever (AC 3).
+ *  - Toggling sends ONE `PUT /restaurant/booking-settings` (body: all settings as read, new
+ *    `confirmationMode` AUTO on / MANUAL off, the version read), at once (AC 2). While saving the
+ *    switch shows the new value and is disabled (also while offline). On 200 the polite live region
+ *    `testID="rules-status"` shows `settings:rules.confirmation.statusOn` / `statusOff` (AC 3).
+ *  - Failure: the switch goes back to the server value (AC 4) with the form alert
+ *    `testID="rules-form-error"` (role alert): 409 `common:errors.CONCURRENT_MODIFICATION` (settings
+ *    read again, next toggle uses the new version); 403 `ReadOnlyNotice` and `/me` read again;
+ *    422 / 5xx `common:errors.generic` + traceId; network error `OfflineBanner`.
+ *  - Loading, read error, offline and role-loading states as before; non-OWNER (AC 5): ReadOnlyNotice
+ *    and the current mode as text `settings:rules.confirmation.options.<MODE>`, no switch.
+ * New keys (it and en, `settings.json`): rules.confirmation.{switchLabel,helperOn,helperOff,
+ * statusOn,statusOff}.
  */
 import { onlineManager } from "@tanstack/react-query";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
@@ -58,8 +41,6 @@ import { RulesScreen } from "./RulesScreen";
 const t = (key: string, options?: Record<string, unknown>) =>
   String(i18n.t(key as never, options as never));
 
-type Mode = "AUTO" | "MANUAL";
-
 const open = (options: Parameters<typeof renderRoutesWithSession>[2] = {}) =>
   renderRoutesWithSession(
     { index: pageStub("oggi"), "settings/rules": RulesScreen },
@@ -67,17 +48,25 @@ const open = (options: Parameters<typeof renderRoutesWithSession>[2] = {}) =>
     options,
   );
 
-const radio = (mode: Mode) =>
-  screen.getByRole("radio", { name: t(`settings:rules.confirmation.options.${mode}`) });
-const queryRadios = () => screen.queryAllByRole("radio");
-const saveButton = () => screen.getByRole("button", { name: t("settings:rules.actions.save") });
-const querySave = () => screen.queryByRole("button", { name: t("settings:rules.actions.save") });
-const queryCancel = () =>
-  screen.queryByRole("button", { name: t("settings:rules.actions.cancel") });
-const checkedModes = () =>
-  (["AUTO", "MANUAL"] as const).filter(
-    (mode) => (radio(mode).props.accessibilityState as { checked?: boolean }).checked === true,
-  );
+const switchName = () => t("settings:rules.confirmation.switchLabel");
+const theSwitch = () => screen.getByRole("switch", { name: switchName() });
+const querySwitches = () => screen.queryAllByRole("switch");
+// A RN Switch host exposes `disabled` as a prop; a custom wrapper may use accessibilityState.
+const switchDisabled = (el: { props: { disabled?: unknown; accessibilityState?: unknown } }) =>
+  el.props.disabled === true || isDisabled(el);
+const isOn = (el: { props: { value?: unknown; accessibilityState?: unknown } }) =>
+  typeof el.props.value === "boolean"
+    ? el.props.value
+    : (el.props.accessibilityState as { checked?: boolean } | undefined)?.checked === true;
+const helper = (on: boolean) =>
+  t(on ? "settings:rules.confirmation.helperOn" : "settings:rules.confirmation.helperOff");
+const status = (on: boolean) =>
+  t(on ? "settings:rules.confirmation.statusOn" : "settings:rules.confirmation.statusOff");
+const noBar = () => {
+  expect(screen.queryByRole("button", { name: t("settings:rules.actions.save") })).toBeNull();
+  expect(screen.queryByRole("button", { name: t("settings:rules.actions.cancel") })).toBeNull();
+  expect(screen.queryByText(t("settings:rules.unsaved"))).toBeNull();
+};
 const roleOf = (el: { props: { accessibilityRole?: string; role?: string } }) =>
   el.props.accessibilityRole ?? el.props.role;
 const putsOf = (api: ReturnType<typeof mockSetupApi>) =>
@@ -85,13 +74,24 @@ const putsOf = (api: ReturnType<typeof mockSetupApi>) =>
 
 async function openLoaded(options: Parameters<typeof renderRoutesWithSession>[2] = {}) {
   const view = await open(options);
-  await screen.findByTestId("rules-confirmation");
+  await screen.findByRole("switch", { name: switchName() });
   return view;
 }
 
-async function choose(mode: Mode) {
-  await fireEvent.press(radio(mode));
+// 05b-09: the switch is the app's ToggleSwitch (a pressable), so toggling is a press.
+async function toggle(_value: boolean) {
+  await fireEvent.press(theSwitch());
 }
+
+function gate() {
+  let release: () => void = () => {};
+  const promise = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { promise, release: () => release() };
+}
+
+const MANUAL_SETTINGS = { ...bookingSettingsFixture, confirmationMode: "MANUAL" as const };
 
 beforeEach(async () => {
   await setWidth(375);
@@ -104,28 +104,29 @@ afterEach(async () => {
 });
 
 describe("RulesScreen content", () => {
-  it.each([375, 1280])(
-    "shows the section with the server mode selected at %i px",
-    async (width) => {
-      await setWidth(width);
-      mockSetupApi();
-      await openLoaded();
-      expect(screen.getByTestId("rules-screen")).toBeOnTheScreen();
-      expect(screen.getByRole("header", { name: t("settings:rules.title") })).toBeOnTheScreen();
-      expect(screen.getByText(t("settings:rules.confirmation.title"))).toBeOnTheScreen();
-      const group = screen.getByTestId("rules-confirmation");
-      expect(group.props.accessibilityRole).toBe("radiogroup");
-      expect(group.props.accessibilityLabel).toBe(t("settings:rules.confirmation.label"));
-      expect(within(group).getAllByRole("radio")).toHaveLength(2);
-      expect(checkedModes()).toEqual(["AUTO"]);
-      expect(screen.queryByText(t("common:state.readOnly"))).toBeNull();
-    },
-  );
-
-  it("selects MANUAL when the server says MANUAL", async () => {
-    mockSetupApi({ bookingSettings: { ...bookingSettingsFixture, confirmationMode: "MANUAL" } });
+  it.each([375, 1280])("shows the switch on for AUTO, no save bar, at %i px", async (width) => {
+    await setWidth(width);
+    mockSetupApi();
     await openLoaded();
-    expect(checkedModes()).toEqual(["MANUAL"]);
+    expect(screen.getByTestId("rules-screen")).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: t("settings:rules.title") })).toBeOnTheScreen();
+    expect(screen.getByText(t("settings:rules.confirmation.title"))).toBeOnTheScreen();
+    expect(screen.getByTestId("rules-auto-confirm")).toBeOnTheScreen();
+    expect(isOn(theSwitch())).toBe(true);
+    expect(screen.getByText(helper(true))).toBeOnTheScreen();
+    expect(screen.queryByText(helper(false))).toBeNull();
+    expect(screen.queryAllByRole("radio")).toHaveLength(0);
+    expect(screen.queryByTestId("rules-confirmation")).toBeNull();
+    expect(screen.queryByText(t("common:state.readOnly"))).toBeNull();
+    noBar();
+  });
+
+  it("is off with the off helper when the server says MANUAL", async () => {
+    mockSetupApi({ bookingSettings: MANUAL_SETTINGS });
+    await openLoaded();
+    expect(isOn(theSwitch())).toBe(false);
+    expect(screen.getByText(helper(false))).toBeOnTheScreen();
+    expect(screen.queryByText(helper(true))).toBeNull();
   });
 
   it("renders in the dark scheme", async () => {
@@ -147,7 +148,7 @@ describe("RulesScreen content", () => {
   it("renders only the confirmation section (no other rules)", async () => {
     mockSetupApi();
     await openLoaded();
-    expect(screen.getAllByRole("radio")).toHaveLength(2);
+    expect(screen.getAllByRole("switch")).toHaveLength(1);
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 });
@@ -155,12 +156,9 @@ describe("RulesScreen content", () => {
 describe("RulesScreen states", () => {
   it("shows loading with the container already there", async () => {
     mockSetupApi();
-    let release: () => void = () => {};
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+    const held = gate();
     intercept("get", SETUP_URLS.bookingSettings, async () => {
-      await gate;
+      await held.promise;
       return undefined;
     });
     await open();
@@ -168,9 +166,9 @@ describe("RulesScreen states", () => {
     expect(
       await screen.findByRole("progressbar", { name: t("common:state.loading") }),
     ).toBeOnTheScreen();
-    expect(queryRadios()).toHaveLength(0);
-    release();
-    await screen.findByTestId("rules-confirmation");
+    expect(querySwitches()).toHaveLength(0);
+    held.release();
+    await screen.findByRole("switch", { name: switchName() });
     expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
@@ -182,9 +180,9 @@ describe("RulesScreen states", () => {
     await open();
     expect(await screen.findByText(t("common:state.error"))).toBeOnTheScreen();
     expect(screen.getByText(/trace-rules-1/)).toBeOnTheScreen();
-    expect(queryRadios()).toHaveLength(0);
+    expect(querySwitches()).toHaveLength(0);
     await fireEvent.press(screen.getByRole("button", { name: t("common:state.retry") }));
-    await screen.findByTestId("rules-confirmation");
+    await screen.findByRole("switch", { name: switchName() });
     expect(calls.n).toBe(2);
     expect(screen.queryByText(t("common:state.error"))).toBeNull();
   });
@@ -194,91 +192,74 @@ describe("RulesScreen states", () => {
     intercept("get", SETUP_URLS.bookingSettings, () => HttpResponse.error());
     await open();
     expect(await screen.findByText(t("common:state.offline"))).toBeOnTheScreen();
-    expect(queryRadios()).toHaveLength(0);
+    expect(querySwitches()).toHaveLength(0);
   });
 
-  it("offline: banner, value stays, save disabled and nothing is sent", async () => {
+  it("offline: banner, the switch is disabled and nothing is sent", async () => {
     const api = mockSetupApi();
     await openLoaded();
-    await choose("MANUAL");
     await act(async () => {
       onlineManager.setOnline(false);
     });
     expect(await screen.findByText(t("common:state.offline"))).toBeOnTheScreen();
-    expect(checkedModes()).toEqual(["MANUAL"]);
-    expect(isDisabled(saveButton())).toBe(true);
-    await fireEvent.press(saveButton());
+    expect(switchDisabled(theSwitch())).toBe(true);
+    expect(isOn(theSwitch())).toBe(true);
+    await toggle(false);
     await settle(20);
     expect(putsOf(api)).toHaveLength(0);
+    expect(isOn(theSwitch())).toBe(true);
 
     await act(async () => {
       onlineManager.setOnline(true);
     });
-    await waitFor(() => expect(isDisabled(saveButton())).toBe(false));
+    await waitFor(() => expect(switchDisabled(theSwitch())).toBe(false));
   });
 
-  it("shows no radio, save or read-only notice while the role is loading", async () => {
+  it("shows no switch or read-only notice while the role is loading", async () => {
     mockSetupApi();
-    let release: () => void = () => {};
-    const meGate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    await open({ meGate });
+    const meGate = gate();
+    await open({ meGate: meGate.promise });
     await settle(20);
     expect(screen.getByTestId("rules-screen")).toBeOnTheScreen();
-    expect(queryRadios()).toHaveLength(0);
+    expect(querySwitches()).toHaveLength(0);
     expect(screen.queryByText(t("common:state.readOnly"))).toBeNull();
-    release();
-    expect(await screen.findByTestId("rules-confirmation")).toBeOnTheScreen();
+    meGate.release();
+    expect(await screen.findByRole("switch", { name: switchName() })).toBeOnTheScreen();
   });
 });
 
-describe("RulesScreen save", () => {
-  it("choosing an option sends nothing and shows the unsaved changes controls", async () => {
+describe("RulesScreen save at once", () => {
+  it("toggling off sends one PUT at once with the read version, then announces it", async () => {
     const api = mockSetupApi();
     await openLoaded();
-    expect(querySave()).toBeNull();
-    expect(queryCancel()).toBeNull();
-    expect(screen.queryByText(t("settings:rules.unsaved"))).toBeNull();
-
-    await choose("MANUAL");
-    expect(checkedModes()).toEqual(["MANUAL"]);
-    expect(screen.getByText(t("settings:rules.unsaved"))).toBeOnTheScreen();
-    expect(saveButton()).toBeOnTheScreen();
-    expect(
-      screen.getByRole("button", { name: t("settings:rules.actions.cancel") }),
-    ).toBeOnTheScreen();
-    await settle(20);
-    expect(putsOf(api)).toHaveLength(0);
-  });
-
-  it("choosing the server value again is not a change", async () => {
-    mockSetupApi();
-    await openLoaded();
-    await choose("MANUAL");
-    await choose("AUTO");
-    expect(querySave()).toBeNull();
-    expect(screen.queryByText(t("settings:rules.unsaved"))).toBeNull();
-  });
-
-  it("save sends one PUT with every other field unchanged and the read version", async () => {
-    const api = mockSetupApi();
-    await openLoaded();
-    await choose("MANUAL");
-    await fireEvent.press(saveButton());
+    await toggle(false);
 
     const region = screen.getByTestId("rules-status");
-    expect(await within(region).findByText(t("settings:rules.saved"))).toBeOnTheScreen();
+    expect(await within(region).findByText(status(false))).toBeOnTheScreen();
     expect(putsOf(api)).toHaveLength(1);
     expect(putsOf(api)[0]?.body).toEqual({ ...bookingSettingsFixture, confirmationMode: "MANUAL" });
-    expect(checkedModes()).toEqual(["MANUAL"]);
-    expect(querySave()).toBeNull();
-    expect(queryCancel()).toBeNull();
+    expect(isOn(theSwitch())).toBe(false);
+    expect(screen.getByText(helper(false))).toBeOnTheScreen();
     expect(screen.queryByTestId("rules-form-error")).toBeNull();
     expect(region.props.accessibilityLiveRegion).toBe("polite");
+    noBar();
   });
 
-  it("keeps non-default values as read and sends the new version on the next save", async () => {
+  it("toggling on sends AUTO and announces it", async () => {
+    const api = mockSetupApi({ bookingSettings: MANUAL_SETTINGS });
+    await openLoaded();
+    await toggle(true);
+    expect(
+      await within(screen.getByTestId("rules-status")).findByText(status(true)),
+    ).toBeOnTheScreen();
+    expect(putsOf(api)).toHaveLength(1);
+    expect(putsOf(api)[0]?.body).toMatchObject({ confirmationMode: "AUTO" });
+    expect(isOn(theSwitch())).toBe(true);
+    expect(screen.getByText(helper(true))).toBeOnTheScreen();
+    noBar();
+  });
+
+  it("keeps non-default values as read and sends the new version on the next toggle", async () => {
     const custom = {
       ...bookingSettingsFixture,
       paymentPolicy: "CARD_GUARANTEE" as const,
@@ -289,71 +270,51 @@ describe("RulesScreen save", () => {
     };
     const api = mockSetupApi({ bookingSettings: custom });
     await openLoaded();
-    await choose("MANUAL");
-    await fireEvent.press(saveButton());
-    await screen.findByText(t("settings:rules.saved"));
+    await toggle(false);
+    await screen.findByText(status(false));
     await waitFor(() =>
       expect(api.requestsTo("GET", "/restaurant/booking-settings")).toHaveLength(2),
     );
+    await waitFor(() => expect(switchDisabled(theSwitch())).toBe(false));
 
-    await choose("AUTO");
-    await fireEvent.press(saveButton());
+    await toggle(true);
     await waitFor(() => expect(putsOf(api)).toHaveLength(2));
     expect(putsOf(api)[0]?.body).toEqual({ ...custom, confirmationMode: "MANUAL" });
     expect(putsOf(api)[1]?.body).toEqual({ ...custom, confirmationMode: "AUTO", version: 8 });
   });
 
-  it("cancel restores the server value and sends nothing", async () => {
-    const api = mockSetupApi();
-    await openLoaded();
-    await choose("MANUAL");
-    await fireEvent.press(screen.getByRole("button", { name: t("settings:rules.actions.cancel") }));
-    expect(checkedModes()).toEqual(["AUTO"]);
-    expect(querySave()).toBeNull();
-    await settle(20);
-    expect(putsOf(api)).toHaveLength(0);
-  });
-
-  it("disables save while pending and sends one request", async () => {
+  it("while saving the switch shows the new value, is disabled, and a second toggle is ignored", async () => {
     mockSetupApi();
-    let release: () => void = () => {};
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+    const held = gate();
     const calls = intercept("put", SETUP_URLS.bookingSettings, async () => {
-      await gate;
+      await held.promise;
       return undefined;
     });
     await openLoaded();
-    await choose("MANUAL");
-    await fireEvent.press(saveButton());
-    expect(isDisabled(saveButton())).toBe(true);
-    await fireEvent.press(saveButton());
-    release();
-    await screen.findByText(t("settings:rules.saved"));
+    await toggle(false);
+    expect(isOn(theSwitch())).toBe(false);
+    expect(switchDisabled(theSwitch())).toBe(true);
+    await toggle(true);
+    held.release();
+    await screen.findByText(status(false));
     expect(calls.n).toBe(1);
+    expect(isOn(theSwitch())).toBe(false);
+    await waitFor(() => expect(switchDisabled(theSwitch())).toBe(false));
   });
 });
 
 describe("RulesScreen server errors", () => {
-  it("409: conflict alert, settings read again, the server value shown again, next save uses the new version", async () => {
-    const api = mockSetupApi({
-      bookingSettings: { ...bookingSettingsFixture, confirmationMode: "MANUAL", version: 2 },
-    });
+  it("409: switch back to the server value, conflict alert, settings read again, next toggle uses the new version", async () => {
+    const api = mockSetupApi({ bookingSettings: { ...MANUAL_SETTINGS, version: 2 } });
     intercept("put", SETUP_URLS.bookingSettings, ({ n }) => {
       if (n !== 1) return undefined;
       // Another device saved first: still MANUAL on the server, other rule changed, version 3.
-      api.state.bookingSettings = {
-        ...api.state.bookingSettings,
-        maxPartySize: 12,
-        version: 3,
-      };
+      api.state.bookingSettings = { ...api.state.bookingSettings, maxPartySize: 12, version: 3 };
       return problem(409, "CONCURRENT_MODIFICATION");
     });
     await openLoaded();
-    expect(checkedModes()).toEqual(["MANUAL"]);
-    await choose("AUTO");
-    await fireEvent.press(saveButton());
+    expect(isOn(theSwitch())).toBe(false);
+    await toggle(true);
 
     const alert = await screen.findByTestId("rules-form-error");
     expect(roleOf(alert)).toBe("alert");
@@ -361,15 +322,13 @@ describe("RulesScreen server errors", () => {
     await waitFor(() =>
       expect(api.requestsTo("GET", "/restaurant/booking-settings")).toHaveLength(2),
     );
-    await waitFor(() => expect(checkedModes()).toEqual(["MANUAL"]));
-    expect(querySave()).toBeNull();
-    expect(
-      within(screen.getByTestId("rules-status")).queryByText(t("settings:rules.saved")),
-    ).toBeNull();
+    await waitFor(() => expect(isOn(theSwitch())).toBe(false));
+    expect(screen.getByText(helper(false))).toBeOnTheScreen();
+    expect(within(screen.getByTestId("rules-status")).queryByText(status(true))).toBeNull();
+    await waitFor(() => expect(switchDisabled(theSwitch())).toBe(false));
 
-    await choose("AUTO");
-    await fireEvent.press(saveButton());
-    await screen.findByText(t("settings:rules.saved"));
+    await toggle(true);
+    await within(screen.getByTestId("rules-status")).findByText(status(true));
     expect(putsOf(api)).toHaveLength(1);
     expect(putsOf(api)[0]?.body).toMatchObject({
       confirmationMode: "AUTO",
@@ -379,14 +338,13 @@ describe("RulesScreen server errors", () => {
     expect(screen.queryByTestId("rules-form-error")).toBeNull();
   });
 
-  it("403: read-only notice and /me read again", async () => {
+  it("403: read-only notice, /me read again, switch back to the server value", async () => {
     mockSetupApi();
     intercept("put", SETUP_URLS.bookingSettings, () => problem(403, "FORBIDDEN"));
     const { meCalls } = await openLoaded();
     expect(screen.queryByText(t("common:state.readOnly"))).toBeNull();
     expect(meCalls.n).toBe(1);
-    await choose("MANUAL");
-    await fireEvent.press(saveButton());
+    await toggle(false);
     await waitFor(() => expect(screen.getByText(t("common:state.readOnly"))).toBeOnTheScreen());
     await waitFor(() => expect(meCalls.n).toBeGreaterThanOrEqual(2));
   });
@@ -403,46 +361,43 @@ describe("RulesScreen server errors", () => {
       "trace-rules-500",
     ],
   ])(
-    "%s: generic alert with the trace id, choice kept, can retry",
+    "%s: generic alert with the trace id, switch back to the server value, can retry",
     async (_name, answer, traceId) => {
       const api = mockSetupApi();
       intercept("put", SETUP_URLS.bookingSettings, ({ n }) => (n === 1 ? answer() : undefined));
       await openLoaded();
-      await choose("MANUAL");
-      await fireEvent.press(saveButton());
+      await toggle(false);
 
       const alert = await screen.findByTestId("rules-form-error");
       expect(roleOf(alert)).toBe("alert");
       expect(within(alert).getByText(t("common:errors.generic"))).toBeOnTheScreen();
       expect(alert).toHaveTextContent(traceId, { exact: false });
-      expect(checkedModes()).toEqual(["MANUAL"]);
-      expect(isDisabled(saveButton())).toBe(false);
+      await waitFor(() => expect(isOn(theSwitch())).toBe(true));
+      expect(switchDisabled(theSwitch())).toBe(false);
+      expect(within(screen.getByTestId("rules-status")).queryByText(status(false))).toBeNull();
 
-      await fireEvent.press(saveButton());
-      await screen.findByText(t("settings:rules.saved"));
+      await toggle(false);
+      await within(screen.getByTestId("rules-status")).findByText(status(false));
       expect(screen.queryByTestId("rules-form-error")).toBeNull();
       expect(putsOf(api)).toHaveLength(1);
     },
   );
 
-  it("network error on save: offline banner, choice kept", async () => {
+  it("network error on save: offline banner, switch back to the server value", async () => {
     mockSetupApi();
     intercept("put", SETUP_URLS.bookingSettings, () => HttpResponse.error());
     await openLoaded();
-    await choose("MANUAL");
-    await fireEvent.press(saveButton());
+    await toggle(false);
 
     expect(await screen.findByText(t("common:state.offline"))).toBeOnTheScreen();
-    expect(checkedModes()).toEqual(["MANUAL"]);
-    expect(
-      within(screen.getByTestId("rules-status")).queryByText(t("settings:rules.saved")),
-    ).toBeNull();
+    await waitFor(() => expect(isOn(theSwitch())).toBe(true));
+    expect(within(screen.getByTestId("rules-status")).queryByText(status(false))).toBeNull();
   });
 });
 
 describe("RulesScreen read-only", () => {
   it.each(["MANAGER", "STAFF"] as const)(
-    "%s sees the mode as text, no radio, no save",
+    "%s sees the mode as text, no switch, no save",
     async (role) => {
       const api = mockSetupApi({
         bookingSettings: { ...bookingSettingsFixture, confirmationMode: "MANUAL" },
@@ -453,10 +408,10 @@ describe("RulesScreen read-only", () => {
       ).toBeOnTheScreen();
       expect(screen.getByText(t("common:state.readOnly"))).toBeOnTheScreen();
       expect(screen.queryByText(t("settings:rules.confirmation.options.AUTO"))).toBeNull();
-      expect(screen.queryByTestId("rules-confirmation")).toBeNull();
-      expect(queryRadios()).toHaveLength(0);
-      expect(querySave()).toBeNull();
-      expect(queryCancel()).toBeNull();
+      expect(screen.queryByTestId("rules-auto-confirm")).toBeNull();
+      expect(querySwitches()).toHaveLength(0);
+      expect(screen.queryAllByRole("radio")).toHaveLength(0);
+      noBar();
       await settle(20);
       expect(putsOf(api)).toHaveLength(0);
     },

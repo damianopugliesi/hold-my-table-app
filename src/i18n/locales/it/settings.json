@@ -6,7 +6,8 @@
       "rules": "Regole di prenotazione",
       "hours": "Orari e chiusure",
       "floor": "Sala",
-      "account": "Account"
+      "account": "Account",
+      "appearance": "Aspetto"
     }
   },
   "restaurant": {
@@ -41,18 +42,16 @@
     "title": "Regole di prenotazione",
     "confirmation": {
       "title": "Conferma",
-      "label": "Modalità di conferma delle prenotazioni",
       "options": {
         "AUTO": "Automatica",
         "MANUAL": "Manuale"
-      }
-    },
-    "actions": {
-      "save": "Salva modifiche",
-      "cancel": "Annulla"
-    },
-    "unsaved": "Modifiche non salvate",
-    "saved": "Modifiche salvate"
+      },
+      "switchLabel": "Conferma automatica",
+      "helperOn": "Le prenotazioni online sono confermate subito.",
+      "helperOff": "Le prenotazioni online restano da confermare in Oggi.",
+      "statusOn": "Conferma automatica attivata",
+      "statusOff": "Conferma automatica disattivata"
+    }
   },
   "hours": {
     "title": "Orari e chiusure",
@@ -120,6 +119,50 @@
     }
   },
   "account": {
-    "title": "Account"
+    "title": "Account",
+    "profile": {
+      "title": "Profilo",
+      "email": "E-mail",
+      "name": "Nome",
+      "save": "Salva",
+      "errors": {
+        "nameRequired": "Inserisci il tuo nome.",
+        "nameTooLong": "Il nome può avere al massimo 120 caratteri."
+      }
+    },
+    "password": {
+      "title": "Password",
+      "currentLabel": "Password attuale",
+      "newLabel": "Nuova password",
+      "show": "Mostra password",
+      "hide": "Nascondi password",
+      "submit": "Cambia password",
+      "success": "Password aggiornata. Gli altri dispositivi sono stati disconnessi.",
+      "cooldown": "Puoi riprovare tra {{seconds}} s.",
+      "errors": {
+        "required": "Questo campo è obbligatorio.",
+        "rateLimited": "Troppi tentativi. Riprova tra circa {{seconds}} secondi.",
+        "generic": "Non è stato possibile cambiare la password. Riprova."
+      }
+    },
+    "session": {
+      "title": "Sessione",
+      "logoutAll": "Esci da tutti i dispositivi",
+      "logoutAllTitle": "Esci da tutti i dispositivi",
+      "logoutAllConfirm": "Verrai disconnesso da tutti i dispositivi, compreso questo.",
+      "logoutAllAction": "Esci da tutti",
+      "cancel": "Annulla",
+      "rateLimited": "Troppi tentativi. Riprova tra circa {{seconds}} secondi.",
+      "cooldown": "Puoi riprovare tra {{seconds}} s."
+    }
+  },
+  "appearance": {
+    "title": "Aspetto",
+    "theme": "Tema",
+    "options": {
+      "system": "Sistema",
+      "light": "Chiaro",
+      "dark": "Scuro"
+    }
   }
 }

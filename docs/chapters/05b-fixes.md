@@ -97,6 +97,7 @@ update.
 | 10 | `docs/tasks/05b-fixes-10-header-row.md` | user feedback | 01 |
 | 11 | `docs/tasks/05b-fixes-11-header-row-rest.md` | user feedback | 09, 10 |
 | 12 | `docs/tasks/05b-fixes-12-delete-layout.md` | user feedback | — |
+| 13 | `docs/tasks/05b-fixes-13-switch-contrast.md` | review 09, user decision | 09 |
 
 01 and 02 can run in parallel (no shared file); after 01, the settings tasks 04, 05 and 07
 touch different files. The lead serialises `docs/progress.md` and `docs/architecture.md`.

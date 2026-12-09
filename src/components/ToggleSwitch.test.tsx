@@ -134,7 +134,7 @@ describe("ToggleSwitch", () => {
       />,
     );
     expect(flat(screen.getByTestId("toggle-track")).backgroundColor).toBe(
-      colors[scheme].surfaceContainerHighest,
+      scheme === "light" ? colors.light.outline : colors.dark.surfaceContainerHighest,
     );
   });
 

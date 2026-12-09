@@ -97,7 +97,7 @@ export function ToggleSwitch({
       width: THUMB,
       height: THUMB,
       borderRadius: radii.full,
-      backgroundColor: colors.onPrimaryContainer,
+      backgroundColor: value ? colors.onPrimary : colors.onPrimaryContainer,
       shadowColor: colors.onBackground,
       shadowOpacity: SHADOW.opacity,
       shadowRadius: SHADOW.radius,

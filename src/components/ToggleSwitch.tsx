@@ -46,7 +46,8 @@ export function ToggleSwitch({
   accessibilityLabel,
   testID,
 }: Props) {
-  const { colors, sizes, radii, motion } = useTheme();
+  const { colors, sizes, radii, motion, scheme } = useTheme();
+  const offTrack = scheme === "light" ? colors.outline : colors.surfaceContainerHighest;
   const [position] = useState(() => new Animated.Value(value ? 1 : 0));
   const [reduceMotion, setReduceMotion] = useState(false);
 
@@ -88,7 +89,7 @@ export function ToggleSwitch({
       width: TRACK_WIDTH,
       height: TRACK_HEIGHT,
       borderRadius: radii.full,
-      backgroundColor: value ? colors.primary : colors.surfaceContainerHighest,
+      backgroundColor: value ? colors.primary : offTrack,
       justifyContent: "center",
     },
     thumb: {

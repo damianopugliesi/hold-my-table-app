@@ -455,7 +455,7 @@ describe("NewReservationForm slots (AC 5)", () => {
     await setDate(SATURDAY);
     const slots = within(screen.getByTestId("new-reservation-slots"));
     expect(slots.getByText(t("reservations:new.time.none"))).toBeOnTheScreen();
-    expect(screen.getByText(t("reservations:new.time.noneMessage"))).toBeOnTheScreen();
+    expect(screen.getByTestId("new-reservation-blocked-reason")).toBeOnTheScreen();
     expect(slotRadios()).toHaveLength(0);
     await fillGuest();
     expect(isDisabled(submit())).toBe(true);

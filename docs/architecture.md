@@ -145,8 +145,13 @@ translates its title and renders `PlaceholderScreen`.
   one `role=alert` `floor-form-error`, synchronous in-flight guard, save disabled while pending). Editing a table
   never sends `areaId` or `kind` (not in the contract's PATCH). Errors: `400` on the field, `409
   CONCURRENT_MODIFICATION` (refetch first, then the message, input kept, next save has the new `version`),
-  `TABLE_HAS_FUTURE_RESERVATIONS` on PATCH offers "Applica comunque" (`force=true`, once), a delete refused with
-  `AREA_IN_USE` / `TABLE_HAS_FUTURE_RESERVATIONS` closes the sheet and shows the reason in a screen-level alert,
+  `TABLE_HAS_FUTURE_RESERVATIONS` on PATCH offers "Applica comunque" (`force=true`, once), a table delete refused
+  with `TABLE_HAS_FUTURE_RESERVATIONS` (`classifyFailure` keeps `reservationCodes`, validated from `extras`) or `409 CONFLICT`
+  (past reservations, `pastReservations`, BD-14) stays in `TableDeleteConfirm`: one alert says why and the primary button
+  becomes "Disattiva tavolo" (one `PATCH ?force=true {active:false, version}`; success closes, announces
+  `status.deactivated`; `CONCURRENT_MODIFICATION` refetches and shows the usual message, offline shows the banner);
+  `AREA_IN_USE` stays in `AreaDeleteConfirm` as an alert (tables with reservations keep the area: deactivate them or turn off
+  online booking), which also states how many tables and shifts (those with that `areaId`, `useShifts`) go with the area,
   `404` closes the sheet and refetches, `403` shows the notice and invalidates `['me']`, a network error shows an
   `OfflineBanner` inside the sheet (the sheet's `accessibilityViewIsModal` hides the screen behind it). Saved and
   deleted are announced in the always-mounted polite region `floor-status`. No combinations ("Unisci tavoli").

@@ -162,9 +162,10 @@ translates its title and renders `PlaceholderScreen`.
   (save always shown, disabled while pending or offline, Enter on the postal code submits); `400` goes to the field
   (unknown field: generic alert), `409` refetches and keeps the typed values, `403` shows `ReadOnlyNotice` and
   invalidates `['me']`, 5xx shows the generic alert with the trace id, a network error shows `OfflineBanner`. Regole
-  follows the design: the "Conferma" segmented control only marks the choice dirty; "Modifiche non salvate" with
-  Salva modifiche / Annulla appear while it differs from the server, `409` shows the server value again. Other
-  roles read the values as text. Both screens have an always-mounted polite live region (`restaurant-status`,
+  is one `Switch` "Conferma automatica" (`rules-auto-confirm`, on = `AUTO`) saved at once, with a helper that
+  follows the state; it shows the new value and is disabled while saving or offline (a ref also guards a second
+  toggle), `rules-status` announces "Conferma automatica attivata / disattivata", and on failure it shows the
+  server value again (`409` also refetches). No save bar. Other roles read the mode as text. Both screens have an always-mounted polite live region (`restaurant-status`,
   `rules-status`) and a single `role="alert"` form error.
 - **Orari (chapter 03, `src/features/settings/`):** `/settings/hours` renders `HoursScreen`: Monday to Sunday
   (`hours-day-<n>`), each day with its shifts in start order (`hours-shift-<id>`: name, area name, `start–lastSeating`,

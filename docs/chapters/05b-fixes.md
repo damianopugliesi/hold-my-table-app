@@ -1,10 +1,9 @@
 # Chapter 05b: Fixes before release
 
-- Due date: before chapter 06 (to set when the scope is complete)
+- Due date: 2026-12-11 (before chapter 06, due 2026-12-12)
 - Branch: `chapter/05b-fixes`
 - Phase: 1 (fixes on existing screens)
-- Status: scope complete (items 1–5, user 2026-12-09); not planned yet, no tasks in
-  `docs/tasks/`
+- Status: planned 2026-12-09 (7 tasks), waiting for the user's approval
 
 ## Scope
 
@@ -60,16 +59,83 @@ in the API), kept across reloads: on the web in `localStorage`, on native in a l
 Where it lives (Account or its own row in the index) to agree in planning; spec line 46 to
 update.
 
-### Proposals discussed, not decided yet (ask the user in /plan-chapter)
+### User decisions (2026-12-09, planning)
 
-- Guest phone and e-mail labelled as optional; for a walk-in, contacts behind an "Aggiungi
-  contatti" control. Already optional in the schema and the contract (backlog E8-7: e-mail
-  optional, name or phone required); only the labels make them look required.
-- Walk-in with no name: the backend needs `fullName` or `phone` (E8-7), so the app would send a
-  placeholder name (e.g. "Walk-in"). The user found it interesting; to confirm before planning,
-  since it works around a backend rule.
-- Booking outside the shifts from the phone: a free time entry sent with `force` when no slot
-  exists (the contract lets `force` skip slot, party size and booking window rules).
+- Walk-in with no name: the app sends the placeholder name "Walk-in" (only for walk-ins with
+  neither name nor phone; bookings keep "name or phone", E8-7).
+- Guest phone and e-mail labelled "(facoltativo)"; in a walk-in, contacts behind "Aggiungi
+  contatti".
+- No free time entry with `force` when a date has no slot: the form only explains why.
+- Regole: the switch saves at once (no save bar), rolls back on failure.
+- Account: language choice stays phase 2 (`PUT /me` resends the current locale).
+- Theme: its own row "Aspetto" in Impostazioni; Sistema / Chiaro / Scuro.
+- Theme storage on native: the user chose `expo-secure-store`, but it is not installed (only
+  named in ADR 001 point 9). Planned: web `localStorage`, native in memory; open point below.
+- Sala (`/layout`) gets no back control: it is a main tab (lead, reported to the user).
+
+### Open points (to the user with the plan)
+
+- Native theme persistence: add `expo-secure-store` now (devops task, new dependency) or with
+  the first native build. v1 ships as a web app.
+- `POST /me/password` answers `429` after 5 wrong attempts (backlog E1-7), but our contract
+  copy lists only `400`, `401`, `500`. Planned: the app handles `429` with the standard pattern
+  and the lead logs the difference as BD-13.
+
+## Tasks
+
+| # | Task | Item | Depends on |
+|---|------|------|------------|
+| 01 | `docs/tasks/05b-fixes-01-settings-back.md` | 2 | none |
+| 02 | `docs/tasks/05b-fixes-02-why-not-bookable.md` | 1 | none |
+| 03 | `docs/tasks/05b-fixes-03-walk-in-guest.md` | decisions | 02 |
+| 04 | `docs/tasks/05b-fixes-04-rules-switch.md` | 4 | 01 |
+| 05 | `docs/tasks/05b-fixes-05-account-profile.md` | 3 | 01 |
+| 06 | `docs/tasks/05b-fixes-06-change-password.md` | 3 | 05 |
+| 07 | `docs/tasks/05b-fixes-07-appearance-theme.md` | 5 | 01 |
+
+01 and 02 can run in parallel (no shared file); after 01, the settings tasks 04, 05 and 07
+touch different files. The lead serialises `docs/progress.md` and `docs/architecture.md`.
+
+## Shared conventions
+
+### Back control
+
+- `src/components/BackButton.tsx` (05b-01): props `fallbackHref` (required) and optional
+  `label`; name from `common.back` ("Indietro" / "Back"); `router.back()` when
+  `router.canGoBack()`, otherwise `router.replace(fallbackHref)`. Placed above the screen
+  title, outside the `ScrollView` content state switch (visible in loading, error, offline).
+- testID: `settings-back` on every settings sub-screen.
+
+### i18n
+
+- New keys: `common.back`; `reservations.new.blocked.{noShifts,allPast,areaNotServed,offline}`
+  (interpolations `weekday`, `area`), `reservations.new.guest.{optional,nameOrPhoneHint,addContacts,walkInName}`;
+  `settings.rules.autoConfirm.{label,helpOn,helpOff,savedOn,savedOff}`;
+  `settings.account.{profile,session,password}.*`; `settings.appearance.{title,theme,options.system,options.light,options.dark}`;
+  `settings.index.rows.appearance`. IT and EN complete (spec).
+- Placeholder guest name: `reservations.new.guest.walkInName`, "Walk-in" in both languages.
+
+### testIDs
+
+- `new-reservation-blocked-reason`, `new-reservation-add-contacts`; `rules-auto-confirm`;
+  `account-screen`, `account-name`, `account-logout-all`, `account-password`;
+  `appearance-screen`, `appearance-theme`.
+
+### Errors
+
+- Settings screens: failures as `ApiProblemError` (ADR 009); 409 `CONCURRENT_MODIFICATION`
+  refetch + message; 403 read-only notice; network → `OfflineBanner`; 400 `VALIDATION_ERROR`
+  mapped by `errors[].field` with the server message as is.
+- `/auth/logout-all` and `/me/password` `429`: the rate-limit pattern of the auth screens
+  (`src/features/auth/rateLimit.ts`, `useCooldown`).
+
+### Tests
+
+- Shared helpers from `src/test/` (`renderWithSession`, `authHandlers`, `sessionHandlers`,
+  `viewport`, `a11y`); no new shared helper in parallel tasks. MSW handlers for `PUT /me`,
+  `POST /me/password`, `POST /auth/logout-all` live in the Account test files unless 05b-05
+  adds them to `src/test/authHandlers.ts` (then 05b-06 reuses them).
+- `localStorage` in the theme tests is reset in `afterEach`.
 
 ## Out of scope
 

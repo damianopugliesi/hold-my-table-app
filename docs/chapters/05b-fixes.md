@@ -3,13 +3,13 @@
 - Due date: before chapter 06 (to set when the scope is complete)
 - Branch: `chapter/05b-fixes`
 - Phase: 1 (fixes on existing screens)
-- Status: collecting items from the user (added 2026-12-09); not planned yet, no tasks in
+- Status: scope complete (items 1–5, user 2026-12-09); not planned yet, no tasks in
   `docs/tasks/`
 
 ## Scope
 
 Fixes and small UX changes the user found while using the app, done before the production
-release of chapter 06. More items will be added by the user before `/plan-chapter`.
+release of chapter 06.
 
 ### 1. New reservation: say why it cannot be saved (user request, 2026-12-09)
 
@@ -49,6 +49,16 @@ Regole shows the confirmation mode as a segmented control "Automatica / Manuale"
 wants a single switch (iOS style; `Switch` is already used in `ShiftForm`), e.g. "Conferma
 automatica" on = `AUTO`, off = `MANUAL`. To agree in planning: whether the switch saves at
 once (with undo or rollback on failure) or keeps the save bar, and the helper text under it.
+
+### 5. Theme choice in the settings (user request, 2026-12-09)
+
+`src/theme/ThemeProvider.tsx` follows only the system scheme (`Appearance`, spec: "Respects
+`prefers-color-scheme`"). Wanted: a theme choice in Impostazioni, "Sistema / Chiaro / Scuro"
+(default Sistema); a user choice overrides the system. The choice is a device preference (not
+in the API), kept across reloads: on the web in `localStorage`, on native in a local store
+(no AsyncStorage dependency today: devops task or `expo-secure-store`, decide in planning).
+Where it lives (Account or its own row in the index) to agree in planning; spec line 46 to
+update.
 
 ### Proposals discussed, not decided yet (ask the user in /plan-chapter)
 

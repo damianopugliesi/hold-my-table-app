@@ -3,6 +3,7 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { BackButton } from "@/components/BackButton";
 import { ErrorState } from "@/components/ErrorState";
 import { LoadingState } from "@/components/LoadingState";
 import { OfflineBanner } from "@/components/OfflineBanner";
@@ -278,6 +279,7 @@ export function RestaurantScreen() {
   return (
     <View testID="restaurant-screen" style={styles.root}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <BackButton fallbackHref="/settings" />
         <Text accessibilityRole="header" style={styles.title}>
           {t("restaurant.title")}
         </Text>

@@ -1,8 +1,9 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { onlineManager, useQueryClient } from "@tanstack/react-query";
+import { useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { BackButton } from "@/components/BackButton";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { Icon } from "@/components/Icon";
@@ -20,6 +21,9 @@ import { ShiftForm } from "./ShiftForm";
 import { SHIFTS_KEY, useShifts, type Shift } from "./shiftsApi";
 
 type Dialog = { id?: string };
+
+const subscribeOnline = (listener: () => void) => onlineManager.subscribe(listener);
+const readOnline = () => onlineManager.isOnline();
 
 const DAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 
@@ -48,8 +52,10 @@ export function HoursScreen() {
   const areaName = (id: string | null | undefined) =>
     id == null ? undefined : areaList.find((area) => area.id === id)?.name;
 
+  const online = useSyncExternalStore(subscribeOnline, readOnline, readOnline);
   const hasData = shifts.data !== undefined;
   const offline =
+    !online ||
     (shifts.fetchStatus === "paused" && !hasData) ||
     (shifts.isError && isNetworkError(shifts.error));
   const refetch = () => void shifts.refetch();
@@ -229,6 +235,7 @@ export function HoursScreen() {
   return (
     <View testID="hours-screen" style={styles.root}>
       <ScrollView contentContainerStyle={styles.content}>
+        <BackButton fallbackHref="/settings" />
         <View style={styles.header}>
           <Text accessibilityRole="header" style={styles.title}>
             {t("hours.title")}

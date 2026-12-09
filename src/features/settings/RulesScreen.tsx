@@ -3,6 +3,7 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { BackButton } from "@/components/BackButton";
 import { ErrorState } from "@/components/ErrorState";
 import { LoadingState } from "@/components/LoadingState";
 import { OfflineBanner } from "@/components/OfflineBanner";
@@ -224,6 +225,7 @@ export function RulesScreen() {
   return (
     <View testID="rules-screen" style={styles.root}>
       <ScrollView contentContainerStyle={styles.content}>
+        <BackButton fallbackHref="/settings" />
         <Text accessibilityRole="header" style={styles.title}>
           {t("rules.title")}
         </Text>

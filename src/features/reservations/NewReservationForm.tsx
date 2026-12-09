@@ -505,7 +505,11 @@ export function NewReservationForm({
 
   const submit = () => {
     if (inFlight.current || blocked) return;
-    void handleSubmit(onValid, () => void extraChecks(values))();
+    void handleSubmit(onValid, (invalid) => {
+      // A hidden contact field with an error must become visible.
+      if (invalid.phone !== undefined || invalid.email !== undefined) setContactsOpen(true);
+      void extraChecks(values);
+    })();
   };
 
   // Offline wins over a date without slots; walk-in never shows a slot reason.

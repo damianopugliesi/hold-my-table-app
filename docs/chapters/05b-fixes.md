@@ -25,6 +25,31 @@ Wanted: when the reservation cannot be saved, the form says why, clearly and nea
 (for example a message next to or above the disabled button with the reason: no shifts that
 day, all times past, area not served). Design and copy to be agreed in planning.
 
+### 2. Back button on every settings screen (user request, 2026-12-09)
+
+Locale, Regole, Orari e chiusure, Sala (when reached from Impostazioni) and Account have no
+way back to the Impostazioni index other than the tab bar or sidebar (`app/(app)/settings/`
+has no stack layout or header). Design review B7 already chose "index list + native stack
+push for every section (back arrow / Android back)"; it was never built. Wanted: a back
+control on every settings sub-screen, at every width.
+
+### 3. Account screen is still empty (user request, 2026-12-09)
+
+`app/(app)/settings/account.tsx` is still the chapter 01 `PlaceholderScreen` plus the logout
+button. Spec screen 13e: name, language, change password, logout, logout from all devices
+(`GET/PUT /me`, `POST /me/password`, `/auth/logout`, `/auth/logout-all`). Language choice is
+phase 2 in the spec (line "choosing the language in Account is phase 2"); ask the user whether
+it comes in now. No design yet (design review M10: build it with the existing form + sticky
+CTA patterns).
+
+### 4. Booking rules: an iOS-style switch (user request, 2026-12-09)
+
+Regole shows the confirmation mode as a segmented control "Automatica / Manuale" with a
+"Salva modifiche / Annulla" bar that appears after a change. The user finds it confusing and
+wants a single switch (iOS style; `Switch` is already used in `ShiftForm`), e.g. "Conferma
+automatica" on = `AUTO`, off = `MANUAL`. To agree in planning: whether the switch saves at
+once (with undo or rollback on failure) or keeps the save bar, and the helper text under it.
+
 ### Proposals discussed, not decided yet (ask the user in /plan-chapter)
 
 - Guest phone and e-mail labelled as optional; for a walk-in, contacts behind an "Aggiungi

@@ -276,10 +276,12 @@ for today the slots before `now` are dropped. `todayInZone` gives the restaurant
 `areaNotServed` (shifts that weekday but none for the area kind) or `allPast` (today, every slot
 before `now`); `null` exactly when `slotsForDay` is not empty.
 `newReservationSchema.ts`: the flat zod form schema (messages are `new.validation.*` keys;
-`time` holds the chosen slot's `startAt`), `toCreateRequest(values, { force })` building the
+`time` holds the chosen slot's `startAt`; "name or phone" is required only in booking mode),
+`toCreateRequest(values, { force, walkInName })` building the
 `ManagerCreateReservationRequest` (E.164 phone, `null` for empty text, no `startAt` and
 `walkIn: true` for a walk-in, `tableIds` only with a chosen table) and `tableFits` (capacity,
-never forced).
+never forced). A walk-in with no name and no phone is sent with `guest.fullName` =
+`walkInName` (`new.guest.walkInName`, "Walk-in"), because E8-7 needs one of the two.
 
 `api.ts` `useCreateReservation()`: `POST /reservations` with the body as built by
 `toCreateRequest`, not optimistic, throws `ApiProblemError` on a non-2xx. On success it
@@ -310,7 +312,11 @@ Form and screen (task 05-04): `NewReservationForm` (`shifts`, `areas`, `tables`,
 a party stepper, `DateField` (`min` = today, web) with `SlotPicker` (slots recomputed from the
 date and the area kind; a chosen time no longer offered is cleared; the empty day shows
 `new.time.none` and only the walk-in can be submitted), `PhoneField`
-and text inputs. The phone is composed as `+` + the digits of the country code + the digits of the
+and text inputs. Phone and e-mail labels carry "(facoltativo)" (`new.guest.optional`; `PhoneField`
+takes an optional visible `label`, the input keeps its plain accessible name); booking shows the
+helper `new.guest.nameOrPhoneHint`; walk-in labels the name optional and hides phone, e-mail and
+guest language behind `new-reservation-add-contacts` (`new.guest.addContacts`), which stays open
+once pressed, values being kept in form state across mode switches. The phone is composed as `+` + the digits of the country code + the digits of the
 number (spaces and dashes dropped), so a code typed with or without `+` gives the same E.164.
 Checks the schema cannot express run in the submit handler: a date before today (error on the
 date) and, for area COUNTER, the BD-11 workaround (no table chosen sends the first active shared

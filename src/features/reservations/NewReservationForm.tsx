@@ -174,6 +174,8 @@ export function NewReservationForm({
     countryCode: DEFAULT_COUNTRY_CODE,
     number: "",
   });
+  // Walk-in hides the contact fields until asked; once open they stay open.
+  const [contactsOpen, setContactsOpen] = useState(false);
   const [shown, setFailure] = useState<{ failure: Failure; time: string } | null>(null);
   // A failure belongs to the time it was sent with: when the clock removes that slot, it goes too
   // (no "Forza le regole" for a body with a past time).
@@ -186,6 +188,8 @@ export function NewReservationForm({
 
   const walkIn = values.mode === "walkIn";
   const areaKind: Kind | null = values.preferredArea === "" ? null : values.preferredArea;
+  const optionalLabel = (base: string) => `${base} (${t("new.guest.optional")})`;
+  const showContacts = !walkIn || contactsOpen;
   const kinds = KINDS.filter((kind) => areas.some((area) => area.kind === kind));
 
   const slots = useMemo(
@@ -451,7 +455,7 @@ export function NewReservationForm({
     const counter = parsed.preferredArea === "COUNTER" ? counterTableOf(tables, areas) : undefined;
     const body = toCreateRequest(
       { ...parsed, tableId: parsed.tableId === "" ? (counter?.id ?? "") : parsed.tableId },
-      { force: false },
+      { force: false, walkInName: t("new.guest.walkInName") },
     );
     lastBody.current = body;
     await send(body);
@@ -681,36 +685,57 @@ export function NewReservationForm({
         </View>
 
         <View testID="new-reservation-guest" style={styles.group}>
-          {textInput("fullName", t("new.guest.name"), {
-            placeholder: t("new.guest.namePlaceholder"),
-            autoCapitalize: "words",
-            autoComplete: "name",
-          })}
-          <PhoneField
-            value={phoneParts}
-            disabled={pending}
-            error={errorOf("phone")}
-            onChange={(next) => {
-              setPhoneParts(next);
-              set("phone", composePhone(next));
-            }}
-          />
-          {textInput("email", t("new.guest.email"), {
-            placeholder: t("new.guest.emailPlaceholder"),
-            keyboardType: "email-address",
-            autoCapitalize: "none",
-            autoComplete: "email",
-          })}
-          <SegmentedControl
-            label={t("new.guest.language")}
-            value={values.locale}
-            disabled={pending}
-            onChange={(locale) => set("locale", locale)}
-            options={[
-              { value: "it", label: t("new.language.it") },
-              { value: "en", label: t("new.language.en") },
-            ]}
-          />
+          {textInput(
+            "fullName",
+            walkIn ? optionalLabel(t("new.guest.name")) : t("new.guest.name"),
+            {
+              placeholder: t("new.guest.namePlaceholder"),
+              autoCapitalize: "words",
+              autoComplete: "name",
+            },
+          )}
+          {walkIn ? null : <Text style={styles.helper}>{t("new.guest.nameOrPhoneHint")}</Text>}
+          {showContacts ? (
+            <>
+              <PhoneField
+                label={optionalLabel(t("new.guest.phone"))}
+                value={phoneParts}
+                disabled={pending}
+                error={errorOf("phone")}
+                onChange={(next) => {
+                  setPhoneParts(next);
+                  set("phone", composePhone(next));
+                }}
+              />
+              {textInput("email", optionalLabel(t("new.guest.email")), {
+                placeholder: t("new.guest.emailPlaceholder"),
+                keyboardType: "email-address",
+                autoCapitalize: "none",
+                autoComplete: "email",
+              })}
+              <SegmentedControl
+                label={t("new.guest.language")}
+                value={values.locale}
+                disabled={pending}
+                onChange={(locale) => set("locale", locale)}
+                options={[
+                  { value: "it", label: t("new.language.it") },
+                  { value: "en", label: t("new.language.en") },
+                ]}
+              />
+            </>
+          ) : (
+            <Pressable
+              testID="new-reservation-add-contacts"
+              accessibilityRole="button"
+              accessibilityLabel={t("new.guest.addContacts")}
+              disabled={pending}
+              onPress={() => setContactsOpen(true)}
+              style={styles.secondary}
+            >
+              <Text style={styles.secondaryText}>{t("new.guest.addContacts")}</Text>
+            </Pressable>
+          )}
         </View>
 
         {textInput("guestNotes", t("new.notes.guest"), {

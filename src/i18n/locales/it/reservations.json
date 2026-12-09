@@ -23,7 +23,11 @@
       "namePlaceholder": "Mario Rossi",
       "email": "E-mail",
       "emailPlaceholder": "nome@esempio.it",
-      "language": "Lingua ospite"
+      "language": "Lingua ospite",
+      "optional": "facoltativo",
+      "nameOrPhoneHint": "Serve almeno il nome o il telefono.",
+      "addContacts": "Aggiungi contatti",
+      "walkInName": "Walk-in"
     },
     "validation": {
       "dateRequired": "Scegli una data.",

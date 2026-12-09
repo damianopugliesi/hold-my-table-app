@@ -3,7 +3,7 @@
 - Due date: 2026-12-11 (before chapter 06, due 2026-12-12)
 - Branch: `chapter/05b-fixes`
 - Phase: 1 (fixes on existing screens)
-- Status: plan approved by the user 2026-12-09 (7 tasks); in progress
+- Status: done 2026-12-09 (8 tasks: 7 planned + 08 review fix-ups); backend QA pass 33/33, logs (area 13) pending the user; branch not pushed
 
 ## Scope
 

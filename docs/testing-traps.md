@@ -30,6 +30,12 @@ test as wrong. Add a trap here when a chapter retrospective finds one, not to th
   A `QueryClient` built in a test sets `mutations: { retry: false, gcTime: Infinity }`, or
   uses the helpers in `src/test/`. `npm test` fails when a worker does not exit (chapter 03,
   task 11).
+- `renderRouter` turns fake timers on, `renderWithSession` does not: a test that calls
+  `jest.advanceTimersByTime` under `renderWithSession` sets
+  `jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] })` in its
+  `beforeEach` and `jest.useRealTimers()` in `afterEach` (task 05b-06).
+- No dynamic `await import(...)` in tests: Jest here runs without `--experimental-vm-modules`
+  and throws; import statically (task 05b-07).
 
 ## Network (MSW)
 
@@ -49,4 +55,7 @@ test as wrong. Add a trap here when a chapter retrospective finds one, not to th
 - A testID must not be a prefix of another testID (`today-row-<id>` vs `today-row-<id>-action-slot`): selectors by prefix (`^=`, `/^.../`) must exclude the longer ids, or they count elements twice (task 04-10c).
 - Playwright `test.use({ option: [a, b] })` on an array option whose second item is an object is read as a `[value, options]` fixture tuple: wrap it, `option: [value, { scope: "test" }]` (task 05-04, `shifts` in `e2e/newReservation.spec.ts`).
 - A screen kept mounted behind a transparent modal route (e.g. Oggi behind the new-reservation form) is not proof that the modal route closed: before reloading or navigating, also wait for the URL and for the modal's own testID to be hidden.
+- Role names match by substring unless `exact: true`: a short name such as "Esci" also matches
+  a later "Esci da tutti i dispositivi". Use `exact: true` for names that are a prefix of
+  another on the same screen (task 05b-05).
 - Never `test.skip` / `test.fixme` in e2e: `scripts/e2e.sh` counts skipped tests as failures; do not register a test for a project or width where it does not apply.

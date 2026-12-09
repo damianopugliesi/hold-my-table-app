@@ -2,7 +2,7 @@
 
 - Chapter: 05b-fixes (user feedback 2026-12-09 after close)
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done (reviewer APPROVED, round 1)
 - Design: no switch in `stitch_design/`; iOS switch proportions; `docs/design/tokens.md`
   (radius `full` "switches", colours, motion)
 - Patterns to reuse: `SegmentedControl` (web `aria-*` next to `accessibilityState`, ADR 008)
@@ -41,3 +41,7 @@ every platform.
 ## Backend check
 
 None beyond 05b-04 (same `PUT /restaurant/booking-settings`).
+
+## Result (lead)
+
+Tests `13c701a`, implementation `bf547ef`, docs `164f21f`, architecture sentence `fc4d202` (lead). Backend check: one PUT 200 per toggle, kept after reload. Review note left open: in dark the white thumb on the primary track is about 1.7:1 (WCAG 1.4.11 asks 3:1); asked to the user. Lead on the branch: lint 0 errors, typecheck, Jest 2522, `E2E: 885 passed / 885 total` (all exit 0).

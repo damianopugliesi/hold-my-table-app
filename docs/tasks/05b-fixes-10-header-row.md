@@ -2,7 +2,7 @@
 
 - Chapter: 05b-fixes (user feedback 2026-12-09 after close)
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done (reviewer APPROVED, round 1)
 - Design: settings screens in `stitch_design/impostazioni_*` (title `headline-sm`); user decision
   2026-12-09: arrow only, on the left of the title, same row, no "Indietro" text
 - Patterns to reuse: `BackButton` (05b-01)
@@ -31,3 +31,7 @@ on the left of the title, on the same row.
 `src/components/BackButton.tsx`, `src/components/SubScreenHeader.tsx` (new),
 `src/features/settings/AppearanceScreen.tsx`, `src/features/settings/AccountScreen.tsx`.
 Locale, Regole and Orari follow in 05b-11.
+
+## Result (lead)
+
+Tests `46ed3e7`, implementation `1b0e06f`, docs `131ac96`, lint fix `1ce1aae` (unused imports in AppearanceScreen). Lead on the branch: lint 0 errors, typecheck, Jest 2522, `E2E: 885 passed / 885 total` (all exit 0).

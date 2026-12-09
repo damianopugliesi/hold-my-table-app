@@ -2,7 +2,7 @@
 
 - Chapter: 05b-fixes (user feedback 2026-12-09 after close)
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done (reviewer APPROVED, round 1)
 - Design and patterns: as 05b-10 (`SubScreenHeader`)
 
 ## Acceptance criteria
@@ -22,3 +22,7 @@
 ## Dependencies
 
 05b-09 (touches `RulesScreen.tsx`), 05b-10 (`SubScreenHeader`).
+
+## Result (lead)
+
+Tests `4bca6e0`, race fix `adf0642` (findByRole, lead request), implementation `9bc5700`, docs `fc4d202` (lead, parallel task). Lead on the branch: lint 0 errors, typecheck, Jest 2522, `E2E: 885 passed / 885 total` (all exit 0).

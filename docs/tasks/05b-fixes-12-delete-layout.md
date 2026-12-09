@@ -2,7 +2,7 @@
 
 - Chapter: 05b-fixes (user feedback 2026-12-09 after close: "non riuscivo mai a cancellare")
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done (reviewer APPROVED, round 1)
 - Design: the floor sheets of chapter 03 (`FormSheet`, alert, primary / secondary buttons)
 - Patterns to reuse: `TableForm` forced save (`force`, "Applica comunque"); `classifyFailure`
 
@@ -57,3 +57,7 @@ suggests deactivating them or turning off online booking. BD-14 goes to the back
 ## Out of scope
 
 A "Disattiva" entry in the table menu; hiding inactive tables; BD-07 flag.
+
+## Result (lead)
+
+Tests `c775c94` and `4e2626c` (hidden question and button after a refusal, review note), implementation `6c65537`, docs `929c469`, lead-requested fixes `7cb3a51` (table question hidden after refusal) and `85ca405` (area sheet: only alert and Annulla after AREA_IN_USE). Backend check through the app on a throwaway tenant: all five findings plus deactivation. BD-14 recorded. Lead on the branch: lint 0 errors, typecheck, Jest 2522, `E2E: 885 passed / 885 total` (all exit 0).

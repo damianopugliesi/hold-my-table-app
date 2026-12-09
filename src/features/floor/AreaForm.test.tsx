@@ -375,19 +375,6 @@ describe("delete area", () => {
     );
   });
 
-  it("explains 409 AREA_IN_USE and keeps the area", async () => {
-    const { api } = await renderFloor();
-    intercept("delete", `${SETUP_URLS.areas}/:id`, () => problem(409, "AREA_IN_USE"));
-    await openMenu(areaFixture.id, "delete");
-    await fireEvent.press(
-      within(sheet()).getByRole("button", { name: t("floor:area.delete.confirm") }),
-    );
-    const alert = await screen.findByTestId("floor-form-error");
-    expect(alert).toHaveTextContent(t("floor:errors.AREA_IN_USE"), { exact: false });
-    expect(screen.getByTestId(`floor-area-${areaFixture.id}`)).toBeOnTheScreen();
-    expect(api.state.areas.map((a) => a.id)).toContain(areaFixture.id);
-  });
-
   it("sends one request when the confirmation is pressed twice", async () => {
     const { api } = await renderFloor();
     let release: () => void = () => {};

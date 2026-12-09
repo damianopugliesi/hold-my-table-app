@@ -26,8 +26,7 @@
  *  - `409 TABLE_HAS_FUTURE_RESERVATIONS` on PATCH: alert `floor-form-error` with
  *    `floor:errors.TABLE_HAS_FUTURE_RESERVATIONS` and a button `floor:table.form.forceApply`;
  *    pressing it repeats the PATCH once with query `force=true` and the same body; the sheet
- *    closes on success. On DELETE the same code is explained (alert `floor-form-error`) with no
- *    forced retry, and the table is kept.
+ *    closes on success. On DELETE the refusal is covered by deleteRefused.test.tsx (task 05b-12).
  *  - `409 CONCURRENT_MODIFICATION`: `common:errors.CONCURRENT_MODIFICATION`, tables refetched,
  *    input kept, next save uses the new `version`.
  *  - Delete: menu -> `floor:menu.delete` -> confirmation sheet with `floor:table.delete.confirm`
@@ -578,24 +577,6 @@ describe("delete table", () => {
     await closed();
     expect(api.requestsTo("DELETE", `/tables/${tableFixture.id}`)).toHaveLength(1);
     await waitFor(() => expect(screen.queryByTestId(`floor-table-${tableFixture.id}`)).toBeNull());
-  });
-
-  it("explains 409 TABLE_HAS_FUTURE_RESERVATIONS, offers no force and keeps the table", async () => {
-    const { api } = await renderFloor();
-    intercept("delete", `${SETUP_URLS.tables}/:id`, () =>
-      problem(409, "TABLE_HAS_FUTURE_RESERVATIONS"),
-    );
-    await openMenu(tableFixture.id, "delete");
-    await fireEvent.press(
-      within(sheet()).getByRole("button", { name: t("floor:table.delete.confirm") }),
-    );
-    const alert = await screen.findByTestId("floor-form-error");
-    expect(alert).toHaveTextContent(t("floor:errors.TABLE_HAS_FUTURE_RESERVATIONS"), {
-      exact: false,
-    });
-    expect(screen.queryByRole("button", { name: t("floor:table.form.forceApply") })).toBeNull();
-    expect(screen.getByTestId(`floor-table-${tableFixture.id}`)).toBeOnTheScreen();
-    expect(api.state.tables.map((x) => x.id)).toContain(tableFixture.id);
   });
 
   it("sends one request when the confirmation is pressed twice", async () => {

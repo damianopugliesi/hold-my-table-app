@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 
 import { SegmentedControl } from "@/components/SegmentedControl";
 import { SubScreenHeader } from "@/components/SubScreenHeader";
@@ -13,7 +13,7 @@ const VALUES: readonly ThemePreference[] = ["system", "light", "dark"];
 /** Aspetto (task 05b-07): the device theme choice, applied at once, no save step, no API call. */
 export function AppearanceScreen() {
   const { t } = useTranslation("settings", { i18n });
-  const { colors, typography, spacing, sizes } = useTheme();
+  const { colors, spacing, sizes } = useTheme();
   const preference = useSyncExternalStore(
     themePreference.subscribe,
     themePreference.get,

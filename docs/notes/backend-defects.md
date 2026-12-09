@@ -262,6 +262,22 @@ serialises). Never paste whole passwords or tokens (truncate: `eyJhbGci…`).
 
 ## Closed
 
+### BD-13 `POST /me/password` `429` documented in the backlog, not in the contract
+
+- Date, found by: 2026-12-09, lead (chapter 05b planning)
+- Kind: ambiguous spec
+- Severity: low (the app handles a `429` anyway)
+- Area and AC: Profile; E1-7
+- Steps: not run yet (planning only); the chapter 05b QA pass checks 5 wrong current passwords
+  in a row.
+- Expected (with reference): backlog E1-7 technical note "5 errori in 15 minuti per utente →
+  `429`"; our contract copy (`docs/api-contract/openapi.yaml`, `changePassword`) lists only
+  `204`, `400`, `401`, `500`.
+- Actual: to check in the 05b QA pass.
+- Impact on the app: task 05b-06 handles `429` with the auth rate-limit pattern; no change to
+  the contract copy here.
+- Status: open
+
 ### BD-01 Broken YAML in `ApiKeyView.prefix` description
 
 - Date, found by: 2026-12-02, lead (ADR 002); still present 2026-12-03

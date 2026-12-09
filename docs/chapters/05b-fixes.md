@@ -3,7 +3,7 @@
 - Due date: 2026-12-11 (before chapter 06, due 2026-12-12)
 - Branch: `chapter/05b-fixes`
 - Phase: 1 (fixes on existing screens)
-- Status: planned 2026-12-09 (7 tasks), waiting for the user's approval
+- Status: plan approved by the user 2026-12-09 (7 tasks); in progress
 
 ## Scope
 
@@ -73,13 +73,13 @@ update.
   named in ADR 001 point 9). Planned: web `localStorage`, native in memory; open point below.
 - Sala (`/layout`) gets no back control: it is a main tab (lead, reported to the user).
 
-### Open points (to the user with the plan)
+### Points settled with the plan
 
-- Native theme persistence: add `expo-secure-store` now (devops task, new dependency) or with
-  the first native build. v1 ships as a web app.
+- Native theme persistence: deferred to the first native build (user approval 2026-12-09); the
+  web keeps the choice in `localStorage`, no new dependency.
 - `POST /me/password` answers `429` after 5 wrong attempts (backlog E1-7), but our contract
   copy lists only `400`, `401`, `500`. Planned: the app handles `429` with the standard pattern
-  and the lead logs the difference as BD-13.
+  and the difference is logged as BD-13.
 
 ## Tasks
 

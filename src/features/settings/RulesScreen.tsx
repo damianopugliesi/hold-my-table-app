@@ -1,13 +1,14 @@
 import { onlineManager, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { BackButton } from "@/components/BackButton";
 import { ErrorState } from "@/components/ErrorState";
 import { LoadingState } from "@/components/LoadingState";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { ReadOnlyNotice } from "@/components/ReadOnlyNotice";
+import { ToggleSwitch } from "@/components/ToggleSwitch";
 import { useRole } from "@/features/auth/useRole";
 import { ApiProblemError, isNetworkError, traceIdOf } from "@/features/setup/apiProblem";
 import { i18n } from "@/i18n";
@@ -129,13 +130,6 @@ export function RulesScreen() {
     }
   };
 
-  // react-native-web renders the switch role, name, checked and disabled state on its inner input;
-  // the wrapper only enlarges the target to 44 px.
-  const webProps: Record<string, unknown> =
-    Platform.OS === "web"
-      ? { style: { minHeight: sizes.touchTarget, minWidth: sizes.touchTarget } }
-      : {};
-
   let body;
   if (settings.isError && !readFailedOffline) {
     body = (
@@ -161,16 +155,12 @@ export function RulesScreen() {
                 )}
               </Text>
             </View>
-            <Switch
+            <ToggleSwitch
               testID="rules-auto-confirm"
               accessibilityLabel={t("rules.confirmation.switchLabel")}
-              accessibilityState={{ checked: selected === "AUTO", disabled: pending || !online }}
-              {...webProps}
               value={selected === "AUTO"}
               disabled={pending || !online}
               onValueChange={(checked) => void save(checked)}
-              trackColor={{ true: colors.primary, false: colors.surfaceContainerHighest }}
-              thumbColor={colors.surfaceContainerLowest}
             />
           </View>
         ) : (

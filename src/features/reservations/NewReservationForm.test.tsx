@@ -107,8 +107,8 @@ const dateInput = () =>
   within(screen.getByTestId("new-reservation-date")).getByLabelText(
     t("reservations:new.date.label"),
   );
-const nameInput = () => screen.getByLabelText(t("reservations:new.guest.name"));
-const emailInput = () => screen.getByLabelText(t("reservations:new.guest.email"));
+const nameInput = () => screen.getByLabelText(nameStarting(t("reservations:new.guest.name")));
+const emailInput = () => screen.getByLabelText(nameStarting(t("reservations:new.guest.email")));
 const codeInput = () =>
   within(screen.getByTestId("new-reservation-phone")).getByLabelText(
     t("reservations:new.guest.countryCode"),

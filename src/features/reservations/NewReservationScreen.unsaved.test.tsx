@@ -24,6 +24,7 @@ import { router as expoRouter } from "expo-router";
 
 import { i18n } from "@/i18n";
 import { settle } from "@/test/act";
+import { nameStarting } from "@/test/names";
 import { pageStub, renderRoutesWithSession } from "@/test/renderRoutes";
 import {
   createdItem,
@@ -87,7 +88,7 @@ async function openDirect() {
   return view;
 }
 
-const nameInput = () => screen.getByLabelText(t("reservations:new.guest.name"));
+const nameInput = () => screen.getByLabelText(nameStarting(t("reservations:new.guest.name")));
 const guard = () => screen.queryByTestId("new-reservation-unsaved");
 const stay = () =>
   within(screen.getByTestId("new-reservation-unsaved")).getByRole("button", {

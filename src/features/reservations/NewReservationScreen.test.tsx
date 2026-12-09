@@ -31,7 +31,7 @@ import { Platform } from "react-native";
 import { i18n } from "@/i18n";
 import { settle } from "@/test/act";
 import { spyOnFocus } from "@/test/focusSpy";
-import { nameContaining } from "@/test/names";
+import { nameContaining, nameStarting } from "@/test/names";
 import { problem } from "@/test/problem";
 import { pageStub, renderRoutesWithSession } from "@/test/renderRoutes";
 import {
@@ -108,7 +108,7 @@ async function openDirect(options: { roles?: Role } = {}) {
 
 const submit = (mode: "booking" | "walkIn" = "booking") =>
   screen.getByRole("button", { name: t(`reservations:new.submit.${mode}`) });
-const nameInput = () => screen.getByLabelText(t("reservations:new.guest.name"));
+const nameInput = () => screen.getByLabelText(nameStarting(t("reservations:new.guest.name")));
 const numberInput = () =>
   within(screen.getByTestId("new-reservation-phone")).getByLabelText(
     t("reservations:new.guest.phone"),

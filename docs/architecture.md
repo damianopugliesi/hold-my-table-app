@@ -272,6 +272,9 @@ ISO weekday that fit the chosen area kind: ROLLING from `start` to `lastSeating`
 next calendar day. Wall-clock times become instants with `TZDate` in the restaurant zone (so the
 offset follows the day, DST included, whatever the device zone); sorted, merged by instant, and
 for today the slots before `now` are dropped. `todayInZone` gives the restaurant-local date.
+`noSlotReason` (same input) says why a date has no slot: `noShifts` (no active shift that weekday),
+`areaNotServed` (shifts that weekday but none for the area kind) or `allPast` (today, every slot
+before `now`); `null` exactly when `slotsForDay` is not empty.
 `newReservationSchema.ts`: the flat zod form schema (messages are `new.validation.*` keys;
 `time` holds the chosen slot's `startAt`), `toCreateRequest(values, { force })` building the
 `ManagerCreateReservationRequest` (E.164 phone, `null` for empty text, no `startAt` and
@@ -306,7 +309,7 @@ Form and screen (task 05-04): `NewReservationForm` (`shifts`, `areas`, `tables`,
 `zodResolver(newReservationSchema)`; the controls are `SegmentedControl` (mode, area, language),
 a party stepper, `DateField` (`min` = today, web) with `SlotPicker` (slots recomputed from the
 date and the area kind; a chosen time no longer offered is cleared; the empty day shows
-`new.time.none` and `new.time.noneMessage` and only the walk-in can be submitted), `PhoneField`
+`new.time.none` and only the walk-in can be submitted), `PhoneField`
 and text inputs. The phone is composed as `+` + the digits of the country code + the digits of the
 number (spaces and dashes dropped), so a code typed with or without `+` gives the same E.164.
 Checks the schema cannot express run in the submit handler: a date before today (error on the
@@ -315,6 +318,11 @@ table of a COUNTER area by `sortOrder` in `tableIds`; a party above `tableFits` 
 the area and nothing is sent). A synchronous ref guards double submit and stays locked after a
 `201`; submit is disabled while pending, offline, or for a booking on a day without slots. `400`
 field errors go on their fields (server message as is); an unknown field is a generic form alert.
+Why it cannot be saved (task 05b-02): above the submit, in both the mobile and the dialog footer,
+`new-reservation-blocked-reason` shows the `new.blocked.*` text of `noSlotReason` (weekday name or
+area label interpolated); offline shows `new.blocked.offline` and wins over a slot reason; walk-in
+never shows a slot reason. The text is linked to the disabled submit (`accessibilityHint` on
+native, `aria-describedby` on the web, ADR 008). The old helper under the time field is removed.
 On the web each field with an error also has `aria-describedby` and `aria-errormessage` naming the
 id of its error text (`useId()`, ADR 008, absent without an error and on native); `PhoneField` points
 both inputs at its one error, `DateField.web` does the same.

@@ -92,7 +92,6 @@ function composePhone({ countryCode, number }: PhoneValue): string {
   return `+${countryCode.replace(/[\s-]/g, "").replace(/^\+/, "")}${local}`;
 }
 
-/** The first active shared table of a counter area, by `sortOrder` (BD-11 workaround). */
 /** Localized weekday name of a `YYYY-MM-DD` calendar date (zone-independent). */
 function weekdayName(date: string): string {
   const [year, month, day] = date.split("-").map(Number);
@@ -102,6 +101,7 @@ function weekdayName(date: string): string {
   }).format(new Date(Date.UTC(year, month - 1, day)));
 }
 
+/** The first active shared table of a counter area, by `sortOrder` (BD-11 workaround). */
 function counterTableOf(tables: Table[], areas: Area[]): Table | undefined {
   return tables
     .filter(

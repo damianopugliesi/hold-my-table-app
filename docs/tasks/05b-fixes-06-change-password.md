@@ -2,7 +2,7 @@
 
 - Chapter: 05b-fixes (item 3)
 - Owner: test-engineer (tests first), then frontend-dev
-- Status: planned
+- Status: done (reviewer APPROVED, round 1)
 - Design: as 05b-05 (no Account design, form + button pattern of the settings screens)
 - Patterns to reuse: password field with show / hide of `LoginScreen`; architecture.md Error
   handling (400 field mapping with the server message as is, 429 pattern with `useCooldown`);
@@ -55,3 +55,13 @@ Password reset by e-mail (spec screen 4, phase 2).
 ## Dependencies
 
 05b-05.
+
+## Result (lead)
+
+Tests `92fcae8`, test fix `3f5d36f` (fake timers in the 429 describe, null-safe root; asked by
+the lead, no assertion changed), implementation `ad22dbd`, docs `67945aa`. Lead: lint, typecheck,
+Jest 2479 (exit 0); frontend-dev: `E2E: 885 passed / 885 total` (exit 0). Backend check on
+throwaway accounts: wrong current → 400 `currentPassword`; weak new → 400 `newPassword`;
+correct → 204, this session refreshes, other session 401 (E1-7); 6th wrong attempt → 429
+`Retry-After: 900` (BD-13 result recorded). Accepted deviations: no Enter-to-next-field, form
+offline banner only while `onlineManager` is online, status element mounted on success.

@@ -138,6 +138,38 @@ describe("ToggleSwitch", () => {
     );
   });
 
+  it.each(["light", "dark"] as const)(
+    "colours the thumb with onPrimary when on and onPrimaryContainer when off in %s",
+    async (scheme) => {
+      const view = await renderSwitch({ value: true }, scheme);
+      expect(flat(screen.getByTestId("toggle-thumb")).backgroundColor).toBe(
+        colors[scheme].onPrimary,
+      );
+      await view.rerender(
+        <ToggleSwitch
+          value={false}
+          onValueChange={jest.fn()}
+          accessibilityLabel="Switch label"
+          testID="toggle"
+        />,
+      );
+      expect(flat(screen.getByTestId("toggle-thumb")).backgroundColor).toBe(
+        colors[scheme].onPrimaryContainer,
+      );
+      await view.rerender(
+        <ToggleSwitch
+          value
+          onValueChange={jest.fn()}
+          accessibilityLabel="Switch label"
+          testID="toggle"
+        />,
+      );
+      expect(flat(screen.getByTestId("toggle-thumb")).backgroundColor).toBe(
+        colors[scheme].onPrimary,
+      );
+    },
+  );
+
   it("is dimmed when disabled", async () => {
     await renderSwitch({ disabled: true });
     const dimmed = [theSwitch(), screen.getByTestId("toggle-track")].some(

@@ -111,7 +111,7 @@ const submit = (mode: "booking" | "walkIn" = "booking") =>
 const nameInput = () => screen.getByLabelText(nameStarting(t("reservations:new.guest.name")));
 const numberInput = () =>
   within(screen.getByTestId("new-reservation-phone")).getByLabelText(
-    t("reservations:new.guest.phone"),
+    nameStarting(t("reservations:new.guest.phone")),
   );
 
 /** Today (the form's default date): 20:00, party 2, name and phone. */

@@ -115,7 +115,7 @@ const codeInput = () =>
   );
 const numberInput = () =>
   within(screen.getByTestId("new-reservation-phone")).getByLabelText(
-    t("reservations:new.guest.phone"),
+    nameStarting(t("reservations:new.guest.phone")),
   );
 const chip = (hhmm: string) => screen.getByTestId(`new-reservation-slot-${hhmm}`);
 const slotRadios = () =>

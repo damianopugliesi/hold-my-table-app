@@ -216,7 +216,7 @@ describe("unsaved guard below 1024 px", () => {
     await fireEvent.changeText(nameInput(), "Anna Verdi");
     await fireEvent.changeText(
       within(screen.getByTestId("new-reservation-phone")).getByLabelText(
-        t("reservations:new.guest.phone"),
+        nameStarting(t("reservations:new.guest.phone")),
       ),
       "333 123 4567",
     );

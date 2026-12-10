@@ -14,7 +14,7 @@
 |---|---|---|
 | Backend | `ghcr.io/damianopugliesi/hold-my-table-backend:9c35105050f41b59efd4edc55802cbdb78bb100c` (`main`, chapters 01–03; Release workflow green) | `https://holdmytable.devarchitect.it/api/…` |
 | Manager app (web) | `main` `105b7132f6e08f379e7ae9956ba837948016838b` (chapter 05b merged), static export | `https://holdmytable.devarchitect.it/` |
-| Booking and manage page | `main` `6b29b3b83e6b92d1c36ccb85211c3a636094cc9c` | `https://book.holdmytable.devarchitect.it/` |
+| Booking and manage page | **not on Saturday** (owner decision 2026-12-10): a placeholder answers on its host (Phase 4) | `https://book.holdmytable.devarchitect.it/` |
 | TwoTaste booking form | its chapter 5, through the Caddy proxy with an `sk_live_` key | `https://www.twotaste.it/#prenota` |
 
 Checked on 2026-12-10 against the local backend at that commit:
@@ -31,9 +31,9 @@ The same-origin API call of the exported build can only be checked on the VPS (P
 | 0.1 | DNS `A` records `holdmytable.devarchitect.it` and `book.holdmytable.devarchitect.it` → VPS | Caddy certificates | must resolve before Caddy loads the blocks |
 | 0.2 | SMTP relay: host, port, user, password | backend `MAIL_*` | without it sign-up cannot verify the e-mail and guests get nothing |
 | 0.3 | Sender address on a domain you control, with SPF, DKIM and DMARC | `MAIL_FROM_ADDRESS` | e.g. `no-reply@devarchitect.it`; the default `holdmytable.app` is not ours |
-| 0.4 | Cloudflare Turnstile widget for `book.holdmytable.devarchitect.it`: site key and secret | backend `TURNSTILE_SECRET`, booking page `PUBLIC_TURNSTILE_SITE_KEY` | required: the backend refuses to start without the secret, and test keys are rejected in production |
-| 0.5 | Sentry DSN for the booking page | `PUBLIC_SENTRY_DSN` | **required** by the booking page build when `PUBLIC_ENV=production`; a free Sentry project is enough. Backend and app: optional |
-| 0.6 | Privacy notice URL | backend `PRIVACY_POLICY_URL` | shown on the booking page; required at start-up (`TODO(owner)`: which page) |
+| 0.4 | Cloudflare Turnstile secret | backend `TURNSTILE_SECRET` | the backend refuses to start without a value. Nothing uses the captcha until the booking page goes live (TwoTaste uses an `sk_` key, which is exempt), so a real secret can wait; a placeholder value only makes `pk_`/`pf_` bookings fail, and no such key exists |
+| 0.5 | Restaurant e-mail address | restaurant profile `email` | **the restaurant notices ("Nuova richiesta da confermare") go to this address**, and guest replies (Reply-To) too. Sign-up does not set it and the app's "Locale" screen has no field for it: set it once with the command in Phase 5.4 |
+| 0.6 | Privacy notice URL | backend `PRIVACY_POLICY_URL` | optional while the booking page is off (it is only shown there) |
 | 0.7 | GHCR token with `read:packages` only | `docker login ghcr.io` on the VPS | typed on the VPS, never saved in a file |
 | 0.8 | Secrets generated on a trusted machine | `backend.env` | JWT key pair, `MANAGE_TOKEN_KEY`, the `pf_live_` key and its SHA-256 (backend `docs/deploy.md` §2) |
 
@@ -83,22 +83,36 @@ The same-origin API call of the exported build can only be checked on the VPS (P
 
 **Rollback**: point `current` back at the previous release folder.
 
-## Phase 4: booking and manage page (its repository, about 30 minutes)
+## Phase 4: placeholder for guest links (owner, about 10 minutes)
 
-This page is needed on Saturday even though TwoTaste has its own form. Every guest e-mail links to it (`manageUrl`,
-`/r/{token}`), and guests use it to see, change or cancel a booking.
+The booking and manage page is not released on Saturday (owner decision, 2026-12-10). Guest e-mails still link to
+it:
+- the first e-mail ("Richiesta ricevuta" / "Prenotazione confermata" at creation) always has
+  "Gestisci la prenotazione" → `MANAGE_BASE_URL/r/{token}`;
+- the API returns the same `manageUrl` to TwoTaste.
 
-1. Production build with:
-   - `PUBLIC_ENV=production`;
-   - `PUBLIC_API_BASE_URL=https://holdmytable.devarchitect.it`;
-   - `PUBLIC_PLATFORM_KEY=` the `pf_live_` key of 0.8;
-   - the Turnstile site key (0.4), the Sentry DSN (0.5);
-   - `PUBLIC_LOGO_ORIGIN=https://holdmytable.devarchitect.it`.
-2. **Open point for that repository:** its `public/_redirects` and `_headers` are written for Cloudflare Pages. The
-   `book.` Caddy block must reproduce them (rewrites `/{slug}` → `/book/`, `/en/{slug}`, `/r/{token}`, and the CSP).
-   Its devops translates them and tests a direct load of `/{slug}` and `/r/{token}`. This is the riskiest piece of the
-   plan: start it first.
-3. Upload to `/srv/holdmytable/book/releases/6b29b3b` and switch `current` (as in Phase 3).
+So that link does not end on a browser error:
+
+1. DNS `book.holdmytable.devarchitect.it` → VPS (0.1) and keep `MANAGE_BASE_URL=https://book.holdmytable.devarchitect.it`.
+2. Leave `MANAGE_TOKEN_KEY` empty for now. The confirm and reminder e-mails then go out without the link (backend
+   handbook 6.4); set it on the day the page goes live.
+3. Caddy block with a fixed page instead of the site:
+   ```caddy
+   book.holdmytable.devarchitect.it {
+   	header Content-Type "text/html; charset=utf-8"
+   	respond `<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Prenotazione</title><body style="font-family:sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem"><h1>Modifica o cancellazione</h1><p>Per modificare o cancellare la prenotazione rispondi all'e-mail ricevuta o chiama il ristorante.</p></body></html>` 200
+   }
+   ```
+4. TwoTaste: do not show `manageUrl` on the success screen until the page is live (integration doc).
+
+Changes and cancellations go through the restaurant (reply to the e-mail or phone). The manager app handles them.
+
+Later, when the booking page is released:
+- Translate its `public/_redirects` and `_headers` (written for Cloudflare Pages) into the Caddy block.
+- Build it with `PUBLIC_ENV=production`, `PUBLIC_API_BASE_URL=https://holdmytable.devarchitect.it`, the `pf_live_`
+  key, the Turnstile site key and a Sentry DSN; the last two are required in production.
+- Set the real `TURNSTILE_SECRET`, `HOSTED_PAGE_ORIGIN`, `PLATFORM_KEY_SHA256`, `MANAGE_TOKEN_KEY` and
+  `PRIVACY_POLICY_URL`.
 
 ## Phase 5: smoke test in production (owner with the lead, about 30 minutes)
 
@@ -109,14 +123,19 @@ This page is needed on Saturday even though TwoTaste has its own form. Every gue
    - log out, it ends;
    - do this on Safari iOS and desktop Chrome (chapter 06 DoD).
 3. **Trusted proxy:** the `auth.refresh_token` query of §6.5 shows your public IP.
-4. **Set up the real restaurant** (spec, first real restaurant):
+4. **Restaurant e-mail** (0.5), once, on a trusted machine. It reads the profile and writes it back with `email` set:
+   ```bash
+   API=https://holdmytable.devarchitect.it/api/v1; read -rp "E-mail titolare: " E; read -rsp "Password: " P; echo; read -rp "E-mail del ristorante per gli avvisi: " R; TOK=$(jq -nc --arg e "$E" --arg p "$P" '{email:$e,password:$p}' | curl -s -X POST "$API/manager/auth/login" -H 'Content-Type: application/json' --data @- | jq -r .accessToken); unset P; curl -s "$API/manager/restaurant" -H "Authorization: Bearer $TOK" | jq -c --arg r "$R" '{name,slug,timezone,phone,email:$r,addressLine,city,postalCode,countryCode,defaultLocale,supportedLocales,version}' | curl -s -X PUT "$API/manager/restaurant" -H "Authorization: Bearer $TOK" -H 'Content-Type: application/json' --data @- | jq '{email, code, errors}'; unset TOK
+   ```
+   Run it after the "Locale" data (5.5) are saved. The app keeps the address on later saves of "Locale".
+5. **Set up the real restaurant** (spec, first real restaurant):
    - profile;
    - areas, tables and the "Bancone" counter (seats, max per party);
    - shifts: dinner ROLLING, Omakase FIXED with its seatings;
    - confirmation mode;
    - publish. Write down the slug.
-5. **Phone booking** on the counter from the app, then cancel it with "Avvisa l'ospite" off.
-6. **Secret key for TwoTaste**: the command in the TwoTaste integration doc. The key goes straight into the Caddy
+6. **Phone booking** on the counter from the app, then cancel it with "Avvisa l'ospite" off.
+7. **Secret key for TwoTaste**: the command in the TwoTaste integration doc. The key goes straight into the Caddy
    environment (`HMT_API_KEY`), with `HMT_SLUG` and `HMT_API_ORIGIN`.
 
 ## Phase 6: TwoTaste (its repository and the owner)
@@ -125,7 +144,9 @@ This page is needed on Saturday even though TwoTaste has its own form. Every gue
 - After its deploy, one real counter booking from `www.twotaste.it`:
   - it appears in "Oggi" as "In attesa" on the Bancone, in the Omakase shift;
   - confirm it: the guest e-mail arrives;
-  - its manage link opens `book.holdmytable.devarchitect.it/r/…`;
+  - the restaurant address receives "Nuova richiesta da confermare";
+  - the guest receives "Richiesta ricevuta", then "Prenotazione confermata"; the link in the first e-mail opens the
+    placeholder;
   - cancel it.
 
 ## Order and timing
@@ -133,12 +154,11 @@ This page is needed on Saturday even though TwoTaste has its own form. Every gue
 | When | What |
 |---|---|
 | Today, 10 Dec | Phase 0 inputs; Phase 1; Phase 2; Phase 3 (the app is live for the owner to set up the restaurant) |
-| Today / 11 Dec | Phase 4 (booking page Caddy rewrites); Phase 5 |
+| Today / 11 Dec | Phase 4 (placeholder); Phase 5 |
 | 11 Dec | TwoTaste chapter 5 and its deploy; secret key; Phase 6 |
 | 12 Dec, morning | One more end-to-end booking from TwoTaste; check the backup file of the night exists |
 
-The manager app is usable as soon as Phase 3 is done. TwoTaste bookings need Phases 2, 5.4 and 6. Guest manage links
-need Phase 4.
+The manager app is usable as soon as Phase 3 is done. TwoTaste bookings need Phases 2, 5.5–5.7 and 6. Guest links need Phase 4.
 
 ## Rollback summary
 
@@ -151,8 +171,9 @@ need Phase 4.
 
 ## Risks
 
-- **Booking page rewrites on Caddy** (Phase 4.2): never run outside Cloudflare Pages. If it slips, guests still book
-  and get e-mails, but the manage link in them does not open: change and cancel go by phone until it is fixed.
+- **No guest self-service on Saturday**: guests change or cancel by replying to the e-mail or by phone (Phase 4).
+- **Restaurant e-mail not set**: no "Nuova richiesta" notice reaches the restaurant, and requests lapse unconfirmed
+  unless someone watches "Oggi". Phase 5.4 is mandatory.
 - **E-mail deliverability**: without SPF and DKIM, verify and guest e-mails land in spam. Test on Gmail before
   Saturday.
 - **The app was checked against the local backend only**, at 800 px in Chrome. Safari iOS and the production origin
@@ -175,6 +196,9 @@ need Phase 4.
   - `TABLE_LABEL_TAKEN` on the label field;
   - close BD-02 … BD-13 in `docs/notes/backend-defects.md`.
 - "Widget e sito" screen (spec 13d): create, list, rotate and revoke API keys from the app.
+- Restaurant e-mail field on the "Locale" screen (replaces the Phase 5.4 command).
+- E-mail layout review (backend `templates/mail/`): logo, area (for example "Bancone omakase") in the guest e-mail.
+- Booking and manage page release (Phase 4, "Later").
 - Backend:
   - BD-14 (deleting a table with history: generic `409`);
   - optional captcha verification for one `sk_` key (TwoTaste spam, if it appears);

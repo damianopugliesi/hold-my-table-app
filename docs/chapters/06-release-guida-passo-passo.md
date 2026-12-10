@@ -8,8 +8,8 @@ Questa guida dice solo **cosa fare, in che ordine, con quali comandi**.
 
 - 🌐 = nel browser (Cloudflare, Sentry, registrar, app)
 - 💻 = nel Terminale del **Mac**
-- 🖥️ = nel terminale del **VPS** (`ssh root@<IP_VPS>`)
-- `<IP_VPS>` va sostituito con l'indirizzo IP del server. Tutto ciò che è tra `< >` va sostituito.
+- 🖥️ = nel terminale del **VPS** (`ssh root@109.199.127.109 `)
+- `109.199.127.109 ` va sostituito con l'indirizzo IP del server. Tutto ciò che è tra `< >` va sostituito.
 - Spunta ogni casella quando hai finito. Se un controllo ✅ non dà il risultato atteso, **fermati** e guarda
   "Se qualcosa va storto" in fondo.
 - I comandi 💻 con `read` (D3, D5) vanno incollati in **bash**: nel Terminale scrivi `bash`, Invio, incolla il
@@ -42,8 +42,8 @@ Dove gestisci il dominio `devarchitect.it` (il pannello del registrar), aggiungi
 
 | Nome | Tipo | Valore |
 |---|---|---|
-| `holdmytable` | A | `<IP_VPS>` |
-| `book.holdmytable` | A | `<IP_VPS>` |
+| `holdmytable` | A | `109.199.127.109 ` |
+| `book.holdmytable` | A | `109.199.127.109 ` |
 
 Se il VPS ha anche un indirizzo IPv6, aggiungi gli stessi due nomi con tipo `AAAA`.
 
@@ -281,7 +281,7 @@ merge, sostituisci `origin/docs/vps-release-runbook` con `origin/main`). I file 
 ### C1. Cartelle sul VPS 🖥️
 
 ```bash
-ssh root@<IP_VPS>
+ssh root@109.199.127.109 
 ```
 
 Poi, sul VPS:
@@ -299,10 +299,10 @@ mkdir -p /opt/holdmytable/backups /srv/holdmytable/app/releases /srv/holdmytable
 In una **seconda** finestra del Terminale, sul Mac:
 
 ```bash
-cd ~/hmt-prod && scp backend.env postgres.env root@<IP_VPS>:/opt/holdmytable/ \
-  && rsync -a --delete app-dist/ root@<IP_VPS>:/srv/holdmytable/app/releases/105b713/ \
-  && rsync -a --delete book-dist/ root@<IP_VPS>:/srv/holdmytable/book/releases/6b29b3b/ \
-  && scp book-csp.caddy root@<IP_VPS>:/opt/caddy/sites/ && echo CARICATO
+cd ~/hmt-prod && scp backend.env postgres.env root@109.199.127.109:/opt/holdmytable/ \
+  && rsync -a --delete app-dist/ root@109.199.127.109:/srv/holdmytable/app/releases/105b713/ \
+  && rsync -a --delete book-dist/ root@109.199.127.109:/srv/holdmytable/book/releases/6b29b3b/ \
+  && scp book-csp.caddy root@109.199.127.109:/opt/caddy/sites/ && echo CARICATO
 ```
 
 Torna nella finestra del VPS 🖥️:
@@ -471,7 +471,7 @@ Incolla:
 (book_site) {
 	encode zstd gzip
 	root * {args[0]}
-	import book-csp.caddy
+	import /etc/caddy/sites/book-csp.caddy
 	header {
 		Strict-Transport-Security "max-age=63072000; includeSubDomains"
 		X-Content-Type-Options nosniff
@@ -700,7 +700,7 @@ cd /opt/holdmytable && HMT_SHA=$(tail -1 DEPLOYED | cut -d' ' -f2) docker compos
 ```
 
 Atteso: un file `prova.dump` di qualche decina di KB. Ogni tanto copia la cartella `backups` sul Mac:
-`scp -r root@<IP_VPS>:/opt/holdmytable/backups ~/hmt-prod/`.
+`scp -r root@109.199.127.109 :/opt/holdmytable/backups ~/hmt-prod/`.
 
 - [ ] F fatto
 

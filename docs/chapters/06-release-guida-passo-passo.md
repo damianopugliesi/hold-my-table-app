@@ -23,6 +23,12 @@ prenotazione, registrazione e verifica dell'e-mail, login, e-mail del ristorante
 backup. Non si possono provare in anticipo i DNS, i certificati HTTPS, Turnstile vero e l'SMTP vero: per questo ci
 sono i controlli ✅.
 
+Il 2026-12-10 backend, app e pagina di prenotazione sono stati pubblicati con questa guida. I problemi incontrati
+quel giorno sono già corretti qui sotto e raccolti in "Se qualcosa va storto".
+
+L'ordine dei giorni è solo un suggerimento: nessun passo dipende dal giorno. L'unico vincolo è A1 (DNS) prima di C5
+(certificati).
+
 Tempo totale: circa 3 ore, divise così:
 
 | Quando | Parte | Tempo |
@@ -78,39 +84,52 @@ Puoi tornare a leggerle quando vuoi, nella stessa pagina, su "Manage" o "Setting
 
 - [ ] A2 fatto
 
-### A3. Sentry (gli errori della pagina di prenotazione)
+### A3. Sentry (gli errori della pagina di prenotazione e del backend)
 
-La pagina di prenotazione in produzione **rifiuta di compilarsi** senza un DSN Sentry. Il piano gratuito basta.
+Sentry raccoglie gli **errori** (non le visite) e avvisa per e-mail. La pagina di prenotazione in produzione
+**rifiuta di compilarsi** senza un DSN Sentry. Il piano gratuito basta (5.000 errori al mese).
 
 1. `https://sentry.io/signup/`, crea un account e un'organizzazione.
-2. **Create Project** → piattaforma **Browser JavaScript** (o **Astro**) → nome `hmt-booking-page` → Create.
-3. Copia il **DSN**: un indirizzo `https://…@….ingest….sentry.io/…`. Se non lo vedi subito: Settings → Projects →
-   `hmt-booking-page` → **Client Keys (DSN)**.
+2. Alla domanda "What do you want to track?" lascia **solo Error monitoring**. Non spuntare Logging, Tracing,
+   Application Metrics e soprattutto **Session replay** (registrerebbe lo schermo dei clienti): il nostro codice manda
+   solo errori, senza dati personali (`send-default-pii: false` nel backend, pulizia degli eventi nella pagina).
+3. **Create Project** → piattaforma **Browser JavaScript** (o **Astro**) → nome `hmt-booking-page` → Create.
+4. Copia il **DSN**: un indirizzo `https://…@….ingest….sentry.io/…`. Lo trovi nella pagina "Configure SDK" che si apre
+   dopo la creazione (la riga `dsn: "…"`, copia solo l'indirizzo; il resto della pagina non serve), oppure in
+   Settings → Projects → `hmt-booking-page` → **Client Keys (DSN)**.
+5. Consigliato: un secondo progetto **Spring Boot** (o Java) `hmt-backend`. Il suo DSN va in `backend.env` come
+   `SENTRY_DSN=…` (B2): così sai degli errori del server senza leggere i log.
 
-Il DSN non è segreto (finisce nella pagina), ma tienilo comunque in `~/hmt-prod` per comodità.
+I DSN non sono segreti (quello della pagina finisce nel browser), ma tienili comunque in `~/hmt-prod`.
 
 - [ ] A3 fatto
 
-### A4. SMTP: chi spedisce le e-mail
+### A4. SMTP: chi spedisce le e-mail (Aruba)
 
-Senza SMTP non arrivano né l'e-mail di verifica della registrazione né quelle ai clienti.
+Senza SMTP non arrivano né l'e-mail di verifica della registrazione né quelle ai clienti e al ristorante. Si usa la
+posta Aruba di `devarchitect.it`: `smtps.aruba.it` sulla porta **587** accetta STARTTLS e login (verificato il
+2026-12-10), cioè la configurazione che il backend usa già.
 
-**Strada consigliata, se non hai già un servizio**: Brevo (gratis fino a 300 e-mail al giorno).
+1. Pannello Aruba → **Email** → crea la casella `no-reply@devarchitect.it` (o usane una esistente) e segna la
+   password. **Il mittente deve essere la stessa casella del login**: Aruba rifiuta di spedire a nome di un altro
+   indirizzo.
+2. SPF, per non finire nello spam. Dal Mac:
+   ```bash
+   dig +short TXT devarchitect.it | grep spf
+   ```
+   Deve contenere `include:_spf.aruba.it`. Se non c'è nessun `v=spf1`, aggiungi un record `TXT` sul dominio con
+   valore `v=spf1 include:_spf.aruba.it ~all`. Se c'è già un `v=spf1`, **non** aggiungerne un secondo: metti
+   `include:_spf.aruba.it` dentro quello esistente, prima di `~all` o `-all`.
+3. DKIM: nel pannello Email di Aruba cerca **DKIM** (o "Firma DKIM") e attivalo per `devarchitect.it`.
+4. DMARC (consigliato): record `TXT` con nome `_dmarc` e valore `v=DMARC1; p=none`.
+5. I dati per B2: server `smtps.aruba.it`, porta `587`, utente = l'indirizzo completo della casella, password = la
+   sua password, mittente = lo stesso indirizzo.
 
-1. `https://www.brevo.com` → crea un account.
-2. **Senders, Domains & Dedicated IPs** → **Domains** → aggiungi `devarchitect.it` → Brevo mostra 3-4 record DNS
-   (un `TXT` per il codice Brevo, uno per **DKIM**, uno per **DMARC**, e indica come includere Brevo nell'**SPF**).
-   Aggiungili nel pannello DNS del dominio, come in A1, poi premi "Verify"/"Authenticate".
-   - **Attenzione all'SPF**: se il dominio ha già un record `TXT` che inizia con `v=spf1`, **non** aggiungerne un
-     secondo: aggiungi `include:spf.brevo.com` dentro quello esistente, prima di `~all` o `-all`.
-3. **Senders** → aggiungi il mittente `no-reply@devarchitect.it`, nome `HoldMyTable`.
-4. **SMTP & API** → scheda **SMTP** → **Generate a new SMTP key**. Ti servono:
-   - server `smtp-relay.brevo.com`, porta `587`;
-   - **login** (un indirizzo tipo `xxxx@smtp-brevo.com`);
-   - la **SMTP key** appena generata (è la password).
+Le risposte dei clienti vanno comunque all'e-mail del ristorante (D3), non a `no-reply@`.
 
-Se `devarchitect.it` ha già una casella e-mail presso un provider (Aruba, Google, …) puoi usare il suo SMTP invece di
-Brevo: servono gli stessi quattro dati (server, porta 587, utente, password).
+Un altro provider va bene allo stesso modo, purché offra la porta 587 con STARTTLS (per esempio Brevo:
+`smtp-relay.brevo.com`, con la verifica del dominio nel suo pannello). La porta 465 (SSL diretto) **non** è
+supportata dalla configurazione del backend.
 
 - [ ] A4 fatto
 
@@ -124,6 +143,17 @@ purché la pagina esista sabato.
 
 ### A6. Token GitHub per scaricare l'immagine del backend
 
+Il VPS scarica tre immagini Docker. Solo una è privata:
+
+| Immagine | Da dove | Token? |
+|---|---|---|
+| `ghcr.io/damianopugliesi/hold-my-table-backend:<sha>` | GitHub Container Registry: il backend già compilato, pubblicato dalla GitHub Action **Release** a ogni merge su `main` del backend; `<sha>` è il commit | **sì**: il repository del backend è privato |
+| `postgres:16` | Docker Hub | no |
+| `caddy:2-alpine` | Docker Hub, già sul VPS per TwoTaste | no |
+
+La versione usata è `9c35105050f41b59efd4edc55802cbdb78bb100c`: è quella provata. Le immagini dei commit successivi
+che cambiano solo la documentazione (per esempio `15e747b…`) hanno lo stesso codice.
+
 1. GitHub → foto profilo → **Settings** → **Developer settings** → **Personal access tokens** → **Tokens (classic)**
    → **Generate new token (classic)**.
 2. Nome `vps-ghcr-pull`, scadenza 90 giorni, spunta **solo** `read:packages`. Genera e copia il token.
@@ -136,6 +166,11 @@ purché la pagina esista sabato.
 ## Parte B: segreti e build sul Mac (💻, venerdì mattina)
 
 ### B1. Genera i segreti
+
+Sul **Mac**, non sul VPS: la chiave `pf_live_` serve alla build di B4 (sul Mac), il comando usa `shasum` di macOS e
+così ti resta una copia di tutto. Sul VPS vanno poi solo `backend.env` e `postgres.env` (C2); le chiavi `.pem` e
+`pf-key.txt` restano sul Mac. Conserva `~/hmt-prod` con cura (password manager o disco cifrato), mai in un
+repository o in un cloud condiviso.
 
 Copia e incolla tutto il blocco nel Terminale. Crea la cartella `~/hmt-prod`, leggibile solo da te, con:
 le chiavi per i login (JWT), la chiave dei link di gestione, la chiave della pagina di prenotazione (`pf_live_`) e
@@ -194,12 +229,14 @@ Sostituisci i sei `DA_COMPILARE` in fondo:
 
 | Riga | Valore |
 |---|---|
-| `MAIL_HOST` | `smtp-relay.brevo.com` (o il server del tuo provider) |
-| `MAIL_USERNAME` | il login SMTP (A4) |
-| `MAIL_PASSWORD` | la SMTP key (A4) |
-| `MAIL_FROM_ADDRESS` | `no-reply@devarchitect.it` (il mittente verificato in A4) |
+| `MAIL_HOST` | `smtps.aruba.it` |
+| `MAIL_USERNAME` | l'indirizzo completo della casella (A4), per esempio `no-reply@devarchitect.it` |
+| `MAIL_PASSWORD` | la password della casella |
+| `MAIL_FROM_ADDRESS` | **lo stesso indirizzo** di `MAIL_USERNAME` |
 | `TURNSTILE_SECRET` | la **Secret Key** di Turnstile (A2) |
 | `PRIVACY_POLICY_URL` | l'indirizzo deciso in A5 |
+
+Se hai creato il progetto Sentry del backend (A3), aggiungi anche una riga `SENTRY_DSN=<DSN di hmt-backend>`.
 
 Niente spazi attorno a `=` e niente virgolette. Salva con `ctrl+O`, Invio, esci con `ctrl+X`.
 
@@ -229,7 +266,9 @@ sullo stesso indirizzo da cui è servita.
 
 ### B4. Build della pagina di prenotazione (sito `book.holdmytable.devarchitect.it`)
 
-Metti la Site Key di Turnstile (A2) e il DSN Sentry (A3) al posto dei segnaposto, poi incolla:
+Metti la Site Key di Turnstile (A2) e il DSN Sentry di `hmt-booking-page` (A3) al posto dei segnaposto, poi
+incolla. Gli apici `'…'` **restano**; togli solo `<…>`. La `\` deve restare l'ultimo carattere della riga, senza
+spazi dopo. Esempio: `PUBLIC_TURNSTILE_SITE_KEY='0x4AAAAAAAxxxx' \`
 
 ```bash
 cd ~/Documents/DevArchitect/Projects/HoldMyTable/hold-my-table-reservation-page && git fetch -q origin \
@@ -256,8 +295,14 @@ Poi prepara il file della CSP (le "regole di sicurezza" della pagina, diverse a 
 grep -m1 'Content-Security-Policy:' ~/hmt-prod/book-dist/_headers | sed -E 's/^ *Content-Security-Policy: (.*)$/header Content-Security-Policy "\1"/' > ~/hmt-prod/book-csp.caddy && head -c 120 ~/hmt-prod/book-csp.caddy; echo
 ```
 
-✅ Atteso: una riga che inizia con `header Content-Security-Policy "default-src 'self'; …` e contiene
-`https://holdmytable.devarchitect.it`.
+✅ Atteso: una riga che inizia con `header Content-Security-Policy "default-src 'self'; …` (il comando ne mostra solo
+i primi 120 caratteri, è normale che si interrompa). Controlla che la build sia quella di produzione:
+
+```bash
+grep -c 'connect-src.*https://holdmytable.devarchitect.it' ~/hmt-prod/book-csp.caddy; grep -c 'localhost' ~/hmt-prod/book-csp.caddy
+```
+
+Deve stampare `1` e poi `0`. Il contrario vuol dire che la build ha preso i valori di sviluppo: rifalla.
 
 - [ ] B4 fatto
 
@@ -265,11 +310,10 @@ grep -m1 'Content-Security-Policy:' ~/hmt-prod/book-dist/_headers | sed -E 's/^ 
 
 ```bash
 cd ~/Documents/DevArchitect/Projects/HoldMyTable/hold-my-table-backend && git fetch -q origin \
-  && git show origin/docs/vps-release-runbook:docs/deploy.md > ~/hmt-prod/deploy.md && echo OK
+  && git show origin/main:docs/deploy.md > ~/hmt-prod/deploy.md && echo OK
 ```
 
-Se dice che il branch non esiste, chiedi al lead di pushare `docs/vps-release-runbook` (o, se è già stato fatto il
-merge, sostituisci `origin/docs/vps-release-runbook` con `origin/main`). I file che servono (`docker-compose.yml`,
+Facoltativo: i file che servono (`docker-compose.yml`,
 `holdmytable.caddy`, `book-site.caddy`) sono anche qui sotto, nella Parte C, già pronti da incollare.
 
 - [ ] B5 fatto
@@ -296,7 +340,9 @@ mkdir -p /opt/holdmytable/backups /srv/holdmytable/app/releases /srv/holdmytable
 
 ### C2. Carica i file dal Mac 💻
 
-In una **seconda** finestra del Terminale, sul Mac:
+In una **seconda** finestra del Terminale, sul Mac. **Nessuno spazio tra l'IP e i due punti**
+(`root@109.199.127.109:/opt/…`): con lo spazio il comando cerca una cartella sul Mac e si ferma con
+`:/opt/holdmytable/: No such file or directory`.
 
 ```bash
 cd ~/hmt-prod && scp backend.env postgres.env root@109.199.127.109:/opt/holdmytable/ \
@@ -314,7 +360,15 @@ chmod 600 /opt/holdmytable/*.env \
   && ls -l /opt/holdmytable /srv/holdmytable/*/current
 ```
 
-✅ Atteso: i due `.env` con `-rw-------` e due `current -> …/releases/…`.
+✅ Atteso: i due `.env` con `-rw-------` e due `current -> …/releases/…`. Controlla anche che le build ci siano
+davvero (un `current` può puntare a una cartella vuota o inesistente, e allora app e pagina danno `404`):
+
+```bash
+ls /srv/holdmytable/app/current/ /srv/holdmytable/book/current/ | head -12
+```
+
+Deve elencare `index.html`, `_expo`… per l'app e `404.html`, `_astro`, `book`… per la pagina. Se dice
+`No such file or directory`, rilancia dal Mac i due `rsync` qui sopra.
 
 - [ ] C2 fatto
 
@@ -535,6 +589,10 @@ import sites/book-site.caddy
 import sites/holdmytable.caddy
 ```
 
+**Importante:** nella riga 4 l'import usa il percorso completo `/etc/caddy/sites/book-csp.caddy`. Con il solo nome
+del file Caddy non lo trova (il blocco è importato da `holdmytable.caddy`), non parte e porta giù anche TwoTaste
+(`File to import not found: book-csp.caddy`). Il file `book-csp.caddy` deve essere già in `/opt/caddy/sites/` (C2).
+
 **5. Controlla e applica:**
 
 ```bash
@@ -543,7 +601,12 @@ cd /opt/caddy && docker compose run --rm caddy caddy validate --config /etc/cadd
 
 ✅ Atteso: `Valid configuration`, poi righe "certificate obtained successfully" per i due nomi (i certificati HTTPS
 arrivano da soli in pochi secondi, se i DNS di A1 sono a posto). `docker compose up -d` ricrea Caddy per montare la
-nuova cartella: TwoTaste resta giù solo un paio di secondi.
+nuova cartella: TwoTaste resta giù solo un paio di secondi. **Usa `up -d`, non `restart`**: `restart` non applica il
+nuovo volume `/srv/holdmytable`.
+
+Se `validate` dà errore, **non** fare `up -d`: Caddy non partirebbe e TwoTaste andrebbe offline. Per rimettere
+online TwoTaste subito: in `/opt/caddy/Caddyfile` metti `#` davanti alle due righe `import sites/book-site.caddy` e
+`import sites/holdmytable.caddy`, poi `docker compose up -d`.
 
 - [ ] C5 fatto
 
@@ -580,11 +643,27 @@ curl -s https://holdmytable.devarchitect.it/actuator/health | grep -c '"status"'
 
 ### D1. Registrazione
 
-1. Apri `https://holdmytable.devarchitect.it` e registrati con l'e-mail del titolare.
+1. Apri **`https://holdmytable.devarchitect.it/register`** e registrati con l'e-mail del titolare. Dal login non c'è
+   un link "Registrati": nella prima versione la registrazione si apre solo con il link diretto (spec).
 2. Arriva l'e-mail di verifica. Controlla **anche lo spam**. Se è finita nello spam, l'SPF/DKIM di A4 non è ancora
    attivo: segnalalo.
 3. Apri il link, entra nell'app.
 4. Ricarica la pagina: devi restare dentro. Esci: devi tornare al login. Prova anche da Safari sull'iPhone.
+
+Se l'e-mail di verifica non arriva, guarda l'errore 🖥️:
+
+```bash
+cd /opt/holdmytable && export HMT_SHA=9c35105050f41b59efd4edc55802cbdb78bb100c && docker compose logs --since 30m hmt-backend 2>&1 | grep -iE "mail|smtp|outbox" | grep -iE "error|warn|fail|exception" | tail -5 | cut -c1-400
+```
+
+e correggi con la tabella "Se qualcosa va storto". Per non restare bloccato, puoi segnare **solo il tuo** account
+come verificato (deve rispondere `UPDATE 1`):
+
+```bash
+cd /opt/holdmytable && docker compose exec hmt-postgres psql -U reservations -d reservations -c "UPDATE auth.user_account SET email_verified_at = now() WHERE lower(email) = lower('<la-tua-email>') AND email_verified_at IS NULL;"
+```
+
+Questo non ripara l'SMTP: le e-mail ai clienti e al ristorante (D4) partono solo quando l'SMTP funziona.
 
 - [ ] D1 fatto
 
@@ -717,13 +796,21 @@ Atteso: un file `prova.dump` di qualche decina di KB. Ogni tanto copia la cartel
 | log backend: `hosted-page-origin is not a valid origin` | `HOSTED_PAGE_ORIGIN` scritto male (deve essere `https://…`, senza `/` finale) | correggi `backend.env` sul Mac, ricopia (C2), `docker compose up -d` |
 | log backend: `Turnstile` / `TURNSTILE_SECRET` | segreto mancante | B2, ricopia, `docker compose up -d` |
 | log backend: `password authentication failed` | `DB_PASSWORD` diverso da `POSTGRES_PASSWORD` | sono generati insieme in B1: non modificarli a mano. Se il database è nuovo e vuoto: `docker compose down -v` (**cancella i dati**) e `up -d` |
+| `scp`: `:/opt/holdmytable/: No such file or directory` | spazio tra l'IP e `:` | C2, senza spazio |
+| Caddy non parte: `File to import not found: book-csp.caddy` (e TwoTaste è giù) | import con il solo nome del file, o file non copiato | C5 punto 3: `import /etc/caddy/sites/book-csp.caddy`; `ls /opt/caddy/sites/`; poi `validate` e `up -d` |
+| HTTPS: `tlsv1 alert internal error`, `curl` dà `000`; `http://` dà `308` | Caddy non ha ancora il certificato (spesso perché non è partito: vedi riga sopra) | `docker compose logs --since 30m caddy \| grep -iE "obtain\|error"` in `/opt/caddy` |
 | Caddy: nessun "certificate obtained" | DNS non puntano al VPS o porte 80/443 chiuse | controlla A1 e il firewall |
+| app e `book…` danno `404`, le API rispondono | le build non sono sul VPS (cartella `releases/…` vuota) o Caddy senza il volume | C2: controllo con `ls`; C5: `up -d`, non `restart` |
 | `…/api/…` dà `502` | backend non partito | C4: log del backend |
 | l'app si apre ma il login fallisce in rete | CORS o indirizzo sbagliato in `backend.env` | `CORS_ALLOWED_ORIGINS` e `MANAGER_APP_BASE_URL` devono essere `https://holdmytable.devarchitect.it` |
 | la pagina `book…/<slug>` dice "non trovato" | ristorante non pubblicato o slug errato | D2 punto 5 |
 | la pagina `book…` mostra errori "Content Security Policy" | `book-csp.caddy` di una build diversa | rifai l'ultimo comando di B4, ricopia (C2) e `docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile` in `/opt/caddy` |
-| le e-mail non arrivano | dati SMTP o mittente non verificato | log backend: cerca `Mail`; controlla A4 |
-| le e-mail finiscono nello spam | SPF/DKIM/DMARC non attivi | verifica il dominio in Brevo (A4) |
+| e-mail: `535` / `Authentication failed` | utente o password SMTP sbagliati | `MAIL_USERNAME` = indirizzo completo, `MAIL_PASSWORD` della casella |
+| e-mail: `553` / `sender` / `not owned` | mittente diverso dalla casella del login | `MAIL_FROM_ADDRESS` uguale a `MAIL_USERNAME` |
+| e-mail: `Couldn't connect` / `timeout` | porta 587 bloccata dal provider del VPS, o host sbagliato | `nc -vz -w 5 smtps.aruba.it 587` sul VPS; `MAIL_HOST=smtps.aruba.it` |
+| e-mail: nessun errore nel log ma non arrivano | ritardo o filtro | spam, cestino, qualche minuto di attesa |
+| le e-mail finiscono nello spam | SPF/DKIM/DMARC non attivi | A4 punti 2–4 |
+| dopo una correzione in `backend.env` | | correggi anche `~/hmt-prod/backend.env` sul Mac; sul VPS `docker compose up -d` in `/opt/holdmytable` |
 | il ristorante non riceve "Nuova richiesta" | e-mail del ristorante non impostata | D3 |
 
 In caso di dubbio, incolla al lead le righe di log **senza** password, chiavi o token.

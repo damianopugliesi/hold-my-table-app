@@ -9,6 +9,25 @@
 - TwoTaste side: `../../TwoTaste/twotaste-webiste/docs/holdmytable-integration.md`.
 - Step-by-step guide for the owner (Italian, every command rehearsed locally): `06-release-guida-passo-passo.md`.
 
+## Status (2026-12-10, evening)
+
+Backend `9c35105`, manager app and booking page are live on the VPS, deployed by the owner with the guide.
+- Checked from outside by the lead:
+  - app `200`, also on reload of a deep link;
+  - public API `401` without a key;
+  - actuator not exposed;
+  - booking page and `/r/…` `200`, production CSP and `no-store` on `/r/…`;
+  - `www.twotaste.it` `200`;
+  - no CSP error in the browser console.
+- Problems met on the day, all fixed in the guide and in backend `deploy.md`:
+  - a relative `import book-csp.caddy` stopped Caddy (and TwoTaste for a few minutes);
+  - the builds were not uploaded (empty `releases/`);
+  - `restart` does not apply a new Caddy volume (`up -d` does);
+  - the verify e-mail did not arrive (SMTP, being checked).
+- SMTP: Aruba `smtps.aruba.it:587` with STARTTLS (port 465 is not supported by the backend configuration).
+- Sign-up is at `/register` (no link from login, spec).
+- Still open: Phase 5 (SMTP check, restaurant setup, restaurant e-mail, smoke test) and Phase 6 (TwoTaste).
+
 ## What goes live
 
 | Component | Version | URL |
@@ -30,8 +49,8 @@ The same-origin API call of the exported build can only be checked on the VPS (P
 | # | Input | Needed by | Notes |
 |---|---|---|---|
 | 0.1 | DNS `A` records `holdmytable.devarchitect.it` and `book.holdmytable.devarchitect.it` → VPS | Caddy certificates | must resolve before Caddy loads the blocks |
-| 0.2 | SMTP relay: host, port, user, password | backend `MAIL_*` | without it sign-up cannot verify the e-mail and guests get nothing |
-| 0.3 | Sender address on a domain you control, with SPF, DKIM and DMARC | `MAIL_FROM_ADDRESS` | e.g. `no-reply@devarchitect.it`; the default `holdmytable.app` is not ours |
+| 0.2 | SMTP relay: host, port, user, password | backend `MAIL_*` | Aruba `smtps.aruba.it:587` STARTTLS, user = the mailbox address; without it sign-up cannot verify the e-mail and guests get nothing |
+| 0.3 | Sender address on a domain you control, with SPF, DKIM and DMARC | `MAIL_FROM_ADDRESS` | the same mailbox as the SMTP user (Aruba refuses other senders), e.g. `no-reply@devarchitect.it`; the default `holdmytable.app` is not ours |
 | 0.4 | Cloudflare Turnstile widget for `book.holdmytable.devarchitect.it`: site key and secret | backend `TURNSTILE_SECRET`, booking page `PUBLIC_TURNSTILE_SITE_KEY` | the backend refuses to start without the secret; Cloudflare test keys are rejected by the booking page build in production |
 | 0.5 | Sentry DSN for the booking page | `PUBLIC_SENTRY_DSN` | **required** by the booking page build when `PUBLIC_ENV=production`; a free Sentry project is enough. Backend and app: optional |
 | 0.6 | Privacy notice URL | backend `PRIVACY_POLICY_URL` | shown on the booking page next to the privacy checkbox (`TODO(owner)`: which page) |

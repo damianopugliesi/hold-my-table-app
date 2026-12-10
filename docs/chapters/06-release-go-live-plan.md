@@ -7,6 +7,7 @@
   `../hold-my-table-backend/docs/deploy.md` §6, on the backend branch `docs/vps-release-runbook`. This plan points to
   it instead of repeating it.
 - TwoTaste side: `../../TwoTaste/twotaste-webiste/docs/holdmytable-integration.md`.
+- Step-by-step guide for the owner (Italian, every command rehearsed locally): `06-release-guida-passo-passo.md`.
 
 ## What goes live
 
@@ -57,7 +58,7 @@ The same-origin API call of the exported build can only be checked on the VPS (P
 2. Start PostgreSQL and the backend at the SHA above (§6.4 step 3). Flyway creates the schema (V1–V14).
 3. Run the checks of §6.5:
    - readiness `UP`;
-   - `/actuator/health` gives `404` from the internet;
+   - `/actuator/health` shows no health JSON from the internet (the app page answers);
    - `/api/v1/public/restaurants/x` gives `401`.
 4. Install the nightly backup cron (§6.6) the same day, not "later".
 

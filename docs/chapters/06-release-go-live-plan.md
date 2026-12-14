@@ -9,6 +9,26 @@
 - TwoTaste side: `../../TwoTaste/twotaste-webiste/docs/holdmytable-integration.md`.
 - Step-by-step guide for the owner (Italian, every command rehearsed locally): `06-release-guida-passo-passo.md`.
 
+## Status (2026-12-10, evening)
+
+Backend `9c35105`, manager app and booking page are live on the VPS, deployed by the owner with the guide.
+- Checked from outside by the lead:
+  - app `200`, also on reload of a deep link;
+  - public API `401` without a key;
+  - actuator not exposed;
+  - booking page and `/r/…` `200`, production CSP and `no-store` on `/r/…`;
+  - `www.twotaste.it` `200`;
+  - no CSP error in the browser console.
+- Problems met on the day, all fixed in the guide and in backend `deploy.md`:
+  - a relative `import book-csp.caddy` stopped Caddy (and TwoTaste for a few minutes);
+  - the builds were not uploaded (empty `releases/`);
+  - `restart` does not apply a new Caddy volume (`up -d` does);
+  - the verify e-mail did not arrive (SMTP, being checked).
+- SMTP: Aruba `smtps.aruba.it:587` with STARTTLS at first; since 2026-12-14 Brevo `smtp-relay.brevo.com:587`
+  (owner decision). Port 465 is not supported by the backend configuration.
+- Sign-up is at `/register` (no link from login, spec).
+- Still open: Phase 5 (SMTP check, restaurant setup, restaurant e-mail, smoke test) and Phase 6 (TwoTaste).
+
 ## What goes live
 
 | Component | Version | URL |
@@ -30,11 +50,11 @@ The same-origin API call of the exported build can only be checked on the VPS (P
 | # | Input | Needed by | Notes |
 |---|---|---|---|
 | 0.1 | DNS `A` records `holdmytable.devarchitect.it` and `book.holdmytable.devarchitect.it` → VPS | Caddy certificates | must resolve before Caddy loads the blocks |
-| 0.2 | SMTP relay: host, port, user, password | backend `MAIL_*` | without it sign-up cannot verify the e-mail and guests get nothing |
-| 0.3 | Sender address on a domain you control, with SPF, DKIM and DMARC | `MAIL_FROM_ADDRESS` | e.g. `no-reply@devarchitect.it`; the default `holdmytable.app` is not ours |
+| 0.2 | SMTP relay: host, port, user, password | backend `MAIL_*` | Brevo `smtp-relay.brevo.com:587` STARTTLS, user = the Brevo SMTP login, password = an SMTP key; without it sign-up cannot verify the e-mail and guests get nothing |
+| 0.3 | Sender address on a domain you control, with SPF, DKIM and DMARC | `MAIL_FROM_ADDRESS` | a sender on a domain verified in Brevo (Brevo refuses others), e.g. `no-reply@devarchitect.it`; one `_dmarc` record only; the default `holdmytable.app` is not ours |
 | 0.4 | Cloudflare Turnstile widget for `book.holdmytable.devarchitect.it`: site key and secret | backend `TURNSTILE_SECRET`, booking page `PUBLIC_TURNSTILE_SITE_KEY` | the backend refuses to start without the secret; Cloudflare test keys are rejected by the booking page build in production |
 | 0.5 | Sentry DSN for the booking page | `PUBLIC_SENTRY_DSN` | **required** by the booking page build when `PUBLIC_ENV=production`; a free Sentry project is enough. Backend and app: optional |
-| 0.6 | Privacy notice URL | backend `PRIVACY_POLICY_URL` | shown on the booking page next to the privacy checkbox (`TODO(owner)`: which page) |
+| 0.6 | Privacy notice URL: `https://book.holdmytable.devarchitect.it/privacy` (controller DevArchitect, owner decision 2026-12-14; page in the booking page repo, branch `feat/privacy-page`) | backend `PRIVACY_POLICY_URL` | shown on the booking page next to the privacy checkbox |
 | 0.6b | Restaurant e-mail address | restaurant profile `email` | **the restaurant notices ("Nuova richiesta da confermare") go to this address**, and guest replies (Reply-To) too. Sign-up does not set it and the app's "Locale" screen has no field for it: set it once with the command in Phase 5.4 |
 | 0.7 | GHCR token with `read:packages` only | `docker login ghcr.io` on the VPS | typed on the VPS, never saved in a file |
 | 0.8 | Secrets generated on a trusted machine | `backend.env` | JWT key pair, `MANAGE_TOKEN_KEY`, the `pf_live_` key and its SHA-256 (backend `docs/deploy.md` §2) |
@@ -211,3 +231,10 @@ The manager app is usable as soon as Phase 3 is done. TwoTaste bookings need Pha
   - optional captcha verification for one `sk_` key (TwoTaste spam, if it appears);
   - the `NVD_API_KEY` dependency scan;
   - an off-VPS copy of the backups.
+- Privacy and data protection (owner decision 2026-12-14), **by 2027-01-13**:
+  - log retention on the VPS: Docker keeps container logs (Caddy, backend) forever by default, while the privacy
+    notice (`/privacy`, section 5) promises at most 30 days. Either configure log rotation (devops) or change the
+    notice to match what the VPS does;
+  - backups are plain `pg_dump` files on the VPS itself: backend backlog AC (line 766) asks for encrypted copies in
+    another region (same item as "an off-VPS copy of the backups" above);
+  - review of the privacy notice by a privacy consultant, and the DPA with the restaurants (backend backlog D18).

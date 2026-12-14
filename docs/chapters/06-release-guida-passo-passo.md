@@ -135,11 +135,11 @@ supportata dalla configurazione del backend.
 
 ### A5. Privacy
 
-La pagina di prenotazione mostra un link all'informativa privacy accanto alla casella da spuntare. Per ora usa quella
-di TwoTaste: `https://www.twotaste.it/privacy-policy/` (capitolo 5 di TwoTaste). Va bene anche un altro indirizzo,
-purché la pagina esista sabato.
+La pagina di prenotazione mostra un link all'informativa privacy accanto alla casella da spuntare. L'informativa è
+nel sito della pagina di prenotazione stesso (titolare DevArchitect): `https://book.holdmytable.devarchitect.it/privacy`
+(in inglese `/en/privacy`). Esiste dopo il deploy di B4 con un `main` che la contiene (branch `feat/privacy-page`).
 
-- [ ] A5 deciso: `______________________`
+- [ ] A5 fatto: `PRIVACY_POLICY_URL=https://book.holdmytable.devarchitect.it/privacy`
 
 ### A6. Token GitHub per scaricare l'immagine del backend
 
@@ -206,7 +206,7 @@ MAIL_USERNAME=DA_COMPILARE
 MAIL_PASSWORD=DA_COMPILARE
 MAIL_FROM_ADDRESS=DA_COMPILARE
 TURNSTILE_SECRET=DA_COMPILARE
-PRIVACY_POLICY_URL=DA_COMPILARE
+PRIVACY_POLICY_URL=https://book.holdmytable.devarchitect.it/privacy
 EOF
 ls -l ~/hmt-prod )
 ```
@@ -234,7 +234,7 @@ Sostituisci i sei `DA_COMPILARE` in fondo:
 | `MAIL_PASSWORD` | la password della casella |
 | `MAIL_FROM_ADDRESS` | **lo stesso indirizzo** di `MAIL_USERNAME` |
 | `TURNSTILE_SECRET` | la **Secret Key** di Turnstile (A2) |
-| `PRIVACY_POLICY_URL` | l'indirizzo deciso in A5 |
+| `PRIVACY_POLICY_URL` | `https://book.holdmytable.devarchitect.it/privacy` (A5) |
 
 Se hai creato il progetto Sentry del backend (A3), aggiungi anche una riga `SENTRY_DSN=<DSN di hmt-backend>`.
 
@@ -831,7 +831,6 @@ Da far partire nei rispettivi progetti. Per sabato è necessario solo TwoTaste.
 | Progetto | Cosa | Quando | Come |
 |---|---|---|---|
 | **twotaste-webiste** | finire il capitolo 4 (task 4-04 form e disponibilità, 4-05 invio ed errori, 4-06 budget/a11y) e il capitolo 6 (lancio alle 17:00) | **entro venerdì** | sessione nel progetto TwoTaste: "continua il capitolo 4", poi `/release` |
-| twotaste-webiste | capitolo 5 (pagine legali): la privacy usata in A5 deve esistere | entro sabato | come sopra |
 | hold-my-table-backend | merge della documentazione `docs/vps-release-runbook` | quando vuoi | PR da aprire (chiedilo al lead) |
 | hold-my-table-app | merge di `docs/go-live-plan` (piano e questa guida) | quando vuoi | PR da aprire (chiedilo al lead) |
 | hold-my-table-app | campo "e-mail del ristorante" nella schermata Locale (sostituisce D3) | dopo il lancio | `/plan-chapter` nell'app: test-engineer → frontend-dev → reviewer |

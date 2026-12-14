@@ -104,32 +104,33 @@ I DSN non sono segreti (quello della pagina finisce nel browser), ma tienili com
 
 - [ ] A3 fatto
 
-### A4. SMTP: chi spedisce le e-mail (Aruba)
+### A4. SMTP: chi spedisce le e-mail (Brevo)
 
-Senza SMTP non arrivano né l'e-mail di verifica della registrazione né quelle ai clienti e al ristorante. Si usa la
-posta Aruba di `devarchitect.it`: `smtps.aruba.it` sulla porta **587** accetta STARTTLS e login (verificato il
-2026-12-10), cioè la configurazione che il backend usa già.
+Senza SMTP non arrivano né l'e-mail di verifica della registrazione né quelle ai clienti e al ristorante. Si usa
+**Brevo** (decisione del 2026-12-14, al posto di Aruba): `smtp-relay.brevo.com` sulla porta **587** con STARTTLS e
+login, cioè la configurazione che il backend usa già. La porta 465 (SSL diretto) **non** è supportata dalla
+configurazione del backend.
 
-1. Pannello Aruba → **Email** → crea la casella `no-reply@devarchitect.it` (o usane una esistente) e segna la
-   password. **Il mittente deve essere la stessa casella del login**: Aruba rifiuta di spedire a nome di un altro
-   indirizzo.
+1. Brevo → **Senders, Domains & Dedicated IPs** → **Domains**: aggiungi e verifica `devarchitect.it` con i record
+   DNS che Brevo propone (codice Brevo e DKIM). Poi in **Senders** aggiungi il mittente, per esempio
+   `no-reply@devarchitect.it`. **Il mittente deve essere su un dominio verificato in Brevo**, o Brevo lo rifiuta.
 2. SPF, per non finire nello spam. Dal Mac:
    ```bash
    dig +short TXT devarchitect.it | grep spf
    ```
-   Deve contenere `include:_spf.aruba.it`. Se non c'è nessun `v=spf1`, aggiungi un record `TXT` sul dominio con
-   valore `v=spf1 include:_spf.aruba.it ~all`. Se c'è già un `v=spf1`, **non** aggiungerne un secondo: metti
-   `include:_spf.aruba.it` dentro quello esistente, prima di `~all` o `-all`.
-3. DKIM: nel pannello Email di Aruba cerca **DKIM** (o "Firma DKIM") e attivalo per `devarchitect.it`.
-4. DMARC (consigliato): record `TXT` con nome `_dmarc` e valore `v=DMARC1; p=none`.
-5. I dati per B2: server `smtps.aruba.it`, porta `587`, utente = l'indirizzo completo della casella, password = la
-   sua password, mittente = lo stesso indirizzo.
+   Deve contenere `include:spf.brevo.com`. Se c'è già un `v=spf1`, **non** aggiungerne un secondo: metti
+   `include:spf.brevo.com` dentro quello esistente, prima di `~all` o `-all` (oggi c'è già, insieme ad Aruba).
+3. DMARC: **un solo** record `TXT` con nome `_dmarc`. Due record `_dmarc` rendono il DMARC non valido. Valore:
+   `v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com; adkim=r; aspf=r`. Controllo, deve uscire una sola riga:
+   ```bash
+   dig +short TXT _dmarc.devarchitect.it
+   ```
+4. Brevo → **SMTP & API** → scheda **SMTP**: copia il **login SMTP** (un indirizzo fornito da Brevo, non la tua
+   e-mail) e genera una **chiave SMTP**. La chiave è la password: non è la password dell'account Brevo.
+5. I dati per B2: server `smtp-relay.brevo.com`, porta `587`, utente = il login SMTP di Brevo, password = la chiave
+   SMTP, mittente = l'indirizzo verificato al punto 1.
 
 Le risposte dei clienti vanno comunque all'e-mail del ristorante (D3), non a `no-reply@`.
-
-Un altro provider va bene allo stesso modo, purché offra la porta 587 con STARTTLS (per esempio Brevo:
-`smtp-relay.brevo.com`, con la verifica del dominio nel suo pannello). La porta 465 (SSL diretto) **non** è
-supportata dalla configurazione del backend.
 
 - [ ] A4 fatto
 
@@ -229,10 +230,10 @@ Sostituisci i sei `DA_COMPILARE` in fondo:
 
 | Riga | Valore |
 |---|---|
-| `MAIL_HOST` | `smtps.aruba.it` |
-| `MAIL_USERNAME` | l'indirizzo completo della casella (A4), per esempio `no-reply@devarchitect.it` |
-| `MAIL_PASSWORD` | la password della casella |
-| `MAIL_FROM_ADDRESS` | **lo stesso indirizzo** di `MAIL_USERNAME` |
+| `MAIL_HOST` | `smtp-relay.brevo.com` |
+| `MAIL_USERNAME` | il login SMTP di Brevo (A4, scheda SMTP) |
+| `MAIL_PASSWORD` | la chiave SMTP di Brevo (A4) |
+| `MAIL_FROM_ADDRESS` | il mittente verificato in Brevo, per esempio `no-reply@devarchitect.it` |
 | `TURNSTILE_SECRET` | la **Secret Key** di Turnstile (A2) |
 | `PRIVACY_POLICY_URL` | `https://book.holdmytable.devarchitect.it/privacy` (A5) |
 
@@ -805,9 +806,9 @@ Atteso: un file `prova.dump` di qualche decina di KB. Ogni tanto copia la cartel
 | l'app si apre ma il login fallisce in rete | CORS o indirizzo sbagliato in `backend.env` | `CORS_ALLOWED_ORIGINS` e `MANAGER_APP_BASE_URL` devono essere `https://holdmytable.devarchitect.it` |
 | la pagina `book…/<slug>` dice "non trovato" | ristorante non pubblicato o slug errato | D2 punto 5 |
 | la pagina `book…` mostra errori "Content Security Policy" | `book-csp.caddy` di una build diversa | rifai l'ultimo comando di B4, ricopia (C2) e `docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile` in `/opt/caddy` |
-| e-mail: `535` / `Authentication failed` | utente o password SMTP sbagliati | `MAIL_USERNAME` = indirizzo completo, `MAIL_PASSWORD` della casella |
-| e-mail: `553` / `sender` / `not owned` | mittente diverso dalla casella del login | `MAIL_FROM_ADDRESS` uguale a `MAIL_USERNAME` |
-| e-mail: `Couldn't connect` / `timeout` | porta 587 bloccata dal provider del VPS, o host sbagliato | `nc -vz -w 5 smtps.aruba.it 587` sul VPS; `MAIL_HOST=smtps.aruba.it` |
+| e-mail: `535` / `Authentication failed` | utente o password SMTP sbagliati | `MAIL_USERNAME` = login SMTP di Brevo, `MAIL_PASSWORD` = chiave SMTP (non la password dell'account) |
+| e-mail: `553` / `sender` / `not owned` | mittente non verificato in Brevo | `MAIL_FROM_ADDRESS` su un dominio verificato in Brevo (A4) |
+| e-mail: `Couldn't connect` / `timeout` | porta 587 bloccata dal provider del VPS, o host sbagliato | `nc -vz -w 5 smtp-relay.brevo.com 587` sul VPS; `MAIL_HOST=smtp-relay.brevo.com` |
 | e-mail: nessun errore nel log ma non arrivano | ritardo o filtro | spam, cestino, qualche minuto di attesa |
 | le e-mail finiscono nello spam | SPF/DKIM/DMARC non attivi | A4 punti 2–4 |
 | dopo una correzione in `backend.env` | | correggi anche `~/hmt-prod/backend.env` sul Mac; sul VPS `docker compose up -d` in `/opt/holdmytable` |

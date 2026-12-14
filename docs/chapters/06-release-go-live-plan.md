@@ -230,3 +230,10 @@ The manager app is usable as soon as Phase 3 is done. TwoTaste bookings need Pha
   - optional captcha verification for one `sk_` key (TwoTaste spam, if it appears);
   - the `NVD_API_KEY` dependency scan;
   - an off-VPS copy of the backups.
+- Privacy and data protection (owner decision 2026-12-14), **by 2027-01-13**:
+  - log retention on the VPS: Docker keeps container logs (Caddy, backend) forever by default, while the privacy
+    notice (`/privacy`, section 5) promises at most 30 days. Either configure log rotation (devops) or change the
+    notice to match what the VPS does;
+  - backups are plain `pg_dump` files on the VPS itself: backend backlog AC (line 766) asks for encrypted copies in
+    another region (same item as "an off-VPS copy of the backups" above);
+  - review of the privacy notice by a privacy consultant, and the DPA with the restaurants (backend backlog D18).
